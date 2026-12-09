@@ -52,22 +52,24 @@ def main():
     system, _ = apk_tables(args.systemui)
     plugin, _ = apk_tables(args.plugin)
     assert 'Lcom/android/systemui/statusbar/notification/DynamicIslandPluginController;->onPluginLoaded(Lcom/android/systemui/plugins/Plugin;Landroid/content/Context;Lcom/android/systemui/plugins/PluginLifecycleManager;)V' in system
-    assert 'Lmiui/systemui/dynamicisland/DynamicIslandBackgroundView;->onDraw(Landroid/graphics/Canvas;)V' in plugin
     assert 'Lmiui/systemui/dynamicisland/window/DynamicIslandWindowView;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z' in plugin
     assert 'Lmiui/systemui/dynamicisland/anim/ui/animator/IslandSwipeAnimator;->swipeUpExpandedAnimation(F)V' in plugin
     assert 'Lmiuix/animation/controller/AnimState;->add(Lmiuix/animation/property/FloatProperty;F[J)Lmiuix/animation/controller/AnimState;' in plugin
     assert 'Lmiuix/animation/FolmeStyle;->to(Ljava/lang/Object;[Lmiuix/animation/base/AnimConfig;)Lmiuix/animation/IStateStyle;' in plugin
     assert 'Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimListener;-><init>(Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimationDelegate;)V' in plugin
+    assert 'Lmiuix/animation/base/AnimConfig;->setEase(I[F)Lmiuix/animation/base/AnimConfig;' in plugin
     _, classes = apk_tables(args.module)
     assert not any(c.startswith('Lio/github/libxposed/api/') or c.startswith('Lde/robv/android/xposed/') for c in classes)
     assert 'Lcom/hyperliquid/module/HyperLiquidModule;' in classes
+    assert 'Lcom/hyperliquid/module/LiquidRenderer;' not in classes
+    assert 'Lcom/hyperliquid/module/IslandMotion;' not in classes
     with zipfile.ZipFile(args.module) as apk:
         assert apk.read('META-INF/xposed/java_init.list').strip() == b'com.hyperliquid.module.HyperLiquidModule'
         assert apk.read('META-INF/xposed/scope.list').strip() == b'com.android.systemui'
         assert b'minApiVersion=102' in apk.read('META-INF/xposed/module.prop')
     for path in (args.systemui, args.plugin, args.module):
         print(Path(path).name, hashlib.sha256(Path(path).read_bytes()).hexdigest())
-    print('PASS: 4 hook descriptors and 3 native integration descriptors, entry class, metadata, scope, compileOnly API')
+    print('PASS: 3 hook descriptors and 4 native integration descriptors, no custom renderer, entry class, metadata, scope, compileOnly API')
 
 
 if __name__ == '__main__':

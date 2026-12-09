@@ -128,10 +128,10 @@ class MainActivity : ComponentActivity() {
                             when (page) {
                                 0 -> {
                                     Section("Модуль", panelBackdrop) {
-                                        Toggle("enabled", "HyperLiquid", "Улучшенные анимации системного острова", false, custom)
+                                        Toggle("enabled", "HyperLiquid", "Изменение штатных анимаций острова", false, custom)
                                         GlassDropdownPreference(
                                             backdrop = backdrop,
-                                            title = "Пресет", summary = "Характер движения и растяжения",
+                                            title = "Пресет", summary = "Характер штатного сворачивания",
                                             items = Presets.configurations.keys.toList() + "Custom",
                                             selectedIndex = (Presets.configurations.keys.toList() + "Custom").indexOf(preset).coerceAtLeast(0),
                                             onSelectedIndexChange = { index ->
@@ -158,17 +158,13 @@ class MainActivity : ComponentActivity() {
                                         Range("damping", "Демпфирование", "Сила затухания и выраженность отскока", .2f, 2f, .72f, custom)
                                         Range("mass", "Масса", "Ощущение веса при движении", .2f, 3f, 1f, custom)
                                     }
-                                    Footnote("Новая цель сохраняет текущую скорость пружины.")
+                                    Footnote("Настройки пружины Folme применяются к сворачиванию раскрытой карточки.")
                                 }
                                 2 -> {
-                                    Section("Форма", panelBackdrop) {
-                                        Toggle("liquid", "Жидкий хвост", "Перемычка при растяжении фона", true, custom)
-                                        Range("bridge", "Толщина перемычки", "Плотность жидкой формы", .1f, 1f, .45f, custom)
+                                    Section("Жидкая геометрия", panelBackdrop) {
+                                        BasicComponent(title = "Штатная отрисовка Xiaomi", summary = "Собственный фон и декоративный хвост удалены")
+                                        BasicComponent(title = "Разделение и соединение", summary = "Модификация штатного split/merge ещё не реализована")
                                     }
-                                    Section("Освещение", panelBackdrop) {
-                                        Toggle("highlights", "Контурный блик", "Мягкий свет вдоль края острова", false, custom)
-                                    }
-                                    Footnote("Разделение нескольких системных активностей ещё не реализовано.")
                                 }
                                 3 -> {
                                     Section("Сворачивание в остров", panelBackdrop) {
@@ -176,10 +172,9 @@ class MainActivity : ComponentActivity() {
                                         Toggle("collapseBlur", "Блюр содержимого", "Штатное размытие Xiaomi при сворачивании, если поддерживается устройством", true, custom)
                                     }
                                     Section("Движение", panelBackdrop) {
-                                        Range("elasticity", "Растяжение", "Насколько далеко фон следует за пальцем", 0f, 1f, .35f, custom)
-                                        Range("velocity", "Инерция", "Импульс после отпускания пальца", 0f, 1f, .3f, custom)
+                                        Range("elasticity", "Чувствительность свайпа", "Как быстро карточка сужается при движении вверх", 0f, 1f, .35f, custom)
                                     }
-                                    Footnote("Штатные действия жестов сохраняются. Растягивается фон; текст и иконки сохраняют форму.")
+                                    Footnote("Параметры передаются штатной анимации Xiaomi. Фон, содержимое и маску рисует SystemUI.")
                                 }
                                 4 -> {
                                     Section("Оформление", panelBackdrop) {
@@ -200,7 +195,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.2.2 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.2.3 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • известные сигнатуры")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -328,8 +323,6 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putString("preset", name).putBoolean("enabled", c.enabled)
             .putFloat("stiffness", c.stiffness.toFloat()).putFloat("damping", c.damping.toFloat())
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
-            .putFloat("velocity", c.velocity.toFloat()).putBoolean("liquid", c.liquid)
-            .putFloat("bridge", c.bridge.toFloat()).putBoolean("highlights", c.highlights)
             .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur).apply()
     }
 
@@ -342,7 +335,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.2.2 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.2.3 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

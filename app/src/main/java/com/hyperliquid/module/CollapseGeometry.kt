@@ -1,9 +1,16 @@
 package com.hyperliquid.module
 
 import kotlin.math.abs
+import kotlin.math.PI
+import kotlin.math.sqrt
 
 /** Geometry only; original Xiaomi state callbacks continue to own commit/cancel. */
 object CollapseGeometry {
+    /** Xiaomi SpringOperator expects damping ratio, response period, then mass. */
+    fun springResponse(stiffness: Double, mass: Double): Float {
+        require(stiffness.isFinite() && stiffness > 0 && mass.isFinite() && mass > 0)
+        return (2 * PI * sqrt(mass / stiffness)).toFloat()
+    }
     fun progress(upwardDistance: Float, expandedHeight: Float): Float {
         require(upwardDistance.isFinite() && expandedHeight.isFinite() && expandedHeight > 0)
         val t = (abs(upwardDistance) / (expandedHeight * .8f)).coerceIn(0f, 1f)

@@ -32,6 +32,7 @@ class ExpandedCollapseHooks(
     private val add = stateType.getMethod("add", propertyType, Float::class.javaPrimitiveType, LongArray::class.java)
     private val stateConstructor = stateType.getConstructor()
     private val configConstructor = animConfigType.getConstructor()
+    private val setEase = animConfigType.getMethod("setEase", Int::class.javaPrimitiveType, FloatArray::class.java)
     private val addListeners = animConfigType.getMethod("addListeners", ReflectArray.newInstance(listenerType, 0).javaClass)
     private val to = type("miuix.animation.FolmeStyle").getMethod("to", Any::class.java, ReflectArray.newInstance(animConfigType, 0).javaClass)
     private val viewMethods = listOf("getExpandedViewHeight", "getExpandedViewWidth", "getExpandedViewY", "getIslandViewMarginTop")
@@ -77,7 +78,7 @@ class ExpandedCollapseHooks(
         if (!floatArrayOf(height, width, l, r, t, b, targetL, targetR, targetT, targetB).all { it.isFinite() } ||
             width <= 0 || height <= 0 || targetR <= targetL || targetB <= targetT || r <= l || b <= t ||
             targetR - targetL >= r - l || targetB - targetT >= b - t) return false
-        val p = CollapseGeometry.progress(distance, height)
+        val p = CollapseGeometry.progress(distance * (.5f + config.elasticity.toFloat()), height)
         val left = CollapseGeometry.mix(l, targetL, p)
         val right = CollapseGeometry.mix(r, targetR, p)
         val top = CollapseGeometry.mix(t, targetT, p)
@@ -100,6 +101,8 @@ class ExpandedCollapseHooks(
         val listeners = ReflectArray.newInstance(listenerType, 1)
         ReflectArray.set(listeners, 0, nativeListener.newInstance(delegateField.get(receiver)))
         val nativeConfig = configConstructor.newInstance()
+        setEase.invoke(nativeConfig, -2, floatArrayOf(config.damping.toFloat(),
+            CollapseGeometry.springResponse(config.stiffness, config.mass), config.mass.toFloat()))
         addListeners.invoke(nativeConfig, listeners)
         val configs = ReflectArray.newInstance(animConfigType, 1)
         ReflectArray.set(configs, 0, nativeConfig)

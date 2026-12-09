@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CollapseGeometryTest {
+    @Test fun nativeSpringFactorsRecoverConfiguredStiffness() {
+        for(c in Presets.configurations.values) {
+            val response = CollapseGeometry.springResponse(c.stiffness, c.mass).toDouble()
+            val omega = 2 * kotlin.math.PI / response
+            assertEquals(c.stiffness, omega * omega * c.mass, .001)
+        }
+    }
     @Test fun startsExpandedAndEndsAtIsland() {
         assertEquals(0f, CollapseGeometry.progress(0f, 200f), 0f)
         val p = CollapseGeometry.progress(-160f, 200f)

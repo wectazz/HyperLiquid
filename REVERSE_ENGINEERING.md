@@ -78,3 +78,13 @@ API native-интеграции подтверждены исходниками 
 Блюр применяется существующим `IslandPropertyUpdater.updateExpanded(props)`: `updateContentBlur(expandedView, props.getExpandedBlur())` вызывается только при `MiBlurCompat.getSUPPORT_BLUR_BY_DEVICE_LEVEL()`. Значение множится на 40 в `updateContentBlur`. Адаптер не отключает проверку поддержки устройства. При выключенной настройке передаётся ноль. Это не блюр всей SystemUI.
 
 Неоднозначное выражение `ratio(int,int)` из декомпиляции не копируется: новый нормированный прогресс определён в собственном `CollapseGeometry` и тестируется отдельно. При невалидных размерах, несовместимых сигнатурах или ошибках адаптер оставляет оригинальное поведение; после трёх ошибок исполнения прекращает подмену. На телефоне этот новый хук не проверен.
+
+## Исправление двойного фона, 0.2.3
+
+Прежний хук DynamicIslandBackgroundView.onDraw полностью удалён. Удалены также LiquidRenderer и IslandMotion. Xiaomi имеет одновременно отдельный фон и фон/outline контейнера содержимого: IslandPropertyUpdater.updateContainer меняет drawable, outline и actual-границы. Несогласованная собственная отрисовка могла давать второй контур, поэтому больше не используется.
+
+Остались три точки: загрузчик плагина, наблюдение dispatchTouchEvent для чтения настроек и native swipeUpExpandedAnimation. Модуль не рисует остров и не добавляет View/Window. Свойства AnimState поступают в штатный Folme, который обновляет исходную иерархию Xiaomi.
+
+AnimConfig.setEase(int,float[]) найден в плагине. FolmeEase/EaseManager определяют -2 как spring / SPRING_PHY; FolmeCore использует SpringOperator. SpringOperator.getParameters трактует факторы как damping ratio, response period и mass: omega=2π/response, k=omega²*m. Поэтому response=2π*sqrt(mass/stiffness). Отдельный тест восстанавливает заданную жёсткость из native факторов для всех пресетов.
+
+Визуальное устранение двойного контура и поведение native пружины на телефоне после этого изменения ещё не подтверждены.
