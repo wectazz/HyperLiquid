@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.luminance
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassMaterials
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -96,8 +95,8 @@ class MainActivity : ComponentActivity() {
                 isContentScrolled = listState.canScrollBackward,
                 scrollBehavior = behavior,
                 actions = {
-                    GlassIconButton(onClick = { showDiagnostics = true }) {
-                        Icon(imageVector = MiuixIcons.Symbol.Activity.toImageVector(), contentDescription = "Диагностика")
+                    GlassIconButton(onClick = { showDiagnostics = true }, stroke = null) {
+                        Icon(imageVector = MiuixIcons.Symbol.Info.toImageVector(), contentDescription = "Диагностика")
                     }
                 },
             )
@@ -185,7 +184,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.1.2 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.1.3 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • проверенная пара APK")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -203,22 +202,36 @@ class MainActivity : ComponentActivity() {
             }
             GlassDialog(
                 backdrop = backdrop,
+                stroke = null,
                 show = showDiagnostics, title = "Диагностика",
                 summary = diagnosticsText(), onDismissRequest = { showDiagnostics = false },
             ) {
-                GlassDialogButton(onClick = { shareDiagnostics() }, modifier = Modifier.fillMaxWidth()) { Text("Экспортировать", style = MiuixTheme.textStyles.button) }
-                GlassDialogButton(onClick = { showDiagnostics = false }, modifier = Modifier.fillMaxWidth()) { Text("Закрыть", style = MiuixTheme.textStyles.button) }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GlassDialogButton(onClick = { shareDiagnostics() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Экспортировать", style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(onClick = { showDiagnostics = false }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Закрыть", style = MiuixTheme.textStyles.button)
+                    }
+                }
             }
             GlassDialog(
                 backdrop = backdrop,
+                stroke = null,
                 show = showReset, title = "Вернуть Stock?",
                 summary = "Эффекты будут отключены, параметры анимации сброшены.",
                 onDismissRequest = { showReset = false },
             ) {
-                GlassDialogButton(onClick = {
-                    prefs.edit().clear().apply(); preset = "Stock"; generation++; showReset = false
-                }, modifier = Modifier.fillMaxWidth(), role = GlassDialogButtonRole.Destructive) { Text("Сбросить", style = MiuixTheme.textStyles.button) }
-                GlassDialogButton(onClick = { showReset = false }, modifier = Modifier.fillMaxWidth()) { Text("Отмена", style = MiuixTheme.textStyles.button) }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GlassDialogButton(onClick = {
+                        prefs.edit().clear().apply(); preset = "Stock"; generation++; showReset = false
+                    }, modifier = Modifier.fillMaxWidth(), role = GlassDialogButtonRole.Destructive) {
+                        Text("Сбросить", style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(onClick = { showReset = false }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Отмена", style = MiuixTheme.textStyles.button)
+                    }
+                }
             }
         }
     }
@@ -232,7 +245,7 @@ class MainActivity : ComponentActivity() {
                 backdrop = backdrop,
                 shape = GlassShape(24.dp),
                 material = GlassMaterials.puredThinGlass(dark),
-                stroke = GlassEdgeStrokes.forTheme(dark),
+                stroke = null,
                 shading = false,
             ),
             content = content,
@@ -279,7 +292,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.1.2 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.1.3 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

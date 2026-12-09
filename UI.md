@@ -11,7 +11,7 @@ Compose Miuix 0.9.5-rc05. Версии miuix-ui, miuix-preference, miuix-glass �
 | Верхняя панель со сворачиваемым заголовком | GlassTopAppBar |
 | Кнопка диагностики в верхней панели | GlassIconButton |
 | Плавающая нижняя навигация | GlassNavigationBar / GlassNavigationItem |
-| Панели групп настроек | Modifier.glassPanel, GlassShape, GlassMaterials, GlassEdgeStrokes |
+| Панели групп настроек | Modifier.glassPanel, GlassShape, GlassMaterials; stroke = null |
 | Пресеты и выбор темы | GlassDropdownPreference |
 | Диагностика и подтверждение сброса | GlassDialog |
 | Действия диалогов | GlassDialogButton, Destructive для сброса |
@@ -28,9 +28,11 @@ Compose Miuix 0.9.5-rc05. Версии miuix-ui, miuix-preference, miuix-glass �
 
 Предпросмотр полностью удалён по просьбе пользователя: нет View, AndroidView, обработчиков касаний и пункта предпросмотра в приложении. Математический движок сохранён для настоящего SystemUI.
 
+Начиная с 0.1.3 обводки панелей настроек, диалогов и верхней кнопки диагностики отключены. Между кнопками диалогов — 12 dp. Верхняя кнопка использует Symbol.Info вместо часов Symbol.Activity.
+
 ## Проверки
 
-Для версии 0.1.2 эмулятор не запускать. Собрать APK, проверить Lint, отдать пользователю для оценки на телефоне. Не выдавать сборку за подтверждение визуальной корректности.
+Эмулятор не запускать. Собрать APK, проверить Lint, отдать пользователю для оценки на телефоне. Не выдавать сборку за подтверждение визуальной корректности.
 
 ## Источники
 
