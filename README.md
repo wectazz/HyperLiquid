@@ -1,13 +1,13 @@
 # HyperLiquid
 
-Экспериментальный Modern LibXposed 102 модуль для изменения фона настоящего HyperIsland в SystemUI. Только HyperOS 4, только проверенная пара APK. Интерфейс — [Compose Miuix](https://github.com/compose-miuix-ui/miuix) `0.9.5-rc05`.
+Экспериментальный Modern LibXposed 102 модуль для изменения фона настоящего HyperIsland в SystemUI. Цель — HyperOS 4; хуки разрешаются по известным классам и сигнатурам. Интерфейс — [Compose Miuix](https://github.com/compose-miuix-ui/miuix) `0.9.5-rc05`.
 
 **Это ранняя реализация, а не завершённый движок из исходного технического задания. Проверки внутри SystemUI на телефоне не проводились.**
 
 ## Реализовано
 
 - Modern API 102, `compileOnly`, scope `com.android.systemui`, без Legacy API.
-- Проверка SHA-256 обоих APK перед установкой визуальных хуков.
+- Блокировка по SHA-256 удалена по просьбе пользователя. Сохраняется поиск известных классов и точных сигнатур.
 - Получение отдельного classloader плагина через реальный `DynamicIslandPluginController.onPluginLoaded`.
 - Пружины геометрии фона, аналитический решатель трёх режимов демпфирования, сохранение скорости при смене цели.
 - Наблюдение за штатными жестами без изменения результата `dispatchTouchEvent`.
@@ -41,7 +41,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Это debug-сборка дл
 ## Установка
 
 1. Сначала подготовьте способ отключения модулей LSPosed через установленный root-менеджер/recovery.
-2. Установите APK на HyperOS 4 с указанной в [COMPATIBILITY.md](COMPATIBILITY.md) парой системных APK.
+2. Установите APK на HyperOS 4 с совместимыми сигнатурами SystemUI (см. [COMPATIBILITY.md](COMPATIBILITY.md)).
 3. В LSPosed с поддержкой Modern API **102** включите HyperLiquid; scope — только SystemUI.
 4. Перезагрузите устройство, откройте HyperLiquid. По умолчанию эффекты выключены (Stock).
 5. Проверьте отчёт SystemUI на Home, затем включите эффекты и коснитесь острова для обновления настроек.

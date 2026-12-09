@@ -200,8 +200,8 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.2.1 • Experimental")
-                                        BasicComponent(title = "Совместимость", summary = "HyperOS 4 • проверенная пара APK")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.2.2 • Experimental")
+                                        BasicComponent(title = "Совместимость", summary = "HyperOS 4 • известные сигнатуры")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
                                     Footnote("На устройстве HyperOS 4 не проверено. Для полного отключения выключите HyperLiquid в LSPosed и перезагрузитесь.")
@@ -342,7 +342,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.2.1 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.2.2 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

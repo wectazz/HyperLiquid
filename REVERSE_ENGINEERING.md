@@ -18,7 +18,7 @@ void onPluginLoaded(com.android.systemui.plugins.Plugin,
                     com.android.systemui.plugins.PluginLifecycleManager)
 ```
 
-Доказательство: `DynamicIslandPluginController.java:94` приводит `plugin` к `NotificationDynamicIslandPlugin`, создаёт `DynamicIslandPluginHolder`, вызывает `notificationDynamicIslandPlugin.getDynamicIslandContent()`. Это точка получения classloader реального плагина. Наблюдатель устанавливается синхронно, тяжёлая проверка SHA-256 и установка визуальных хуков выполняются в рабочем потоке. Существующие экземпляры после этого перехватываются на следующем вызове метода.
+Доказательство: `DynamicIslandPluginController.java:94` приводит `plugin` к `NotificationDynamicIslandPlugin`, создаёт `DynamicIslandPluginHolder`, вызывает `notificationDynamicIslandPlugin.getDynamicIslandContent()`. Это точка получения classloader реального плагина. Наблюдатель устанавливается синхронно, установка визуальных хуков выполняется в рабочем потоке. С 0.2.2 classloader берётся из переданного plugin Context; проверка SHA-256 удалена по запросу пользователя. Существующие экземпляры после этого перехватываются на следующем вызове метода.
 
 ### Фон
 

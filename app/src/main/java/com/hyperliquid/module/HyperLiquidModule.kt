@@ -8,8 +8,6 @@ import android.view.MotionEvent
 import android.view.View
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
-import java.io.File
-import java.security.MessageDigest
 import java.util.WeakHashMap
 import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
@@ -20,29 +18,29 @@ class HyperLiquidModule:XposedModule() {
  private val installed=java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ClassLoader,Boolean>())
  @Volatile private var config=Config()
  private var failures=0
- private var systemPath=""
  private val uri=Uri.parse("content://com.hyperliquid.module.settings")
  override fun onPackageReady(param:PackageReadyParam) {
   if(param.packageName!="com.android.systemui")return
-  systemPath=param.applicationInfo.sourceDir
    runCatching {
     val c=param.classLoader.loadClass("com.android.systemui.statusbar.notification.DynamicIslandPluginController")
     val plugin=param.classLoader.loadClass("com.android.systemui.plugins.Plugin")
     val lifecycle=param.classLoader.loadClass("com.android.systemui.plugins.PluginLifecycleManager")
     val method=c.getDeclaredMethod("onPluginLoaded",plugin,Context::class.java,lifecycle)
+    val hostContextField=c.getDeclaredField("context").apply { isAccessible=true }
     hook(method).intercept { chain ->
-     val instance=chain.getArg(0)!!
-     val context=chain.getArg(1) as Context
-     worker.execute { runCatching { install(instance.javaClass.classLoader!!,context) }.onFailure { error(it) } }
+     val pluginContext=chain.getArg(1) as Context
+     val context=hostContextField.get(chain.thisObject) as Context
+     worker.execute { runCatching { install(pluginContext.classLoader,context) }.onFailure {
+      error(it)
+      report(context,"Модуль загружен, установка хуков не удалась: ${it.javaClass.simpleName}: ${it.message}")
+     } }
      chain.proceed()
     }
-    log(4,"HyperLiquid","Island loader observer installed; APK verification pending")
+    log(4,"HyperLiquid","Island loader observer installed; waiting for plugin")
    }.onFailure { error(it) }
  }
  private fun install(loader:ClassLoader,context:Context) {
   synchronized(installed) { if(installed.contains(loader))return }
-  check(hash(File(systemPath))==SYSTEM_HASH) { "Unverified SystemUI APK" }
-  check(hash(File(context.applicationInfo.sourceDir))==PLUGIN_HASH) { "Unverified island plugin APK" }
   val background=loader.loadClass("miui.systemui.dynamicisland.DynamicIslandBackgroundView")
   val window=loader.loadClass("miui.systemui.dynamicisland.window.DynamicIslandWindowView")
   val draw=background.getDeclaredMethod("onDraw",Canvas::class.java)
@@ -76,7 +74,7 @@ class HyperLiquidModule:XposedModule() {
   synchronized(installed){installed.add(loader)}
   val collapseStatus=runCatching { ExpandedCollapseHooks(this,loader,{config},{error(it)}).install(); "collapse hook installed" }
    .getOrElse {error(it); "collapse hook unavailable: ${it.javaClass.simpleName}"}
-  report(context,"API $apiVersion: verified APKs; background and gesture hooks installed; $collapseStatus. Device validation pending.")
+  report(context,"API $apiVersion: class and method lookup passed; background and gesture hooks installed; $collapseStatus. Device validation pending.")
  }
  private fun refresh(c:Context) {
   runCatching { config=Config.from(c.contentResolver.call(uri,"read",null,null)?:Bundle.EMPTY) }
@@ -84,9 +82,4 @@ class HyperLiquidModule:XposedModule() {
  }
  private fun report(c:Context,status:String) {runCatching {c.contentResolver.call(uri,"report",null,Bundle().apply { putString("status",status) })}.onFailure {error(it)}}
  private fun error(t:Throwable) {log(6,"HyperLiquid",t.javaClass.simpleName+": "+t.message)}
- private fun hash(f:File):String {val d=MessageDigest.getInstance("SHA-256");f.inputStream().use {input->val bytes=ByteArray(65536);while(true){val n=input.read(bytes);if(n<0)break;d.update(bytes,0,n)}};return d.digest().joinToString(""){"%02x".format(it)}}
- companion object {
-  const val SYSTEM_HASH="3ce5d355370b661da1b040e5316b12ed244d5ea0b71bf6ac5cd343e63d12191c"
-  const val PLUGIN_HASH="f51c9be69a2d2898d1c42fe1fc2f9374cd20178b1261cb9f7a3faf3dba86955c"
- }
 }
