@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.1.4 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.1.5 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • проверенная пара APK")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Section(title: String, backdrop: Backdrop, content: @Composable ColumnScope.() -> Unit) {
-        SmallTitle(text = title)
+        SmallTitle(text = title, insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
         val dark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
         Column(
             modifier = Modifier.fillMaxWidth().glassPanel(
@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.1.4 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.1.5 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 
