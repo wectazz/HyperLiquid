@@ -1,0 +1,13 @@
+.gradle/
+**/build/
+local.properties
+tools/
+analysis/
+analysis-*.log
+*.apk
+*.zip
+*.jks
+*.keystore
+build.log
+build-final.log
+dist/

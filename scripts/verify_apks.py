@@ -1,0 +1,70 @@
+"""Verify hook descriptors directly in DEX tables and module packaging (no decompiler)."""
+import argparse
+import hashlib
+import struct
+import zipfile
+
+
+def dex_tables(data):
+    def uint(offset):
+        return struct.unpack_from('<I', data, offset)[0]
+
+    string_count, string_offset = uint(56), uint(60)
+    strings = []
+    for i in range(string_count):
+        offset = uint(string_offset + i * 4)
+        while data[offset] & 128:
+            offset += 1
+        offset += 1
+        strings.append(data[offset:data.index(b'\0', offset)].decode('utf-8', 'replace'))
+    types = [strings[uint(uint(68) + i * 4)] for i in range(uint(64))]
+    prototypes = []
+    for i in range(uint(72)):
+        _, result, offset = struct.unpack_from('<III', data, uint(76) + i * 12)
+        args = [] if not offset else [types[struct.unpack_from('<H', data, offset + 4 + j * 2)[0]] for j in range(uint(offset))]
+        prototypes.append('(' + ''.join(args) + ')' + types[result])
+    methods = set()
+    for i in range(uint(88)):
+        cls, proto, name = struct.unpack_from('<HHI', data, uint(92) + i * 8)
+        methods.add(types[cls] + '->' + strings[name] + prototypes[proto])
+    definitions = {types[uint(uint(100) + i * 32)] for i in range(uint(96))}
+    return methods, definitions
+
+
+def apk_tables(path):
+    methods, classes = set(), set()
+    with zipfile.ZipFile(path) as archive:
+        for name in archive.namelist():
+            if name.startswith('classes') and name.endswith('.dex'):
+                m, c = dex_tables(archive.read(name))
+                methods.update(m)
+                classes.update(c)
+    return methods, classes
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('systemui')
+    parser.add_argument('plugin')
+    parser.add_argument('module')
+    args = parser.parse_args()
+    from pathlib import Path
+    system, _ = apk_tables(args.systemui)
+    plugin, _ = apk_tables(args.plugin)
+    assert 'Lcom/android/systemui/statusbar/notification/DynamicIslandPluginController;->onPluginLoaded(Lcom/android/systemui/plugins/Plugin;Landroid/content/Context;Lcom/android/systemui/plugins/PluginLifecycleManager;)V' in system
+    assert 'Lmiui/systemui/dynamicisland/DynamicIslandBackgroundView;->onDraw(Landroid/graphics/Canvas;)V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/DynamicIslandWindowView;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z' in plugin
+    _, classes = apk_tables(args.module)
+    assert not any(c.startswith('Lio/github/libxposed/api/') or c.startswith('Lde/robv/android/xposed/') for c in classes)
+    assert 'Lcom/hyperliquid/module/HyperLiquidModule;' in classes
+    with zipfile.ZipFile(args.module) as apk:
+        assert apk.read('META-INF/xposed/java_init.list').strip() == b'com.hyperliquid.module.HyperLiquidModule'
+        assert apk.read('META-INF/xposed/scope.list').strip() == b'com.android.systemui'
+        assert b'minApiVersion=102' in apk.read('META-INF/xposed/module.prop')
+    for path in (args.systemui, args.plugin, args.module):
+        print(Path(path).name, hashlib.sha256(Path(path).read_bytes()).hexdigest())
+    print('PASS: 3 DEX descriptors, entry class, metadata, scope, compileOnly API')
+
+
+if __name__ == '__main__':
+    main()
