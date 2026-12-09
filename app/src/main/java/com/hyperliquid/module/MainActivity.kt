@@ -3,6 +3,7 @@ package com.hyperliquid.module
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -32,6 +33,9 @@ import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.preference.*
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("settings", 0) }
@@ -65,6 +69,9 @@ class MainActivity : ComponentActivity() {
         var preset by remember { mutableStateOf(prefs.getString("preset", "Stock") ?: "Stock") }
         var showDiagnostics by remember { mutableStateOf(false) }
         var showReset by remember { mutableStateOf(false) }
+        var showRestart by remember { mutableStateOf(false) }
+        var restarting by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
         val titles = listOf("HyperLiquid", "Физика", "Жидкость", "Жесты", "Настройки")
         val labels = listOf("Главная", "Физика", "Жидкость", "Жесты", "Настройки")
         val destinations = remember {
@@ -183,12 +190,17 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
                                     Section("Управление", panelBackdrop) {
+                                        ArrowPreference(
+                                            title = if (restarting) "Ожидание root…" else "Перезапустить SystemUI",
+                                            summary = "Завершить процесс через root; Android запустит его заново",
+                                            enabled = !restarting, onClick = { showRestart = true },
+                                        )
                                         ArrowPreference(title = "Диагностика", summary = "Последний отчёт установки хуков", onClick = { showDiagnostics = true })
                                         ArrowPreference(title = "Экспорт отчёта", onClick = { shareDiagnostics() })
                                         ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.2.0 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.2.1 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • проверенная пара APK")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -203,6 +215,39 @@ class MainActivity : ComponentActivity() {
                     backdrop = backdrop,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 8.dp),
                 )
+            }
+            GlassDialog(
+                backdrop = backdrop, stroke = null,
+                show = showRestart, title = "Перезапустить SystemUI?",
+                summary = "Статус-бар и системная навигация ненадолго исчезнут. Понадобится root-доступ.",
+                onDismissRequest = { showRestart = false },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GlassDialogButton(
+                        onClick = {
+                            if (!restarting) {
+                                showRestart = false
+                                restarting = true
+                                scope.launch {
+                                    try {
+                                        val result = withContext(Dispatchers.IO) { SystemUiRestart.execute(cacheDir) }
+                                        val message = when (result) {
+                                            SystemUiRestart.Result.COMMAND_SENT -> "Команда завершения SystemUI выполнена"
+                                            SystemUiRestart.Result.DENIED_OR_FAILED -> "Root не выдан либо команда завершилась ошибкой"
+                                            SystemUiRestart.Result.TIMED_OUT -> "Время ожидания root истекло. Повторите вручную"
+                                            SystemUiRestart.Result.ROOT_UNAVAILABLE -> "Не удалось запустить su. Нужен root-доступ"
+                                        }
+                                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                                    } finally { restarting = false }
+                                }
+                            }
+                        }, enabled = !restarting, modifier = Modifier.fillMaxWidth(),
+                        role = GlassDialogButtonRole.Primary,
+                    ) { Text("Перезапустить", style = MiuixTheme.textStyles.button) }
+                    GlassDialogButton(onClick = { showRestart = false }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Отмена", style = MiuixTheme.textStyles.button)
+                    }
+                }
             }
             GlassDialog(
                 backdrop = backdrop,
@@ -297,7 +342,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.2.0 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.2.1 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 
