@@ -11,3 +11,4 @@ analysis-*.log
 build.log
 build-final.log
 dist/
+ui-build.log

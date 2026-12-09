@@ -1,5 +1,17 @@
 # Изменения
 
+## 0.1.2 experimental
+
+- Стеклянные панели групп, GlassDropdownPreference, GlassDialog и GlassDialogButton.
+- GlassTopAppBar, GlassNavigationBar и кнопка диагностики GlassIconButton.
+- Иконки Miuix Symbol; системная, светлая и тёмная темы.
+- Предпросмотр полностью удалён по просьбе пользователя.
+- Добавлены AGENTS.md и UI.md. Для этой версии эмулятор не запускался.
+
+## 0.1.1 experimental
+
+- Первоначальный редизайн с плавающей Glass-навигацией, верхним баром и preference-компонентами.
+
 ## 0.1.0 experimental
 
 - Анализ SystemUI и его плагина; точные сигнатуры и проверка двух SHA-256.
