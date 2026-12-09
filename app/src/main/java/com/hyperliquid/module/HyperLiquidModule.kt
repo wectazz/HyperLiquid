@@ -44,6 +44,10 @@ class HyperLiquidModule:XposedModule() {
    chain.proceed()
   }
   try {
+   NativeSpringHooks(this,loader,{config},{status ->
+    log(4,"HyperLiquid",status)
+    worker.execute { report(context,status) }
+   },{error(it)}).install()
    ExpandedCollapseHooks(this,loader,{config},{error(it)},{status ->
     log(4,"HyperLiquid",status)
     worker.execute { report(context,"Native Xiaomi collapse hook\n$status") }

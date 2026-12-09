@@ -141,8 +141,7 @@ class ExpandedCollapseHooks(
         val listeners = ReflectArray.newInstance(listenerType, 1)
         ReflectArray.set(listeners, 0, nativeListener.newInstance(delegateField.get(receiver)))
         val nativeConfig = configConstructor.newInstance()
-        setEase.invoke(nativeConfig, -2, floatArrayOf(config.damping.toFloat(),
-            CollapseGeometry.springResponse(config.stiffness, config.mass), config.mass.toFloat()))
+        setEase.invoke(nativeConfig, -2, CollapseGeometry.springFactors(config))
         addListeners.invoke(nativeConfig, listeners)
         val configs = ReflectArray.newInstance(animConfigType, 1)
         ReflectArray.set(configs, 0, nativeConfig)

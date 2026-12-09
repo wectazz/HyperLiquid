@@ -1,5 +1,21 @@
 # Анализ предоставленных APK
 
+## Преобразование массы, 0.3.1
+
+SpringOperator.getParameters вычисляет decay=2*omega*damping*nativeMass, но FolmeCore.doPhysicsCalculation передаёт этот коэффициент в updateValues без деления на nativeMass. Частота колебаний при этом рассчитывается через omega и damping без массы. Передавать пользовательскую массу и в response, и третьим фактором некорректно: при массе 0,2 экспоненциальное затухание замедлялось в пять раз, при 1,4 усиливалось в 1,4 раза. Теперь оба наших хука используют [damping, 2π*sqrt(mass/stiffness), 1]. Проверка сравнивает вычисление native underdamped-ветки с независимой моделью Spring на массах 0,2–3.
+
+Низкое демпфирование 0,2 само по себе даёт заметный отскок и после исправления. Минимум всех ползунков не означает минимум эффекта: жёсткость и масса частично компенсируются.
+
+## Штатные пружины состояний и переходов, 0.3.0
+
+Новые точные точки: IslandAnimProperties.toAnimState(boolean):AnimState и IslandTransitionExecutor.execute(AnimState,AnimConfig,AnimState,boolean,Function0,Function1,Function1,Function1,Function2,boolean):void. Их сигнатуры, AnimConfig.copy и setSpecial(FloatProperty,AnimSpecialConfig) проверяются по DEX.
+
+Прежний хук задавал пружину только в swipeUpExpandedAnimation. IslandSwipeAnimator.resetSwipe запускает отдельные resetToBig/resetToSmall/resetToExpanded, строящие targetState через toAnimState. Общие переходы используют IslandTransitionExecutor.execute с собственной конфигурацией. Поэтому отправленные цели во время движения пальца не доказывали изменение завершения.
+
+AnimConfig содержит общую ease и индивидуальные AnimSpecialConfig по именам свойств; индивидуальные ease перекрывают общую. NativeSpringHooks оформляет новые native targetState и копию конфигурации execute, задавая новую ease только координатам, clip-границам и scale/translation. Alpha/blur/цветовые ease сохраняются.
+
+AnimConfig.copy выполняет shallow copy special-карты. Каждая изменяемая special-запись создаётся заново; сохраняются delay, flags, fromSpeed, startImmediately, minDuration, tintMode, tag и hasSetSafeValue/minValue/maxValue. Это не изменяет cached-конфигурацию Xiaomi. Callbacks остаются у исходного executor; execute с noAnim=true не подменяется. Глобальные Folme/View методы не перехватываются.
+
 ## Метод
 
 JADX CLI 1.5.7, извлечение строк DEX стандартным Python, `aapt2 dump badging` из Android Build Tools 36.0.0, SHA-256. Исходные APK не изменялись. Полная декомпиляция SystemUI и плагина сохранена локально в `analysis/systemui` и `analysis/plugin`; плагин имеет 34 ошибки декомпиляции других методов. Это не означает успешный анализ каждого метода. Используемые ниже небольшие методы декомпилированы; неподтверждённые методы не перехватываются.
@@ -93,6 +109,6 @@ API native-интеграции подтверждены исходниками 
 
 Остались три точки: загрузчик плагина, наблюдение dispatchTouchEvent для чтения настроек и native swipeUpExpandedAnimation. Модуль не рисует остров и не добавляет View/Window. Свойства AnimState поступают в штатный Folme, который обновляет исходную иерархию Xiaomi.
 
-AnimConfig.setEase(int,float[]) найден в плагине. FolmeEase/EaseManager определяют -2 как spring / SPRING_PHY; FolmeCore использует SpringOperator. SpringOperator.getParameters трактует факторы как damping ratio, response period и mass: omega=2π/response, k=omega²*m. Поэтому response=2π*sqrt(mass/stiffness). Отдельный тест восстанавливает заданную жёсткость из native факторов для всех пресетов.
+AnimConfig.setEase(int,float[]) найден в плагине. FolmeEase/EaseManager определяют -2 как spring / SPRING_PHY; FolmeCore использует SpringOperator. SpringOperator.getParameters трактует факторы как damping ratio, response period и mass: omega=2π/response, k=omega²*m. Поэтому response=2π*sqrt(mass/stiffness). Тест восстановления жёсткости проверяет только преобразование response. Он не обнаруживал описанную выше ошибку native затухания; с 0.3.1 добавлен отдельный регрессионный тест.
 
 Визуальное устранение двойного контура и поведение native пружины на телефоне после этого изменения ещё не подтверждены.

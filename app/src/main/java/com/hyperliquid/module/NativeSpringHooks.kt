@@ -1,0 +1,111 @@
+package com.hyperliquid.module
+
+import io.github.libxposed.api.XposedModule
+
+/** Changes only Xiaomi island geometry easing; keeps callbacks, delays, alpha and blur. */
+class NativeSpringHooks(
+    private val module: XposedModule,
+    private val loader: ClassLoader,
+    private val configuration: () -> Config,
+    private val onTrace: (String) -> Unit,
+    private val onError: (Throwable) -> Unit,
+) {
+    private fun type(name: String) = loader.loadClass(name)
+    private val configType = type("miuix.animation.base.AnimConfig")
+    private val specialType = type("miuix.animation.base.AnimSpecialConfig")
+    private val stateType = type("miuix.animation.controller.AnimState")
+    private val propertyType = type("miuix.animation.property.FloatProperty")
+    private val configConstructor = configType.getConstructor()
+    private val specialConstructor = specialType.getConstructor()
+    private val copyConfig = configType.getMethod("copy", configType)
+    private val setEase = configType.getMethod("setEase", Int::class.javaPrimitiveType, FloatArray::class.java)
+    private val easeField = configType.getField("ease")
+    private val getSpecial = configType.getMethod("getSpecialConfig", propertyType)
+    private val setSpecial = configType.getMethod("setSpecial", propertyType, specialType)
+    private val getConfig = stateType.getMethod("getConfig")
+    private val copyFields = listOf("delay", "flags", "fromSpeed", "startImmediately", "minDuration", "tintMode", "tag")
+        .map { configType.getField(it) }
+    private val rangeFields = listOf("hasSetSafeValue", "minValue", "maxValue").map { specialType.getField(it) }
+    private val delegateType = type("miui.systemui.dynamicisland.anim.DynamicIslandAnimationDelegate")
+    private val companion = delegateType.getField("Companion").get(null)!!
+    private val geometry = listOf("CONTAINER_X", "CONTAINER_TRANS_Y", "CONTAINER_CLIP_START_PROGRESS", "CONTAINER_CLIP_END_PROGRESS",
+        "CONTAINER_CLIP_TOP_PROGRESS", "CONTAINER_CLIP_BOTTOM_PROGRESS", "EXPANDED_SCALE_X", "EXPANDED_SCALE_Y", "EXPANDED_TRANS_X", "EXPANDED_TRANS_Y",
+        "BIG_ISLAND_SCALE", "BIG_ISLAND_X", "BIG_ISLAND_TRANS_X", "BIG_ISLAND_TRANS_Y", "BIG_ISLAND_AREA_LEFT_TRANS_X", "BIG_ISLAND_AREA_RIGHT_TRANS_X",
+        "SMALL_ISLAND_SCALE", "SMALL_ISLAND_TRANS_X", "SMALL_ISLAND_TRANS_Y")
+        .map { companion.javaClass.getMethod("get$it").invoke(companion) }
+    private val propertiesType = type("miui.systemui.dynamicisland.anim.model.IslandAnimProperties")
+    private val toState = propertiesType.getDeclaredMethod("toAnimState", Boolean::class.javaPrimitiveType)
+    private val execute = type("miui.systemui.dynamicisland.anim.ui.animator.IslandTransitionExecutor").getDeclaredMethod(
+        "execute", stateType, configType, stateType, Boolean::class.javaPrimitiveType,
+        type("kotlin.jvm.functions.Function0"), type("kotlin.jvm.functions.Function1"), type("kotlin.jvm.functions.Function1"),
+        type("kotlin.jvm.functions.Function1"), type("kotlin.jvm.functions.Function2"), Boolean::class.javaPrimitiveType,
+    )
+    private var states = 0
+    private var transitions = 0
+    private var failures = 0
+    private var lastTrace = Long.MIN_VALUE
+    private var lastParameters = ""
+
+    private fun decorate(original: Any?, settings: Config): Any {
+        val result = configConstructor.newInstance()
+        if (original != null) copyConfig.invoke(result, original)
+        val spring = configConstructor.newInstance()
+        setEase.invoke(spring, -2, CollapseGeometry.springFactors(settings))
+        val ease = easeField.get(spring)
+        // Per-property easing overrides a global ease in Folme. Clone each special config;
+        // AnimConfig.copy is shallow and mutating its entries would change Xiaomi's cached configs.
+        for (property in geometry) {
+            val special = specialConstructor.newInstance()
+            val previous = original?.let { getSpecial.invoke(it, property) }
+            if (previous != null) for (field in copyFields + rangeFields) field.set(special, field.get(previous))
+            easeField.set(special, ease)
+            setSpecial.invoke(result, property, special)
+        }
+        return result
+    }
+
+    private fun trace(settings: Config) {
+        val parameters = "k=${settings.stiffness} damping=${settings.damping} mass=${settings.mass}"
+        val now = System.nanoTime()
+        if (parameters != lastParameters || lastTrace == Long.MIN_VALUE || now - lastTrace >= 2_000_000_000L) {
+            lastTrace = now; lastParameters = parameters
+            onTrace("nativeSpring states=$states transitions=$transitions $parameters")
+        }
+    }
+
+    fun install() {
+        val stateHandle = module.hook(toState).intercept { chain ->
+            val state = chain.proceed()
+            val settings = configuration()
+            if (state != null && settings.enabled && failures < 3) runCatching {
+                val target = getConfig.invoke(state)
+                val decorated = decorate(target, settings)
+                copyConfig.invoke(target, decorated)
+                states++; trace(settings)
+            }.onFailure { failures++; onError(it) }
+            state
+        }
+        try {
+            module.hook(execute).intercept { chain ->
+                val settings = configuration()
+                if (!settings.enabled || failures >= 3 || chain.getArg(3) as Boolean) return@intercept chain.proceed()
+                val result = runCatching { decorate(chain.getArg(1), settings) }
+                if (result.isFailure) {
+                    failures++; onError(result.exceptionOrNull()!!)
+                    return@intercept chain.proceed()
+                }
+                val args = chain.args.toTypedArray()
+                args[1] = result.getOrThrow()
+                transitions++; trace(settings)
+                chain.proceed(args)
+            }
+        } catch (t: Throwable) { stateHandle.unhook(); throw t }
+        // The IslandAnimProperties overload delegates to the AnimState overload.
+        val propertyExecute = execute.declaringClass.getDeclaredMethod("execute", propertiesType, configType, propertiesType,
+            Boolean::class.javaPrimitiveType, type("kotlin.jvm.functions.Function0"), type("kotlin.jvm.functions.Function1"),
+            type("kotlin.jvm.functions.Function1"), type("kotlin.jvm.functions.Function1"), type("kotlin.jvm.functions.Function2"),
+            Boolean::class.javaPrimitiveType)
+        val deopt = runCatching { module.deoptimize(propertyExecute) }.getOrDefault(false)
+        onTrace("nativeSpring installed: state targets and transition configs; delegate deopt=$deopt")
+    }
+}

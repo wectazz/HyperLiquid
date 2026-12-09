@@ -58,6 +58,10 @@ def main():
     assert 'Lmiuix/animation/FolmeStyle;->to(Ljava/lang/Object;[Lmiuix/animation/base/AnimConfig;)Lmiuix/animation/IStateStyle;' in plugin
     assert 'Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimListener;-><init>(Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimationDelegate;)V' in plugin
     assert 'Lmiuix/animation/base/AnimConfig;->setEase(I[F)Lmiuix/animation/base/AnimConfig;' in plugin
+    assert 'Lmiui/systemui/dynamicisland/anim/model/IslandAnimProperties;->toAnimState(Z)Lmiuix/animation/controller/AnimState;' in plugin
+    assert 'Lmiui/systemui/dynamicisland/anim/ui/animator/IslandTransitionExecutor;->execute(Lmiuix/animation/controller/AnimState;Lmiuix/animation/base/AnimConfig;Lmiuix/animation/controller/AnimState;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Z)V' in plugin
+    assert 'Lmiuix/animation/base/AnimConfig;->copy(Lmiuix/animation/base/AnimConfig;)V' in plugin
+    assert 'Lmiuix/animation/base/AnimConfig;->setSpecial(Lmiuix/animation/property/FloatProperty;Lmiuix/animation/base/AnimSpecialConfig;)Lmiuix/animation/base/AnimConfig;' in plugin
     _, classes = apk_tables(args.module)
     assert not any(c.startswith('Lio/github/libxposed/api/') or c.startswith('Lde/robv/android/xposed/') for c in classes)
     assert 'Lcom/hyperliquid/module/HyperLiquidModule;' in classes
@@ -69,7 +73,7 @@ def main():
         assert b'minApiVersion=102' in apk.read('META-INF/xposed/module.prop')
     for path in (args.systemui, args.plugin, args.module):
         print(Path(path).name, hashlib.sha256(Path(path).read_bytes()).hexdigest())
-    print('PASS: 3 hook descriptors and 4 native integration descriptors, no custom renderer, entry class, metadata, scope, compileOnly API')
+    print('PASS: native hook/configuration descriptors, no custom renderer, entry class, metadata, scope, compileOnly API')
 
 
 if __name__ == '__main__':
