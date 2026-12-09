@@ -60,6 +60,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Это debug-сборка дл
 - [Отчёт о проверках](TEST_REPORT.md)
 - [Изменения](CHANGELOG.md)
 - [Интерфейс и соответствие API](UI.md)
+- [Видео-референс анимаций](ANIMATION_REFERENCE.md)
 - [Правила работы с проектом](AGENTS.md)
 
 Предоставленные Xiaomi APK, декомпилированный код и архив LSPosed не входят в Git-репозиторий. Локальный анализ хранится в игнорируемом `analysis/`.
