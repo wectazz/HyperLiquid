@@ -81,6 +81,14 @@ API native-интеграции подтверждены исходниками 
 
 ## Исправление двойного фона, 0.2.3
 
+## Трассировка private-хука, 0.2.4
+
+Для отслеживания фактических вызовов добавлен наблюдатель `IslandSwipeAnimator.onSwipe(DynamicIslandContentView,DynamicIslandState,DynamicIslandState,float,float):void`.
+
+Цепочка вызывающих методов подтверждена исходниками: `IslandGestureAnimator.onSwipe` → `IslandSwipeAnimator.onSwipe` → `dispatchSwipe` → `onSwipeExpandedToBig(float,float)` → `swipeUpExpandedAnimation(float)`. Для первых четырёх методов вызывается API 102 deoptimize. Это мера против возможного ART inlining, а не установленная по логам причина дефекта. Результат каждого вызова учитывается отдельно.
+
+Официальная семантика: [LibXposed deoptimize](https://libxposed.github.io/api/io/github/libxposed/api/XposedInterface.html#deoptimize(java.lang.reflect.Executable)).
+
 Прежний хук DynamicIslandBackgroundView.onDraw полностью удалён. Удалены также LiquidRenderer и IslandMotion. Xiaomi имеет одновременно отдельный фон и фон/outline контейнера содержимого: IslandPropertyUpdater.updateContainer меняет drawable, outline и actual-границы. Несогласованная собственная отрисовка могла давать второй контур, поэтому больше не используется.
 
 Остались три точки: загрузчик плагина, наблюдение dispatchTouchEvent для чтения настроек и native swipeUpExpandedAnimation. Модуль не рисует остров и не добавляет View/Window. Свойства AnimState поступают в штатный Folme, который обновляет исходную иерархию Xiaomi.

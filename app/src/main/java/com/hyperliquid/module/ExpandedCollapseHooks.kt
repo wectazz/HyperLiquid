@@ -10,6 +10,7 @@ class ExpandedCollapseHooks(
     private val loader: ClassLoader,
     private val configuration: () -> Config,
     private val onError: (Throwable) -> Unit,
+    private val onTrace: (String) -> Unit,
 ) {
     private fun type(name: String) = loader.loadClass(name)
     private val animator = type("miui.systemui.dynamicisland.anim.ui.animator.IslandSwipeAnimator")
@@ -45,24 +46,60 @@ class ExpandedCollapseHooks(
         "EXPANDED_TRANS_X", "EXPANDED_TRANS_Y", "EXPANDED_BLUR").associateWith { companion.javaClass.getMethod("get$it").invoke(companion) }
     private val noFlags = LongArray(0)
     private var failures = 0
+    private val trace = AnimationTrace()
+    private var rejection = ""
+    private val contentType = type("miui.systemui.dynamicisland.window.content.DynamicIslandContentView")
+    private val dynamicState = type("miui.systemui.dynamicisland.event.DynamicIslandState")
+    private val dispatchArguments = arrayOf(contentType, dynamicState, dynamicState, Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
+    private val dispatch = animator.getDeclaredMethod("onSwipe", *dispatchArguments)
+
+    private fun record(event: AnimationTrace.Event, reason: String) {
+        trace.record(event, reason)?.let(onTrace)
+    }
 
     fun install() {
         check(swipe.returnType == Void.TYPE)
-        module.hook(swipe).intercept { chain ->
+        val dispatchHandle = module.hook(dispatch).intercept { chain ->
+            record(AnimationTrace.Event.DISPATCH, "native swipe dispatched")
+            chain.proceed()
+        }
+        try { module.hook(swipe).intercept { chain ->
             val config = configuration()
-            if (!config.enabled || !config.collapse || failures >= 3) return@intercept chain.proceed()
+            trace.parameters = "enabled=${config.enabled} collapse=${config.collapse} k=${config.stiffness} damping=${config.damping} mass=${config.mass} sensitivity=${config.elasticity}"
+            record(AnimationTrace.Event.UP, "upward hook entered")
+            if (!config.enabled || !config.collapse || failures >= 3) {
+                record(AnimationTrace.Event.BYPASS, "disabled or circuit breaker: failures=$failures")
+                return@intercept chain.proceed()
+            }
             val result = runCatching { animate(chain.thisObject!!, chain.getArg(0) as Float, config) }
-            if (result.isSuccess && result.getOrThrow()) null else {
-                result.exceptionOrNull()?.let { failures++; onError(it) }
+            if (result.isSuccess && result.getOrThrow()) {
+                record(AnimationTrace.Event.TARGET_SENT, "native Folme.to returned successfully")
+                null
+            } else {
+                result.exceptionOrNull()?.let {
+                    failures++; onError(it)
+                    record(AnimationTrace.Event.ERROR, "${it.javaClass.simpleName}: ${it.message}")
+                } ?: record(AnimationTrace.Event.BYPASS, rejection)
                 chain.proceed()
             }
+        } } catch (t: Throwable) { dispatchHandle.unhook(); throw t }
+        // ART can inline the private target into these confirmed callers.
+        val callers = listOf(
+            animator.getDeclaredMethod("onSwipeExpandedToBig", Float::class.javaPrimitiveType, Float::class.javaPrimitiveType),
+            animator.getDeclaredMethod("dispatchSwipe", *dispatchArguments),
+            dispatch,
+            type("miui.systemui.dynamicisland.anim.ui.animator.IslandGestureAnimator").getDeclaredMethod("onSwipe", *dispatchArguments),
+        )
+        val results = callers.joinToString { method ->
+            "${method.declaringClass.simpleName}.${method.name}=" + runCatching { module.deoptimize(method) }.getOrDefault(false)
         }
+        onTrace("Tracing installed; targetsSent=0 (not yet confirmed). Deoptimize: $results")
     }
 
     private fun value(method: Method, receiver: Any): Float = (method.invoke(receiver) as Number).toFloat()
 
     private fun animate(receiver: Any, distance: Float, config: Config): Boolean {
-        if (!distance.isFinite() || distance > 0) return false
+        if (!distance.isFinite() || distance > 0) { rejection = "invalid/upward direction rejected"; return false }
         val view = viewField.get(receiver)!!
         val coords = getCoords.invoke(factoryField.get(receiver))!!
         val height = value(viewMethods.getValue("getExpandedViewHeight"), view)
@@ -77,7 +114,10 @@ class ExpandedCollapseHooks(
         val targetB = value(coordMethods.getValue("BigIslandBottom"), coords)
         if (!floatArrayOf(height, width, l, r, t, b, targetL, targetR, targetT, targetB).all { it.isFinite() } ||
             width <= 0 || height <= 0 || targetR <= targetL || targetB <= targetT || r <= l || b <= t ||
-            targetR - targetL >= r - l || targetB - targetT >= b - t) return false
+            targetR - targetL >= r - l || targetB - targetT >= b - t) {
+            rejection = "geometry rejected: expanded=${r-l}x${b-t}; target=${targetR-targetL}x${targetB-targetT}; view=${width}x$height"
+            return false
+        }
         val p = CollapseGeometry.progress(distance * (.5f + config.elasticity.toFloat()), height)
         val left = CollapseGeometry.mix(l, targetL, p)
         val right = CollapseGeometry.mix(r, targetR, p)

@@ -44,18 +44,23 @@ class HyperLiquidModule:XposedModule() {
    chain.proceed()
   }
   try {
-   ExpandedCollapseHooks(this,loader,{config},{error(it)}).install()
+   ExpandedCollapseHooks(this,loader,{config},{error(it)},{status ->
+    log(4,"HyperLiquid",status)
+    worker.execute { report(context,"Native Xiaomi collapse hook\n$status") }
+   }).install()
   } catch(t:Throwable) {
    observer.unhook()
    throw t
   }
   synchronized(installed){installed.add(loader)}
-  report(context,"API $apiVersion: native Xiaomi collapse hook installed; original rendering preserved; custom drawing disabled. Device validation pending.")
  }
  private fun refresh(c:Context) {
   runCatching { config=Config.from(c.contentResolver.call(uri,"read",null,null)?:Bundle.EMPTY) }
    .onFailure { config=Config();error(it) }
  }
  private fun report(c:Context,status:String) {runCatching {c.contentResolver.call(uri,"report",null,Bundle().apply { putString("status",status) })}.onFailure {error(it)}}
- private fun error(t:Throwable) {log(6,"HyperLiquid",t.javaClass.simpleName+": "+t.message)}
+ private fun error(t:Throwable) {
+  val cause=(t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+  log(6,"HyperLiquid",cause.javaClass.simpleName+": "+cause.message,cause)
+ }
 }
