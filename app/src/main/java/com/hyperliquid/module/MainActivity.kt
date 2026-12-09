@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.1.3 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.1.4 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • проверенная пара APK")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity() {
                 summary = diagnosticsText(), onDismissRequest = { showDiagnostics = false },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlassDialogButton(onClick = { shareDiagnostics() }, modifier = Modifier.fillMaxWidth()) {
+                    GlassDialogButton(onClick = { shareDiagnostics() }, modifier = Modifier.fillMaxWidth(), role = GlassDialogButtonRole.Primary) {
                         Text("Экспортировать", style = MiuixTheme.textStyles.button)
                     }
                     GlassDialogButton(onClick = { showDiagnostics = false }, modifier = Modifier.fillMaxWidth()) {
@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.1.3 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.1.4 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

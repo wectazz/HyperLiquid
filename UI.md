@@ -14,7 +14,7 @@ Compose Miuix 0.9.5-rc05. Версии miuix-ui, miuix-preference, miuix-glass �
 | Панели групп настроек | Modifier.glassPanel, GlassShape, GlassMaterials; stroke = null |
 | Пресеты и выбор темы | GlassDropdownPreference |
 | Диагностика и подтверждение сброса | GlassDialog |
-| Действия диалогов | GlassDialogButton, Destructive для сброса |
+| Действия диалогов | GlassDialogButton: Primary для экспорта, Normal для закрытия, Destructive для сброса |
 | Переключатели и ползунки | SwitchPreference / SliderPreference |
 | Строки действий и информации | ArrowPreference / BasicComponent |
 | Заголовки групп и текст | SmallTitle / Text |
