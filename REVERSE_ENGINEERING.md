@@ -1,5 +1,15 @@
 # Анализ предоставленных APK
 
+## Профили, карточка и импульс 0.4.0
+
+Изучены официальные [WWDC23 Animate with springs](https://developer.apple.com/videos/play/wwdc2023/10158/), [SwiftUI Spring](https://developer.apple.com/documentation/swiftui/spring.md) и [CASpringAnimation](https://developer.apple.com/documentation/quartzcore/caspringanimation.md). Используется указанное пользователем преобразование duration/bounce: m=1, k=(2π/d)², c=4π(1-b)/d. Пример Apple d=0,5, b=0,3 даёт k≈157,9 и c≈17,6. Внутренний Config.damping — безразмерный ratio, не коэффициент c. Отрицательный bounce в нашей модели следует указанной линейной формуле; побитовое совпадение со всеми режимами закрытых реализаций Apple не заявляется. Duration не является временем жёсткой остановки.
+
+Spring.configure, retarget и impulse не обнуляют текущее положение/скорость. На экране продолжает работать native Folme, а Kotlin Spring служит аналитической моделью и проверкой. AnimTaskStackRunner сохраняет animData.velocity, если fromSpeed не задан; общий перехват Folme не добавлен.
+
+NativeSpringHooks распознаёт collapse по expandedAlpha>0, целевому alpha=0 и уменьшенным scaleX/Y. Только тогда target получает одинаковый масштаб по осям; alpha и blur получают критически затухающие пружины с response 1,35× и 0,7× основного. Четыре clip-границы используют исходные цели Xiaomi и native spring, а не Bézier. Для них считывается текущая скорость через FolmeStyle.getTarget и IAnimTarget.getVelocity. Небольшая ограниченная доля вертикальной скорости распределяется в неодинаковые импульсы границ; горизонтальная скорость задаёт асимметрию. Это приближение связанного движения native контура, не измеренная передача импульса от окна лаунчера и не точечная вмятина/SDF.
+
+Отдельно прочитан MiuiHome с телефона: RELEASE-8.01.02.9258, versionCode 801029258, APK без DEX, libapp_launcher.so (Rust), libapp.so (Dart AOT). В .gnu_debugdata Rust-библиотеки найдены внутренние символы WindowTransitionAgent/SfAnimAgent. Наличие символа само по себе не подтверждает ABI или пригодность для хука. Обычный Java-хук сворачивания полноэкранного приложения не найден. Лаунчер и его файлы на телефоне не изменялись. Полноэкранное сворачивание по жесту «Домой» остаётся за пределами текущих SystemUI-хуков.
+
 ## Преобразование массы, 0.3.1
 
 SpringOperator.getParameters вычисляет decay=2*omega*damping*nativeMass, но FolmeCore.doPhysicsCalculation передаёт этот коэффициент в updateValues без деления на nativeMass. Частота колебаний при этом рассчитывается через omega и damping без массы. Передавать пользовательскую массу и в response, и третьим фактором некорректно: при массе 0,2 экспоненциальное затухание замедлялось в пять раз, при 1,4 усиливалось в 1,4 раза. Теперь оба наших хука используют [damping, 2π*sqrt(mass/stiffness), 1]. Проверка сравнивает вычисление native underdamped-ветки с независимой моделью Spring на массах 0,2–3.

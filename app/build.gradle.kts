@@ -3,7 +3,7 @@ android {
  namespace = "com.hyperliquid.module"
  compileSdk { version = release(37) { minorApiLevel = 2 } }
  buildFeatures { compose = true }
- defaultConfig { applicationId = "com.hyperliquid.module"; minSdk = 37; targetSdk = 37; versionCode = 13; versionName = "0.3.1-experimental"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ defaultConfig { applicationId = "com.hyperliquid.module"; minSdk = 37; targetSdk = 37; versionCode = 14; versionName = "0.4.0-experimental"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  buildTypes { release { isMinifyEnabled = false } }
 }

@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CollapseGeometryTest {
+    @Test fun contourImpactIsBoundedAsymmetricAndDoesNotInventMotionAtRest() {
+        assertArrayEquals(FloatArray(4), CollapseGeometry.impactVelocities(0.0, 0.0, 60f, .4f), 0f)
+        val v = CollapseGeometry.impactVelocities(200.0, -1000.0, 60f, .4f)
+        assertTrue(v[0] < 0 && v[1] > 0 && v[2] > 0 && v[3] < 0)
+        assertTrue(kotlin.math.abs(v[0]) != kotlin.math.abs(v[1]))
+        assertTrue(v.all { kotlin.math.abs(it) <= 60f })
+    }
+    @Test fun shrinkingContentKeepsItsAspectRatioAndRemainsVisibleMidway() {
+        val scale = CollapseGeometry.contentScale(360f, 200f, 120f, 36f, .5f)
+        assertEquals(360f / 200f, (360f * scale) / (200f * scale), .00001f)
+        assertTrue(scale < 1f && scale > 0f)
+        assertTrue(CollapseGeometry.contentAlpha(.5f) > .5f)
+    }
     @Test fun nativeSpringFactorsRecoverConfiguredStiffness() {
         for(c in Presets.configurations.values) {
             val response = CollapseGeometry.springResponse(c.stiffness, c.mass).toDouble()

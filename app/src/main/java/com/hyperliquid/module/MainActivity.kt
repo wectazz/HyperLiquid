@@ -40,9 +40,16 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("settings", 0) }
     private val appearance by lazy { getSharedPreferences("appearance", 0) }
+    private val customSettings by lazy { getSharedPreferences("custom_settings", 0) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        migrateSpringSettings(prefs)
+        if (customSettings.all.isNotEmpty()) migrateSpringSettings(customSettings)
+        if (prefs.getString("preset", null) !in Presets.names) {
+            prefs.edit().putString("preset", if (prefs.getBoolean("enabled", false)) "Кастом" else "Сток").apply()
+            if (prefs.contains("enabled")) saveCustomSettings()
+        }
         enableEdgeToEdge()
         setContent {
             var theme by rememberSaveable { mutableIntStateOf(appearance.getInt("theme", 0)) }
@@ -66,7 +73,7 @@ class MainActivity : ComponentActivity() {
     private fun Screen(theme: Int, onThemeChange: (Int) -> Unit) {
         var page by rememberSaveable { mutableIntStateOf(0) }
         var generation by remember { mutableIntStateOf(0) }
-        var preset by remember { mutableStateOf(prefs.getString("preset", "Stock") ?: "Stock") }
+        var preset by remember { mutableStateOf(prefs.getString("preset", "Сток") ?: "Сток") }
         var showDiagnostics by remember { mutableStateOf(false) }
         var showReset by remember { mutableStateOf(false) }
         var showRestart by remember { mutableStateOf(false) }
@@ -92,7 +99,10 @@ class MainActivity : ComponentActivity() {
         val behaviors = List(5) { MiuixScrollBehavior() }
         val listState = listStates[page]
         val behavior = behaviors[page]
-        val custom = { preset = "Custom"; prefs.edit().putString("preset", preset).apply(); Unit }
+        val custom = {
+            preset = "Кастом"; prefs.edit().putString("preset", preset).apply()
+            saveCustomSettings()
+        }
 
         Scaffold(topBar = {
             GlassTopAppBar(
@@ -131,12 +141,14 @@ class MainActivity : ComponentActivity() {
                                         Toggle("enabled", "HyperLiquid", "Изменение штатных анимаций острова", false, custom)
                                         GlassDropdownPreference(
                                             backdrop = backdrop,
-                                            title = "Пресет", summary = "Характер штатного сворачивания",
-                                            items = Presets.configurations.keys.toList() + "Custom",
-                                            selectedIndex = (Presets.configurations.keys.toList() + "Custom").indexOf(preset).coerceAtLeast(0),
+                                            title = "Профиль", summary = "Движение самого острова; окно приложения пока остаётся штатным",
+                                            items = Presets.names,
+                                            selectedIndex = Presets.names.indexOf(preset).coerceAtLeast(0),
                                             onSelectedIndexChange = { index ->
-                                                val name = (Presets.configurations.keys.toList() + "Custom")[index]
-                                                Presets.configurations[name]?.let { applyPreset(name, it); generation++ }
+                                                val name = Presets.names[index]
+                                                if (name == "Кастом") restoreCustomSettings()
+                                                else applyPreset(name, Presets.configurations.getValue(name))
+                                                generation++
                                                 preset = name
                                             },
                                         )
@@ -154,11 +166,10 @@ class MainActivity : ComponentActivity() {
                                 }
                                 1 -> {
                                     Section("Пружина", panelBackdrop) {
-                                        Range("stiffness", "Жёсткость", "Скорость возврата к исходной форме", 50f, 800f, 250f, custom)
-                                        Range("damping", "Демпфирование", "Меньше — сильнее отскок; от 1 — без колебаний", .2f, 2f, .72f, custom)
-                                        Range("mass", "Масса", "Ощущение веса при движении", .2f, 3f, 1f, custom)
+                                        Range("duration", "Длительность", "Темп пружины в секундах, без жёсткого обрыва в конце", .15f, 1.2f, .42f, custom)
+                                        Range("bounce", "Отскок", "0 — без отскока; больше — упруже; меньше 0 — плавнее", -1f, .6f, .32f, custom)
                                     }
-                                    Footnote("Настройки пружины Folme применяются к штатным состояниям и переходам острова.")
+                                    Footnote("Duration и bounce задают физическую пружину границ острова. Скорость при смене цели остаётся у Folme.")
                                 }
                                 2 -> {
                                     Section("Жидкая геометрия", panelBackdrop) {
@@ -192,10 +203,10 @@ class MainActivity : ComponentActivity() {
                                         )
                                         ArrowPreference(title = "Диагностика", summary = "Последний отчёт установки хуков", onClick = { showDiagnostics = true })
                                         ArrowPreference(title = "Экспорт отчёта", onClick = { shareDiagnostics() })
-                                        ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
+                                        ArrowPreference(title = "Вернуть сток", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.3.1 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.4.0 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • известные сигнатуры")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -262,13 +273,14 @@ class MainActivity : ComponentActivity() {
             GlassDialog(
                 backdrop = backdrop,
                 stroke = null,
-                show = showReset, title = "Вернуть Stock?",
+                show = showReset, title = "Вернуть сток?",
                 summary = "Эффекты будут отключены, параметры анимации сброшены.",
                 onDismissRequest = { showReset = false },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     GlassDialogButton(onClick = {
-                        prefs.edit().clear().apply(); preset = "Stock"; generation++; showReset = false
+                        prefs.edit().clear().apply(); customSettings.edit().clear().apply()
+                        preset = "Сток"; generation++; showReset = false
                     }, modifier = Modifier.fillMaxWidth(), role = GlassDialogButtonRole.Destructive) {
                         Text("Сбросить", style = MiuixTheme.textStyles.button)
                     }
@@ -319,8 +331,38 @@ class MainActivity : ComponentActivity() {
             })
     }
 
+    private fun migrateSpringSettings(settings: android.content.SharedPreferences) {
+        if (settings.contains("duration")) return
+        val duration = CollapseGeometry.springResponse(settings.getFloat("stiffness", 250f).toDouble(), settings.getFloat("mass", 1f).toDouble())
+        settings.edit().putFloat("duration", duration.coerceIn(.15f, 1.2f))
+            .putFloat("bounce", (1f - settings.getFloat("damping", .72f)).coerceIn(-1f, .6f)).apply()
+    }
+
+    private fun saveCustomSettings() {
+        val editor = customSettings.edit().clear()
+        for ((key, value) in prefs.all) when (value) {
+            is Boolean -> editor.putBoolean(key, value)
+            is Float -> editor.putFloat(key, value)
+        }
+        editor.apply()
+    }
+
+    private fun restoreCustomSettings() {
+        if (customSettings.all.isEmpty()) applyPreset("Кастом", Presets.configurations.getValue("Как на видео"))
+        else {
+            val editor = prefs.edit().putString("preset", "Кастом")
+            for ((key, value) in customSettings.all) when (value) {
+                is Boolean -> editor.putBoolean(key, value)
+                is Float -> editor.putFloat(key, value)
+            }
+            editor.apply()
+        }
+    }
+
     private fun applyPreset(name: String, c: Config) {
         prefs.edit().putString("preset", name).putBoolean("enabled", c.enabled)
+            .putFloat("duration", CollapseGeometry.springResponse(c.stiffness, c.mass))
+            .putFloat("bounce", (1 - c.damping).toFloat())
             .putFloat("stiffness", c.stiffness.toFloat()).putFloat("damping", c.damping.toFloat())
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
             .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur).apply()
@@ -335,7 +377,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.3.1 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.4.0 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

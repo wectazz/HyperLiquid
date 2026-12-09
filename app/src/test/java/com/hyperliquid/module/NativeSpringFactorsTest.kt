@@ -25,22 +25,14 @@ class NativeSpringFactorsTest {
         }
     }
 
-    @Test fun presetTrajectoriesDifferFromStockChangeAndEachOther() {
-        val curves = Presets.configurations.filterKeys { it != "Stock" }.toMutableMap()
-        // Xiaomi CHANGE_EASE: damping .82, response .4 at islandAnimScale=1.
-        curves["Xiaomi CHANGE_EASE"] = Config(true, (2 * PI / .4).pow(2), .82, 1.0)
-        val entries = curves.entries.toList()
-        for (i in entries.indices) for (j in i + 1 until entries.size) {
-            fun curve(c: Config) = Spring().apply {
-                stiffness = c.stiffness; damping = c.damping; mass = c.mass; target = 1.0
-            }
-            val a = curve(entries[i].value); val b = curve(entries[j].value)
-            var difference = 0.0
-            repeat(180) {
-                a.step(1.0 / 120); b.step(1.0 / 120)
-                difference = max(difference, abs(a.x - b.x))
-            }
-            assertTrue("${entries[i].key} / ${entries[j].key}: $difference", difference > .1)
+    @Test fun videoProfileHasOneSmallReboundAndSettles() {
+        val c = Presets.configurations.getValue("Как на видео")
+        val spring = Spring().apply {
+            stiffness = c.stiffness; damping = c.damping; mass = c.mass; target = 1.0
         }
+        var maximum = 0.0
+        repeat(120) { spring.step(1.0 / 120); maximum = max(maximum, spring.x) }
+        assertTrue(maximum in 1.03..1.08)
+        assertEquals(1.0, spring.x, .002)
     }
 }

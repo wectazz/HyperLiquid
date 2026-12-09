@@ -7,6 +7,11 @@ class Spring(var x: Double = 0.0, var velocity: Double = 0.0) {
  var stiffness = 250.0
  var damping = 0.72
  var mass = 1.0
+ fun configure(parameters: SpringParameters) {
+  mass = parameters.mass; stiffness = parameters.stiffness; damping = parameters.dampingRatio
+ }
+ fun retarget(value: Double) { require(value.isFinite()); target = value }
+ fun impulse(momentum: Double) { require(momentum.isFinite()); velocity += momentum / mass }
  fun step(dt: Double) {
   require(dt.isFinite() && dt >= 0 && stiffness.isFinite() && stiffness > 0 && mass.isFinite() && mass > 0 && damping.isFinite() && damping >= 0)
   val w = sqrt(stiffness/mass); val a = damping*w; val y = x-target; val v = velocity

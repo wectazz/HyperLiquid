@@ -6,6 +6,14 @@ import kotlin.math.sqrt
 
 /** Geometry only; original Xiaomi state callbacks continue to own commit/cancel. */
 object CollapseGeometry {
+    /** A bounded fraction of incoming motion compresses the native contour asymmetrically. */
+    fun impactVelocities(vx: Double, vy: Double, height: Float, response: Float): FloatArray {
+        require(vx.isFinite() && vy.isFinite() && height.isFinite() && height > 0 && response.isFinite() && response > 0)
+        val speed = minOf(abs(vy) * .18, height * .4 / response)
+        val bias = (vx / (abs(vy) + 1)).coerceIn(-.25, .25)
+        return floatArrayOf((-speed * (.5 - bias)).toFloat(), (speed * (.5 + bias)).toFloat(),
+            (speed * .25).toFloat(), (-speed * .75).toFloat())
+    }
     /** Mass is already included in response. FolmeCore does not divide decay by mass. */
     fun springFactors(config: Config): FloatArray = floatArrayOf(
         config.damping.toFloat(), springResponse(config.stiffness, config.mass), 1f,
@@ -22,6 +30,10 @@ object CollapseGeometry {
     }
 
     fun mix(start: Float, end: Float, progress: Float): Float = start + (end - start) * progress
-    fun contentAlpha(progress: Float): Float = (1f - progress / .8f).coerceIn(0f, 1f)
+    fun contentScale(width: Float, height: Float, targetWidth: Float, targetHeight: Float, progress: Float): Float {
+        require(listOf(width, height, targetWidth, targetHeight).all { it.isFinite() && it > 0 })
+        return mix(1f, minOf(targetWidth / width, targetHeight / height), progress.coerceIn(0f, 1f))
+    }
+    fun contentAlpha(progress: Float): Float = (1f - progress.coerceIn(0f, 1f).let { it * it })
     fun contentBlur(progress: Float): Float = progress.coerceIn(0f, 1f) * .6f
 }
