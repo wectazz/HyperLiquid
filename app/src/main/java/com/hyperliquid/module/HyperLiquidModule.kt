@@ -74,7 +74,9 @@ class HyperLiquidModule:XposedModule() {
    chain.proceed()
   }
   synchronized(installed){installed.add(loader)}
-  report(context,"API $apiVersion: verified APKs; background and gesture hooks installed. Device validation pending.")
+  val collapseStatus=runCatching { ExpandedCollapseHooks(this,loader,{config},{error(it)}).install(); "collapse hook installed" }
+   .getOrElse {error(it); "collapse hook unavailable: ${it.javaClass.simpleName}"}
+  report(context,"API $apiVersion: verified APKs; background and gesture hooks installed; $collapseStatus. Device validation pending.")
  }
  private fun refresh(c:Context) {
   runCatching { config=Config.from(c.contentResolver.call(uri,"read",null,null)?:Bundle.EMPTY) }

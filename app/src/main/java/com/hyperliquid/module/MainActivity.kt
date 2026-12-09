@@ -164,6 +164,10 @@ class MainActivity : ComponentActivity() {
                                     Footnote("Разделение нескольких системных активностей ещё не реализовано.")
                                 }
                                 3 -> {
+                                    Section("Сворачивание в остров", panelBackdrop) {
+                                        Toggle("collapse", "Сужение карточки", "Ширина и высота уменьшаются при свайпе вверх", true, custom)
+                                        Toggle("collapseBlur", "Блюр содержимого", "Штатное размытие Xiaomi при сворачивании, если поддерживается устройством", true, custom)
+                                    }
                                     Section("Движение", panelBackdrop) {
                                         Range("elasticity", "Растяжение", "Насколько далеко фон следует за пальцем", 0f, 1f, .35f, custom)
                                         Range("velocity", "Инерция", "Импульс после отпускания пальца", 0f, 1f, .3f, custom)
@@ -184,7 +188,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть Stock", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.1.5 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.2.0 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • проверенная пара APK")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -280,7 +284,8 @@ class MainActivity : ComponentActivity() {
             .putFloat("stiffness", c.stiffness.toFloat()).putFloat("damping", c.damping.toFloat())
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
             .putFloat("velocity", c.velocity.toFloat()).putBoolean("liquid", c.liquid)
-            .putFloat("bridge", c.bridge.toFloat()).putBoolean("highlights", c.highlights).apply()
+            .putFloat("bridge", c.bridge.toFloat()).putBoolean("highlights", c.highlights)
+            .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur).apply()
     }
 
     private fun diagnosticsText(): String {
@@ -292,7 +297,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.1.5 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.2.0 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

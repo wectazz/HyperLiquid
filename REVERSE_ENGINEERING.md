@@ -62,3 +62,19 @@ SystemUI также содержит `DynamicIslandSceneHandler`, `DynamicIsland
 ## Что не установлено
 
 Не подтверждены поведение в прошивке, соответствие APK одному OTA, доступность classloader и plugin Context во время запуска на устройстве. Дополнительный APK для найденного фона не нужен: реализация есть в двух предоставленных файлах. Build fingerprint телефона не предоставлен. Заявления о полной замене анимаций всех состояний или готовности Liquid Split & Merge не делаются.
+
+## Сворачивание раскрытой карточки, 0.2.0
+
+Новая точка: `miui.systemui.dynamicisland.anim.ui.animator.IslandSwipeAnimator.swipeUpExpandedAnimation(float): void`, приватный метод, `IslandSwipeAnimator.java:305`.
+
+Доказательство причины фиксированной ширины: метод передаёт `EXPANDED_SCALE_X = 1`, оставляет `CONTAINER_CLIP_START_PROGRESS = coords.getExpandedStart()` и `CONTAINER_CLIP_END_PROGRESS = coords.getExpandedEnd()`. Изменяются нижняя граница, `EXPANDED_SCALE_Y`, вертикальный сдвиг, alpha и `EXPANDED_BLUR`. `onSwipeExpandedToBig` вызывает этот метод только при преобладающем отрицательном вертикальном смещении; горизонтальная ветка отдельная.
+
+Адаптер заменяет только этот метод. Не перехватывает глобальные Folme/AnimState/View API. Он строит native `AnimState`, передаёт его в существующий `folme.to(Object, AnimConfig[])` и сохраняет штатный `DynamicIslandAnimListener(delegate)` с его onBegin/onUpdate/onCancel/onComplete. Исходная анонимная реализация слушателя для этого метода не имеет дополнительных override.
+
+Начальные границы берутся из `IslandCoordinateCalculator.getExpandedStart/End/Top/Bottom`, конечные — из `getBigIslandStart/End/Top/Bottom`. `ExpandedEnd = ExpandedStart + expandedViewWidth`, `ExpandedBottom = ExpandedTop + expandedViewHeight`. Обе оси и положение контейнера изменяются вместе. Содержимое получает согласованные масштабы X/Y и смещения; перед сильным уменьшением затухает и, при включённой настройке, получает native expanded blur. Результат жеста, отмена и финальные переходы владельца состояния не заменяются.
+
+API native-интеграции подтверждены исходниками и DEX: `AnimState.add(FloatProperty,float,long[])`, `FolmeStyle.to(Object,AnimConfig[])`, конструктор `DynamicIslandAnimListener(DynamicIslandAnimationDelegate)`.
+
+Блюр применяется существующим `IslandPropertyUpdater.updateExpanded(props)`: `updateContentBlur(expandedView, props.getExpandedBlur())` вызывается только при `MiBlurCompat.getSUPPORT_BLUR_BY_DEVICE_LEVEL()`. Значение множится на 40 в `updateContentBlur`. Адаптер не отключает проверку поддержки устройства. При выключенной настройке передаётся ноль. Это не блюр всей SystemUI.
+
+Неоднозначное выражение `ratio(int,int)` из декомпиляции не копируется: новый нормированный прогресс определён в собственном `CollapseGeometry` и тестируется отдельно. При невалидных размерах, несовместимых сигнатурах или ошибках адаптер оставляет оригинальное поведение; после трёх ошибок исполнения прекращает подмену. На телефоне этот новый хук не проверен.
