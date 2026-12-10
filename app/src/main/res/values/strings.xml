@@ -17,7 +17,7 @@
     <string name="settings_next_touch" formatted="false">Settings update automatically while SystemUI is connected.</string>
     <string name="spring" formatted="false">Spring</string>
     <string name="duration" formatted="false">Duration</string>
-    <string name="duration_summary" formatted="false">Spring pace in seconds, with a natural settling phase</string>
+    <string name="duration_summary" formatted="false">Overall spring pace, including capsule switches after release</string>
     <string name="bounce" formatted="false">Bounce</string>
     <string name="bounce_summary" formatted="false">0: no bounce; positive: bouncier; negative: more damped</string>
     <string name="same_motion" formatted="false">The outline and content move together with the same spring.</string>
@@ -88,8 +88,8 @@
     <string name="liquid_viscosity" formatted="false">Viscosity</string>
     <string name="liquid_attraction" formatted="false">Magnetic attraction</string>
     <string name="liquid_recoil" formatted="false">Elastic recoil</string>
-    <string name="liquid_duration" formatted="false">Liquid spring duration</string>
-    <string name="liquid_bounce" formatted="false">Liquid spring bounce</string>
+    <string name="liquid_duration" formatted="false">Local deformation duration</string>
+    <string name="liquid_bounce" formatted="false">Local deformation bounce</string>
     <string name="liquid_impact" formatted="false">Impact deformation</string>
     <string name="liquid_momentum" formatted="false">Momentum transfer</string>
     <string name="liquid_contentinertia" formatted="false">Content inertia</string>

@@ -5,6 +5,43 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NativeSpringFactorsTest {
+    @Test fun liquidNeckSurvivesUntilFastAndSlowCapsulesActuallySeparate() {
+        for (duration in listOf(.15,.42,.8,1.2)) for(hz in listOf(60,120)) {
+            val spring=SpringParameters.durationBounce(duration,.32)
+            val settings=Config(enabled=true,stiffness=spring.stiffness,damping=spring.dampingRatio,mass=spring.mass)
+            val response=CollapseGeometry.liquidTransitionResponse(settings)
+            assertEquals(.65f*(duration/.42).toFloat(),response,.0001f)
+            val gap=Spring(-.40).apply {configure(spring);retarget(.16)}
+            val pair=LiquidPair().apply {begin(0.0,true)}
+            val a=LiquidSdf.Shape(200f,70f,300f,100f)
+            var visible=0
+            repeat((duration*hz*6).toInt()+1) {i ->
+                if(i>0) gap.step(1.0/hz)
+                val b=LiquidSdf.Shape(400f+gap.x.toFloat()*100,70f,100f,100f)
+                val f=pair.sample(i.toDouble()/hz,a,b,settings.liquid,response)
+                if(gap.x>.01 && f.smoothing>0f && f.thickness>5f) visible++
+            }
+            assertTrue("bridge must remain visible after native separation: duration=$duration Hz=$hz frames=$visible",visible>=2)
+        }
+    }
+
+    @Test fun compactSwipeUsesMainDurationAndBounceWithLiquidEnabled() {
+        for ((property,scale) in listOf("CONTAINER_X" to 1f,"CONTAINER_CLIP_START_PROGRESS" to 1.08f,
+            "CONTAINER_CLIP_TOP_PROGRESS" to .90f,"BIG_ISLAND_AREA_LEFT_TRANS_X" to 1.2f)) {
+            val factors=listOf(.15,.42,1.2).map { duration ->
+                val spring=SpringParameters.durationBounce(duration,.4)
+                val settings=Config(enabled=true,stiffness=spring.stiffness,damping=spring.dampingRatio,
+                    mass=spring.mass,liquid=LiquidSettings(duration=.77f,bounce=.1f,contentInertia=.2f))
+                CollapseGeometry.compactSpringFactors(settings,property).also {
+                    assertEquals(.6f,it[0],.0001f)
+                    assertEquals(duration.toFloat()*scale,it[1],.0001f)
+                    assertEquals(1f,it[2],0f)
+                }
+            }
+            assertEquals(8f,factors.last()[1]/factors.first()[1],.0001f)
+        }
+    }
+
     @Test fun smallMusicReturnDoesNotInheritTheExpandedCardsOvershootDistance() {
         val c = Presets.configurations.getValue("Как на видео")
         for ((width, height) in listOf(1131f to 540f, 600f to 280f, 150f to 120f)) {

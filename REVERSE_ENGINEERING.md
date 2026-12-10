@@ -1,6 +1,14 @@
 # Анализ предоставленных APK
 
-## Текущая интеграция 0.5.4 — 11 декабря 2026
+## Перекрытие native response и синхронизация 0.5.6
+
+В liquid-ветке NativeSpringHooks.decorate основное время заменялось settings.liquid.duration, а damping — 1−liquid.bounce. Это делало общий ползунок неэффективным для компактной смены. Теперь compactSpringFactors начинает с основной пружины и только уточняет коэффициенты clip axes/content inertia. Не меняются target geometry, listeners и velocity.
+
+После исправления native response в 0.5.5 обнаружен связанный дефект: LiquidPair продолжала использовать неизменный bridgeDuration. Журнал PID12909 показал compactResponse=0,8013889 при прежнем темпе liquid-фазы; пользователь не видел соединения. Теперь liquidTransitionResponse масштабирует время сцены относительно базовой общей пружины 0,42 с. Он используется и в sample, и в ожидании native пары.
+
+IslandSwipeAnimator.onSwipeBigToSmallAnimation берёт геометрию из отношения смещения пальца к половине экрана и вызывает собственный folme.to. Этот интерактивный путь не замедляется искусственно; настройка меняет физику принятого перехода после отпускания через executor.
+
+## Базовая SDF-интеграция 0.5.4 — 11 декабря 2026
 
 Настоящая заливка находится в DynamicIslandBaseContentView.getContainer().background. IslandPropertyUpdater.updateContainer назначает drawable/dynamic_island_background (`res/K4G.xml`, solid #ff000000). Отдельный DynamicIslandBackgroundView.getDrawable() рисует окантовку; исходная форма res/fLd.xml не имеет solid. Новый проход заменяет обе заливки одним силуэтом, не накладывает второй остров.
 

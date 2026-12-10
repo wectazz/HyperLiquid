@@ -48,6 +48,20 @@ object CollapseGeometry {
         config.damping.toFloat(), springResponse(config.stiffness, config.mass), 1f,
     )
 
+    /** Compact transitions use the same main spring; liquid controls only refine geometry. */
+    fun compactSpringFactors(config: Config, propertyName: String): FloatArray = springFactors(config).apply {
+        this[1] *= when {
+            propertyName.contains("CLIP_TOP") || propertyName.contains("CLIP_BOTTOM") -> .90f
+            propertyName.contains("CLIP_START") || propertyName.contains("CLIP_END") -> 1.08f
+            propertyName.contains("AREA_") -> 1f + config.liquid.contentInertia
+            else -> 1f
+        }
+    }
+
+    /** Keep the accepted liquid timing at .42 s and scale it with native capsule motion. */
+    fun liquidTransitionResponse(config: Config): Float =
+        config.bridgeDuration * springResponse(config.stiffness, config.mass) / .42f
+
     fun springResponse(stiffness: Double, mass: Double): Float {
         require(stiffness.isFinite() && stiffness > 0 && mass.isFinite() && mass > 0)
         return (2 * PI * sqrt(mass / stiffness)).toFloat()

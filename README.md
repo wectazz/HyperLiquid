@@ -6,9 +6,10 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, gestures, layout and activity logic.
 
-## Current behavior — 0.5.4
+## Current behavior — 0.5.6
 
 - Three profiles: **Stock**, **iOS Reference**, and **Custom**. Custom values are saved separately.
+- The main **Duration / Bounce** controls also govern capsule switches after release. Liquid-local duration/bounce controls only tune local deformation. Liquid transition timing scales with the main response, so a slower switch keeps its connection. Movement while held follows the native finger gesture.
 - Physical springs configured with duration and bounce. Kotlin math uses analytical damped-oscillator solutions and preserves velocity when retargeted; native geometry uses Xiaomi Folme.
 - The expanded card shrinks in width and height during an upward swipe. Content follows the native contour; optional native blur depends on device support.
 - Press feedback enlarges the island by 2–8% (4% by default) and springs back on release.
@@ -21,7 +22,7 @@ The module changes the real SystemUI island. It does not create an overlay windo
 - English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
 - Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
-**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. The user confirmed that **0.5.4 retracts without freezing at the end**. AGSL execution and completion were also observed in the real SystemUI. Build, 39 unit tests, Lint and native-signature/package checks pass. This does not certify every HyperOS template or exact matching of all reference videos.
+**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. The user confirmed that **0.5.4 retracts without freezing at the end**. AGSL execution and completion were also observed in the real SystemUI. Build, 41 unit tests, Lint and native-signature/package checks pass. The user also confirmed in 0.5.6 that switch speed changes and the connection remains visible. This does not certify every HyperOS template or exact matching of all reference videos.
 
 ## Requirements and installation
 

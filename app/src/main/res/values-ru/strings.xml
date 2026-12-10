@@ -17,7 +17,7 @@
     <string name="settings_next_touch" formatted="false">Настройки обновляются автоматически при подключённом SystemUI.</string>
     <string name="spring" formatted="false">Пружина</string>
     <string name="duration" formatted="false">Длительность</string>
-    <string name="duration_summary" formatted="false">Темп пружины в секундах, без жёсткого обрыва в конце</string>
+    <string name="duration_summary" formatted="false">Общий темп пружины, включая смену капсул после отпускания</string>
     <string name="bounce" formatted="false">Отскок</string>
     <string name="bounce_summary" formatted="false">0 — без отскока; больше — упруже; меньше 0 — плавнее</string>
     <string name="same_motion" formatted="false">Контур и содержимое двигаются вместе, по одной пружине.</string>
@@ -88,8 +88,8 @@
     <string name="liquid_viscosity" formatted="false">Вязкость</string>
     <string name="liquid_attraction" formatted="false">Притяжение</string>
     <string name="liquid_recoil" formatted="false">Отскок после разрыва</string>
-    <string name="liquid_duration" formatted="false">Длительность жидкой пружины</string>
-    <string name="liquid_bounce" formatted="false">Упругость жидкой пружины</string>
+    <string name="liquid_duration" formatted="false">Длительность локальной деформации</string>
+    <string name="liquid_bounce" formatted="false">Упругость локальной деформации</string>
     <string name="liquid_impact" formatted="false">Деформация при ударе</string>
     <string name="liquid_momentum" formatted="false">Передача импульса</string>
     <string name="liquid_contentinertia" formatted="false">Инерция содержимого</string>

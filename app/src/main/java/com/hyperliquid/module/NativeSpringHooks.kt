@@ -88,15 +88,8 @@ class NativeSpringHooks(
             val previous = original?.let { getSpecial.invoke(it, property) }
             if (previous != null) for (field in copyFields + rangeFields) field.set(special, field.get(previous))
             val propertyEase = if (liquid) {
-                val name=geometryNames[index]
-                val response=settings.liquid.duration * when {
-                    name.contains("CLIP_TOP") || name.contains("CLIP_BOTTOM") -> .90f
-                    name.contains("CLIP_START") || name.contains("CLIP_END") -> 1.08f
-                    name.contains("AREA_") -> 1f + settings.liquid.contentInertia
-                    else -> 1f
-                }
                 val config=configConstructor.newInstance()
-                setEase.invoke(config,-2,floatArrayOf(1f-settings.liquid.bounce,response,1f))
+                setEase.invoke(config,-2,CollapseGeometry.compactSpringFactors(settings,geometryNames[index]))
                 easeField.get(config)
             } else ease
             easeField.set(special, propertyEase)
@@ -127,7 +120,7 @@ class NativeSpringHooks(
     }
 
     private fun trace(settings: Config) {
-        val parameters = "k=${settings.stiffness} damping=${settings.damping} mass=${settings.mass}"
+        val parameters = "k=${settings.stiffness} damping=${settings.damping} mass=${settings.mass} compactResponse=${CollapseGeometry.springResponse(settings.stiffness,settings.mass)} localResponse=${settings.liquid.duration}"
         val now = System.nanoTime()
         if (parameters != lastParameters || lastTrace == Long.MIN_VALUE || now - lastTrace >= 2_000_000_000L) {
             lastTrace = now; lastParameters = parameters
