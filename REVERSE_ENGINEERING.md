@@ -1,5 +1,25 @@
 # Анализ предоставленных APK
 
+## Откат высоты 0.4.6
+
+После пользовательской проверки 0.4.5 перенос карточки к камере целиком отменён по явному запросу. Описанные ниже CardPositionHooks, подмена expandedViewY, маска соседей и синхронизация native background являются историей эксперимента и отсутствуют в текущем коде. ForegroundHooks с компенсацией дочернего масштаба сохранён отдельно.
+
+## Общая координата, содержимое и фон 0.4.5
+
+DynamicIslandBaseContentView.calculateBigIslandY вычисляет islandViewMarginTop и отдельную expandedViewY ниже статус-бара. В логах устройства: cameraY=59, islandTop=9, expandedViewY=132. Изменение только getter привело к скачку при нажатии: onPressExpanded читал прежнее значение после AOT inlining. Теперь после native calculateBigIslandY сохраняется исходное значение и меняется само поле expandedViewY. Getter обслуживает уже созданные до установки хука View. При обновлении настроек записи в View отправляются через post на UI-поток; «Сток» восстанавливает исходное Y.
+
+DynamicIslandWindowView держит DynamicIslandBackgroundView отдельным соседним View. DynamicIslandContentView.setAlpha обновляет и content, и этот фон. Маска соседей действует в точном override setAlpha, а setCurrent ExpandedStateHandler повторно применяет запомненные native alpha; при закрытии они возвращаются. Для updateContainer и двух вызывающих обработчиков сделан адресный deoptimize, подтверждённый true на телефоне.
+
+IslandPropertyUpdater.updateContainer меняет actualLeft/Top/Width/Height фонового View лишь внутри getOutline. После updateExpanded эти четыре координаты теперь явно синхронизируются по той же native формуле translation+clip, затем инвалидируется существующий фон. ActualWidth/ActualHeight здесь означают правую/нижнюю координату drawable, а не размеры. 0.4.4 ошибочно гасила native background по alpha раскрытого содержимого; это сделало карточку прозрачной. Затухание удалено.
+
+Отключение transform-анимации целого BigIsland/Expanded View в 0.4.3 убрало нужное движение поверхности. Вместо этого ForegroundHooks сохраняет native transform родителя, а прямым детям задаёт обратный масштаб. Translation компенсируется вокруг pivot родителя, чтобы сохранялись размер и положение дочернего якоря. Тест проверяет композицию преобразований. При масштабе меньше 0,1 компенсация не применяется, чтобы не создавать неограниченные обратные значения. Это не гарантия одинакового поведения всех шаблонов Xiaomi; оценка на телефоне ещё нужна.
+
+## Полноэкранные часы и музыка
+
+Logcat реального сценария показывает AppExpandedToBigIsland часов и BigIslandToSmallIsland музыки. Target часов Rect(361,9–806,115), музыки Rect(818,9–924,115). Следовательно, штатный приоритет меняет главный остров; эффект слияния в сохраняющийся музыкальный остров не получен.
+
+В SystemUI найден штатный протокол прерывания: LauncherProxyServiceDelegate.onDynamicAnimInterruptBySystemUI → DynamicIslandAnimInterruptInfo с appSc/elementSc и текущими скоростями → DynamicWindowAnimator и finishDynamicIslandInterruptAnim. Исследованный путь по умолчанию переводит окно в раскрытую карточку (close_to_expanded), а не в уже существующий музыкальный остров. Этот takeover не включён в модуль: не согласованы последовательность состояний, цель и завершение SurfaceControl. Одной подмены Rect недостаточно для корректного поведения. Утверждать абсолютную невозможность через SystemUI без патча Rust по этим данным нельзя, но работающей реализации пока нет.
+
 ## Профили, карточка и импульс 0.4.0
 
 Изучены официальные [WWDC23 Animate with springs](https://developer.apple.com/videos/play/wwdc2023/10158/), [SwiftUI Spring](https://developer.apple.com/documentation/swiftui/spring.md) и [CASpringAnimation](https://developer.apple.com/documentation/quartzcore/caspringanimation.md). Используется указанное пользователем преобразование duration/bounce: m=1, k=(2π/d)², c=4π(1-b)/d. Пример Apple d=0,5, b=0,3 даёт k≈157,9 и c≈17,6. Внутренний Config.damping — безразмерный ratio, не коэффициент c. Отрицательный bounce в нашей модели следует указанной линейной формуле; побитовое совпадение со всеми режимами закрытых реализаций Apple не заявляется. Duration не является временем жёсткой остановки.

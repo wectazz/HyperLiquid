@@ -25,3 +25,11 @@
 ## 0.4.0
 
 Новые native методы: AnimState.getFloat(FloatProperty), FolmeStyle.getTarget(), IAnimTarget.getVelocity(FloatProperty); сигнатуры проверяются по DEX. UI и конфигурация мигрируют на duration/bounce, прежние численные настройки сохраняются в пределах новых диапазонов. Эффект карточки зависит от попадания в native collapse-ветку и аппаратной поддержки MiBlurCompat. Произвольная локальная деформация и полноэкранная анимация MiuiHome не поддерживаются этой сборкой. Отдельный root-модуль пользователь не выбрал; формат остаётся APK/Modern LibXposed.
+
+## 0.4.5
+
+Новые точные точки плагина: calculateBigIslandY, getExpandedViewY, DynamicIslandContentView.setAlpha(float), ExpandedStateHandler.setCurrent(DynamicIslandContentView), IslandPropertyUpdater.updateBigIsland/updateSmallIsland/updateExpanded. Контур, native Drawable и outline продолжает рисовать Xiaomi. Компенсация прямых дочерних View и перенос Y требуют проверки каждого шаблона; 0.4.1/0.4.3/0.4.4 были отклонены пользователем из-за регрессий, оценка 0.4.5 ожидается. Формат APK/Modern LibXposed сохраняется; takeover окна из Rust-лаунчера не реализован.
+
+## Откат 0.4.6
+
+Точки calculateBigIslandY/getExpandedViewY/setAlpha/ExpandedStateHandler удалены из модуля вместе с экспериментом высоты. Высота, соседи и background вновь управляются Xiaomi. ForegroundHooks использует точные updateBigIsland/updateSmallIsland/updateExpanded; внешний вид содержимого по-прежнему требует проверки шаблонов.

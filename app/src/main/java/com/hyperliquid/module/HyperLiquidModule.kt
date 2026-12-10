@@ -44,6 +44,10 @@ class HyperLiquidModule:XposedModule() {
    chain.proceed()
   }
   try {
+   ForegroundHooks(this,loader,{config},{status ->
+    log(4,"HyperLiquid",status)
+    worker.execute { report(context,status) }
+   },{error(it)}).install()
    NativeSpringHooks(this,loader,{config},{status ->
     log(4,"HyperLiquid",status)
     worker.execute { report(context,status) }
@@ -59,7 +63,9 @@ class HyperLiquidModule:XposedModule() {
   synchronized(installed){installed.add(loader)}
  }
  private fun refresh(c:Context) {
-  runCatching { config=Config.from(c.contentResolver.call(uri,"read",null,null)?:Bundle.EMPTY) }
+  runCatching {
+   config=Config.from(c.contentResolver.call(uri,"read",null,null)?:Bundle.EMPTY)
+  }
    .onFailure { config=Config();error(it) }
  }
  private fun report(c:Context,status:String) {runCatching {c.contentResolver.call(uri,"report",null,Bundle().apply { putString("status",status) })}.onFailure {error(it)}}

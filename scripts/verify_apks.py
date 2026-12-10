@@ -65,6 +65,8 @@ def main():
     assert 'Lmiuix/animation/controller/AnimState;->getFloat(Lmiuix/animation/property/FloatProperty;)F' in plugin
     assert 'Lmiuix/animation/FolmeStyle;->getTarget()Lmiuix/animation/IAnimTarget;' in plugin
     assert 'Lmiuix/animation/IAnimTarget;->getVelocity(Lmiuix/animation/property/FloatProperty;)D' in plugin
+    for method in ('updateBigIsland', 'updateSmallIsland', 'updateExpanded'):
+        assert 'Lmiui/systemui/dynamicisland/anim/ui/animator/IslandPropertyUpdater;->' + method + '(Lmiui/systemui/dynamicisland/anim/model/IslandAnimProperties;)V' in plugin
     _, classes = apk_tables(args.module)
     assert not any(c.startswith('Lio/github/libxposed/api/') or c.startswith('Lde/robv/android/xposed/') for c in classes)
     assert 'Lcom/hyperliquid/module/HyperLiquidModule;' in classes
