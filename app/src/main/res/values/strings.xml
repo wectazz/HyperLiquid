@@ -1,0 +1,103 @@
+<resources>
+    <string name="nav_physics" formatted="false">Physics</string>
+    <string name="nav_gestures" formatted="false">Gestures</string>
+    <string name="nav_settings" formatted="false">Settings</string>
+    <string name="nav_home" formatted="false">Home</string>
+    <string name="island_animations" formatted="false">HyperIsland animations</string>
+    <string name="diagnostics" formatted="false">Diagnostics</string>
+    <string name="module_section" formatted="false">Module</string>
+    <string name="enable_summary" formatted="false">Customize native island animations</string>
+    <string name="profile" formatted="false">Profile</string>
+    <string name="profile_summary" formatted="false">Island motion; full-screen app transitions remain unchanged</string>
+    <string name="connection" formatted="false">Connection</string>
+    <string name="report_available" formatted="false">SystemUI report available</string>
+    <string name="waiting_systemui" formatted="false">Waiting for SystemUI</string>
+    <string name="report_saved" formatted="false">Hook installation report saved. Current connection has not been verified.</string>
+    <string name="injection_pending" formatted="false">Injection has not been confirmed yet</string>
+    <string name="settings_next_touch" formatted="false">Settings update automatically while SystemUI is connected.</string>
+    <string name="spring" formatted="false">Spring</string>
+    <string name="duration" formatted="false">Duration</string>
+    <string name="duration_summary" formatted="false">Spring pace in seconds, with a natural settling phase</string>
+    <string name="bounce" formatted="false">Bounce</string>
+    <string name="bounce_summary" formatted="false">0: no bounce; positive: bouncier; negative: more damped</string>
+    <string name="same_motion" formatted="false">The outline and content move together with the same spring.</string>
+    <string name="merge" formatted="false">Merge and split</string>
+    <string name="bridge" formatted="false">Liquid connection</string>
+    <string name="bridge_summary" formatted="false">Only completed merges and splits, including automatic transitions; hidden while dragging</string>
+    <string name="press" formatted="false">Press</string>
+    <string name="spring_press" formatted="false">Spring press feedback</string>
+    <string name="press_summary" formatted="false">Grow while held and spring back on release; uses Physics settings</string>
+    <string name="press_growth" formatted="false">Press expansion</string>
+    <string name="press_growth_summary" formatted="false">Outline and content expansion: 0.04 means 4%</string>
+    <string name="collapse_section" formatted="false">Collapse into the island</string>
+    <string name="collapse_card" formatted="false">Shrink the card</string>
+    <string name="collapse_summary" formatted="false">Reduce both width and height when swiping up</string>
+    <string name="content_blur" formatted="false">Content blur</string>
+    <string name="blur_summary" formatted="false">Native Xiaomi blur during collapse, when supported by the device</string>
+    <string name="motion" formatted="false">Motion</string>
+    <string name="swipe_sensitivity" formatted="false">Swipe sensitivity</string>
+    <string name="swipe_summary" formatted="false">How quickly the card shrinks during an upward swipe</string>
+    <string name="native_rendering" formatted="false">Native Xiaomi content and gestures; liquid background during compact transitions.</string>
+    <string name="appearance" formatted="false">Appearance</string>
+    <string name="theme" formatted="false">Theme</string>
+    <string name="theme_system" formatted="false">System</string>
+    <string name="theme_light" formatted="false">Light</string>
+    <string name="theme_dark" formatted="false">Dark</string>
+    <string name="management" formatted="false">Management</string>
+    <string name="waiting_root" formatted="false">Waiting for root…</string>
+    <string name="restart_systemui" formatted="false">Restart SystemUI</string>
+    <string name="restart_summary" formatted="false">Terminate the process with root; Android starts it again</string>
+    <string name="last_hook_report" formatted="false">Latest hook installation report</string>
+    <string name="export_report" formatted="false">Export report</string>
+    <string name="restore_stock" formatted="false">Restore stock</string>
+    <string name="restore_summary" formatted="false">Disable effects and reset animation settings</string>
+    <string name="about" formatted="false">About</string>
+    <string name="compatibility" formatted="false">Compatibility</string>
+    <string name="compatibility_summary" formatted="false">HyperOS 4 • known method signatures</string>
+    <string name="ui_library_label" formatted="false">Interface</string>
+    <string name="experimental_note" formatted="false">Experimental; behavior depends on your HyperOS 4 build. To fully disable, turn off HyperLiquid in LSPosed and reboot.</string>
+    <string name="restart_question" formatted="false">Restart SystemUI?</string>
+    <string name="restart_warning" formatted="false">The status bar and system navigation will briefly disappear. Root access is required.</string>
+    <string name="restart_sent" formatted="false">SystemUI termination command completed</string>
+    <string name="restart_denied" formatted="false">Root was denied or the command failed</string>
+    <string name="restart_timeout" formatted="false">Root request timed out. Try again manually</string>
+    <string name="restart_unavailable" formatted="false">Could not start su. Root access is required</string>
+    <string name="restart" formatted="false">Restart</string>
+    <string name="cancel" formatted="false">Cancel</string>
+    <string name="export" formatted="false">Export</string>
+    <string name="close" formatted="false">Close</string>
+    <string name="restore_question" formatted="false">Restore stock?</string>
+    <string name="restore_warning" formatted="false">Effects will be disabled and animation settings reset.</string>
+    <string name="reset" formatted="false">Reset</string>
+    <string name="no_reports" formatted="false">No reports yet</string>
+    <string name="injection_unknown" formatted="false">Injection not confirmed</string>
+    <string name="report_explanation" formatted="false">This report describes hook installation, not current process activity.</string>
+    <string name="profile_stock" formatted="false">Stock</string>
+    <string name="profile_video" formatted="false">iOS Reference</string>
+    <string name="profile_custom" formatted="false">Custom</string>
+    <string name="language" formatted="false">Language</string>
+    <string name="language_system" formatted="false">System default</string>
+    <string name="bridge_duration" formatted="false">Connection duration</string>
+    <string name="bridge_duration_summary" formatted="false">Connection time in seconds, while both capsules are visible</string>
+    <string name="description">Experimental HyperOS 4 module for native HyperIsland animations.</string>
+    <string name="liquid_thickness" formatted="false">Bridge thickness</string>
+    <string name="liquid_length" formatted="false">Bridge reach</string>
+    <string name="liquid_curvature" formatted="false">Bridge curvature</string>
+    <string name="liquid_pinch" formatted="false">Pinch-off strength</string>
+    <string name="liquid_tension" formatted="false">Surface tension</string>
+    <string name="liquid_viscosity" formatted="false">Viscosity</string>
+    <string name="liquid_attraction" formatted="false">Magnetic attraction</string>
+    <string name="liquid_recoil" formatted="false">Elastic recoil</string>
+    <string name="liquid_duration" formatted="false">Liquid spring duration</string>
+    <string name="liquid_bounce" formatted="false">Liquid spring bounce</string>
+    <string name="liquid_impact" formatted="false">Impact deformation</string>
+    <string name="liquid_momentum" formatted="false">Momentum transfer</string>
+    <string name="liquid_contentinertia" formatted="false">Content inertia</string>
+    <string name="liquid_squash" formatted="false">Squash and stretch</string>
+    <string name="liquid_maxstretch" formatted="false">Maximum deformation</string>
+    <string name="liquid_mergethreshold" formatted="false">Merge threshold</string>
+    <string name="liquid_splitthreshold" formatted="false">Split threshold</string>
+    <string name="liquid_split" formatted="false">Liquid split</string>
+    <string name="liquid_merge" formatted="false">Liquid merge</string>
+    <string name="liquid_physics" formatted="false">Liquid Physics</string>
+</resources>

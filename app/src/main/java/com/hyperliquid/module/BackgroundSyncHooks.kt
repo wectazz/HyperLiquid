@@ -41,6 +41,9 @@ class BackgroundSyncHooks(
                             if (getters.indices.any { (getters[it].invoke(background) as Int) != bounds[it] }) staleBounds++
                             for (i in bounds.indices) setters[i].invoke(background, bounds[i])
                             background.invalidate()
+                            // Hardware rendering can redraw only the child display list, skipping
+                            // the window dispatchDraw where the authorized neck is drawn.
+                            if (configuration().liquidBridge) (background.parent as? View)?.invalidate()
                             frames++
                             val now = System.nanoTime()
                             if (frames == 1 || now - lastTrace >= 2_000_000_000L) {

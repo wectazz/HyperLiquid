@@ -1,76 +1,58 @@
 # HyperLiquid
 
-Экспериментальный Modern LibXposed 102 модуль для изменения фона настоящего HyperIsland в SystemUI. Цель — HyperOS 4; хуки разрешаются по известным классам и сигнатурам. Интерфейс — [Compose Miuix](https://github.com/compose-miuix-ui/miuix) `0.9.5-rc05`.
+English | [Русский](README.ru.md)
 
-**Это ранняя реализация, а не завершённый движок из исходного технического задания. Исполнение хуков проверялось на телефоне; качество движения остаётся в доработке по записям пользователя.**
+An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIsland animations on **HyperOS 4**. Settings use Compose Miuix Glass (`0.9.5-rc05`).
 
-## Реализовано в 0.4.13
+The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, gestures, layout and activity logic.
 
-- Modern API 102, compileOnly, scope com.android.systemui, без Legacy API.
-- Поиск известных классов и сигнатур. Блокировки по хешам APK нет по запросу пользователя.
-- Native адаптер свайпа вверх Expanded → BigIsland: целевые ширина, высота и положение задаются в штатный AnimState Xiaomi.
-- Фон, маски, слои и содержимое рисует Xiaomi. Собственный Canvas-хук и рендерер удалены после жалобы на двойной контур. Нет добавленных View или окон острова.
-- Три профиля: «Сток», «Как на видео», «Кастом». Кастомные значения хранятся отдельно и восстанавливаются при возврате к профилю.
-- В «Физике» — duration и bounce. Коэффициенты массы, жёсткости и затухания преобразуются в native пружину Folme. Kotlin-модель использует аналитическое решение, retarget сохраняет скорость, импульс добавляется к текущей скорости.
-- Контур и содержимое используют связанные native координаты без обратного масштабирования дочерних View. При свайпе scaleX/scaleY определяются шириной/высотой того же clip-прямоугольника.
-- Границы существующего фона Xiaomi синхронизируются с outline в том же обновлении, без изменений alpha, высоты или создания второго фона.
-- После свайпа карточки вверх её раскрытое и компактное содержимое привязывается к текущему clip-прямоугольнику в каждом native кадре. Новое касание не обрывает незавершённую привязку; обычное нажатие само по себе её не включает.
-- «Жесты → Упругое нажатие» включает физическое увеличение четырёх clip-границ и native содержимого. Рост регулируется от 2 до 8%, начальное значение 4%; темп и отскок берутся из «Физики». Возврат использует штатный resetPress с тем же easing; собственные setTo/cancel не добавляются. При выключении сохраняется штатный отклик Xiaomi.
-- Вкладка «Жидкость» удалена. Остались «Главная», «Физика», «Жесты», «Настройки».
-- При возврате раскрытой музыки в маленькую капсулу затухание учитывает конечный размер: перелёт от большой карточки не должен сплющивать маленький круг. Скорость не обнуляется, жёсткость и масса не меняются. В 0.4.13 бюджет отскока из покоя повышен с 1,5 до 8% конечного размера: 0.4.12 пользователь признал слишком глухой. Пользователь подтвердил нормальный рост при удержании и возврат музыкального круга в 0.4.13.
-- Исходные callbacks владельца состояния, отмена и финальные переходы остаются у Xiaomi. Глобальные анимации и View не перехватываются.
-- UI Miuix Glass, настройки, пресеты параметров native сворачивания, диагностика и экспорт отчёта. Предпросмотр удалён.
-- Настройки читаются через провайдер с проверкой UID; обращения выполняются вне UI-потока. Наблюдатель касаний только обновляет настройки и вызывает исходный dispatchTouchEvent.
-- Кнопка перезапуска SystemUI в настройках через root с подтверждением, таймаутом и обработкой ошибок.
+## Current behavior — 0.5.4
 
-## Ограничения
+- Three profiles: **Stock**, **iOS Reference**, and **Custom**. Custom values are saved separately.
+- Physical springs configured with duration and bounce. Kotlin math uses analytical damped-oscillator solutions and preserves velocity when retargeted; native geometry uses Xiaomi Folme.
+- The expanded card shrinks in width and height during an upward swipe. Content follows the native contour; optional native blur depends on device support.
+- Press feedback enlarges the island by 2–8% (4% by default) and springs back on release.
+- An experimental liquid connection is restricted to completed capsule merges/splits after touch release and automatic transitions. It stays hidden during dragging and card expansion/collapse. Response control: 0.20–1.50 seconds, default 0.65. Retraction can continue until the contour settles, while native capsule roots remain available.
+- Liquid Physics controls neck thickness/reach/curvature, split/merge thresholds, surface tension, viscosity, attraction, recoil, duration/bounce, impact/momentum, content inertia and bounded squash/stretch.
+- Polynomial SDF smooth union uses a solved thickness-to-smoothing conversion for its target. The union coefficient has its own analytical spring, so the contour passes continuously through pinch-off and both tips retract without parking at the critical saddle. Drawing ends only when the residual contour displacement is below 0.03 px and the return spring has settled, rather than at a fixed deadline.
+- AGSL is the preferred backend; a cached marching-squares/cubic-Path implementation samples the same field as fallback. Native outline color/width are observed. Scoped native-fill suppression is always restored in `finally`.
+- Width/height and content motion use separate native Folme property configurations. The UI preview has been removed again at the user’s request; offline Kotlin-kernel test sequences remain available.
+- Secondary capsules have 2 dp of extra spacing, shared by native layout, animation coordinates, and touch regions.
+- English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
+- Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
-Перенос карточки к камере остаётся отменённым. В 0.4.7 удалена компенсация масштаба содержимого, вызывавшая рассинхрон; отменены отдельные импульсы clip-границ и принудительный общий масштаб карточки. Пользователь подтвердил отсутствие чёрного силуэта в 0.4.7 и синхронное завершение свайпа таймера в 0.4.9. Повторение референса не подтверждено; полноэкранный переход в музыкальный остров не реализован.
+**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. The user confirmed that **0.5.4 retracts without freezing at the end**. AGSL execution and completion were also observed in the real SystemUI. Build, 39 unit tests, Lint and native-signature/package checks pass. This does not certify every HyperOS template or exact matching of all reference videos.
 
-Полноэкранное окно приложения при жесте «Домой» обслуживает Rust/Flutter MiuiHome. Этот APK меняет SystemUI и не подменяет оконный переход лаунчера. Референсный профиль относится к движению острова и его раскрытой карточки, а не гарантирует воспроизведение всего видео. Локальная вмятина контура в точке удара не реализована; текущая деформация — через четыре границы штатного контура.
+## Requirements and installation
 
-Полноценные split/merge между несколькими системными активностями, SDF/AGSL, отдельная инерция содержимого, адаптация к нагреву, отдельные переходы звонка/таймера/зарядки, импорт/экспорт конфигурации и AMOLED-тема пока **не реализованы**. Декоративный жидкий хвост удалён вместе с собственным рендерером. Геометрия сворачивания свайпом вверх модифицируется отдельно; пружина также применяется к геометрическим свойствам состояний и переходов через подтверждённые native точки. Это ещё не полный движок всех анимаций SystemUI.
+- HyperOS 4 with the known SystemUI/plugin classes and signatures.
+- Modern LSPosed API 102. Legacy Xposed API is not supported or packaged.
+- Device testing has used a duchamp phone with `OS4.0.1.0.XNLCNXM`, Android API 37, and LSPosed API 102 / build 7954. Other builds are not automatically considered compatible.
 
-Исполнение хуков 0.2.4–0.3.1 проверялось в работающей прошивке; регрессии 0.4.1–0.4.4 описаны в TEST_REPORT.md; в 0.4.5 пользователь подтвердил устранение прозрачности и вспышки, затем запросил полный откат переноса к камере. Внешний вид, клиппинг, загрузка classloader, задержка фона относительно содержимого, звонки и системные индикаторы требуют проверки на HyperOS 4. Не подтверждена поддержка будущих сборок 2027 года.
+Install `dist/HyperLiquid.apk`, enable HyperLiquid in LSPosed with **SystemUI** scope, and restart SystemUI or reboot. Enable a non-stock profile in the app. Settings refresh through a content observer; island touch also requests a refresh.
 
-## Сборка
+Root is needed for the in-app SystemUI restart button. Android briefly recreates the status bar and system navigation after restart.
 
-Нужны JDK, совместимый с Gradle 9.9.2, Android SDK Platform 37.2 и доступ к Google Maven/Maven Central. В этой среде используется JBR 25 из Android Studio. Укажите `sdk.dir` в локальном `local.properties` либо `ANDROID_HOME`. Compile SDK 37.2 нужен Miuix; minSdk и targetSdk остаются 37.
+## Limits
+
+- Full-screen app-to-island transitions owned by the Rust/Flutter launcher are **not implemented**.
+- The expanded card keeps its native vertical position; the camera-level experiment was reverted.
+- The liquid renderer currently supports two nearby compact capsules on phones in portrait orientation. It does not invent a missing capsule or keep a native hidden capsule visible.
+- Exact reference-video matching, all activity templates, landscape, tablets, and future HyperOS builds are not verified.
+- No APK hash allowlist or hash-based blocking is used. Known classes and exact signatures are checked instead; original behavior is retained on unsupported paths.
+- No emulator is used. The user checks appearance on a physical phone.
+
+See [compatibility](COMPATIBILITY.md), [test history](TEST_REPORT.md), [reverse-engineering notes](REVERSE_ENGINEERING.md), and [changelog](CHANGELOG.md) (Russian).
+
+## Build
+
+Use your local Android SDK and a suitable JDK. On the development Windows machine:
 
 ```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest
+$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat --gradle-user-home D:\HyperLiquid\tools\gradle-home assembleDebug testDebugUnitTest lintDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. Это debug-сборка для экспериментов, не подписанный постоянным релизным ключом production-релиз.
+Artifacts are copied to `dist/HyperLiquid.apk` and `dist/HyperLiquid-source.zip`. The source ZIP is generated from the current Git commit; vendor APKs, decompiled files, SDK configuration, tools, and signing keys are excluded.
 
-## Установка
-
-1. Сначала подготовьте способ отключения модулей LSPosed через установленный root-менеджер/recovery.
-2. Установите APK на HyperOS 4 с совместимыми сигнатурами SystemUI (см. [COMPATIBILITY.md](COMPATIBILITY.md)).
-3. В LSPosed с поддержкой Modern API **102** включите HyperLiquid; scope — только SystemUI.
-4. Перезагрузите устройство, откройте HyperLiquid. По умолчанию эффекты выключены (Stock).
-5. Проверьте отчёт SystemUI на Home, затем включите эффекты и коснитесь острова для обновления настроек.
-
-Наличие одного лишь приложения LSPosed не считается подтверждением API 102. Приложенный архив LSPosed не устанавливается и не изменяется этим проектом.
-
-## Восстановление
-
-Если SystemUI работает: выключите эффекты в HyperLiquid, коснитесь острова. Для полного отключения выключите HyperLiquid в LSPosed и перезагрузитесь.
-
-Если SystemUI не позволяет открыть настройки: используйте доступный для вашего root-менеджера безопасный режим отключения модулей, затем выключите HyperLiquid в LSPosed. При необходимости отключите сам модуль LSPosed из recovery по инструкции именно вашего менеджера. Универсальная аппаратная комбинация не предполагается. Не удаляйте SystemUI и не заменяйте его APK.
-
-Автоматический выключатель в процессе не гарантирует защиту от bootloop или исключений внутри Android/нативных библиотек.
-
-## Документация
-
-- [Результаты анализа APK](REVERSE_ENGINEERING.md)
-- [Совместимость](COMPATIBILITY.md)
-- [Отчёт о проверках](TEST_REPORT.md)
-- [Изменения](CHANGELOG.md)
-- [Интерфейс и соответствие API](UI.md)
-- [Видео-референс анимаций](ANIMATION_REFERENCE.md)
-- [Правила работы с проектом](AGENTS.md)
-
-Предоставленные Xiaomi APK, декомпилированный код и архив LSPosed не входят в Git-репозиторий. Локальный анализ хранится в игнорируемом `analysis/`.
-
-API проверялся по [официальной документации LibXposed 102](https://libxposed.github.io/api/io/github/libxposed/api/package-summary.html). Сторонняя Miuix не является официальной библиотекой Xiaomi; её API экспериментален.
+Apple references describe spring behavior and Liquid Glass morphing, not the private Dynamic Island renderer: [Animate with springs](https://developer.apple.com/videos/play/wwdc2023/10158/) and [Applying Liquid Glass to custom views](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views). The liquid model here is an independent approximation. See [frame analysis](REFERENCE_ANALYSIS.md) for measurements and uncertainty.

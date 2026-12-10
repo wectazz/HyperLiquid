@@ -1,6 +1,8 @@
 package com.hyperliquid.module
 
 import android.content.Intent
+import android.app.LocaleManager
+import android.os.LocaleList
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.widget.Toast
@@ -42,6 +44,10 @@ class MainActivity : ComponentActivity() {
     private val appearance by lazy { getSharedPreferences("appearance", 0) }
     private val customSettings by lazy { getSharedPreferences("custom_settings", 0) }
 
+    private val settingListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        contentResolver.notifyChange(android.net.Uri.parse("content://com.hyperliquid.module.settings"),null)
+    }
+    override fun onDestroy() { prefs.unregisterOnSharedPreferenceChangeListener(settingListener);super.onDestroy() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         migrateSpringSettings(prefs)
@@ -50,6 +56,7 @@ class MainActivity : ComponentActivity() {
             prefs.edit().putString("preset", if (prefs.getBoolean("enabled", false)) "Кастом" else "Сток").apply()
             if (prefs.contains("enabled")) saveCustomSettings()
         }
+        prefs.registerOnSharedPreferenceChangeListener(settingListener)
         enableEdgeToEdge()
         setContent {
             var theme by rememberSaveable { mutableIntStateOf(appearance.getInt("theme", 0)) }
@@ -80,9 +87,9 @@ class MainActivity : ComponentActivity() {
         var showRestart by remember { mutableStateOf(false) }
         var restarting by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        val titles = listOf("HyperLiquid", "Физика", "Жесты", "Настройки")
-        val labels = listOf("Главная", "Физика", "Жесты", "Настройки")
-        val destinations = remember {
+        val titles = listOf("HyperLiquid", getString(R.string.nav_physics), getString(R.string.nav_gestures), getString(R.string.nav_settings))
+        val labels = listOf(getString(R.string.nav_home), getString(R.string.nav_physics), getString(R.string.nav_gestures), getString(R.string.nav_settings))
+        val destinations = remember(labels) {
             listOf(MiuixIcons.Symbol.HomeScreen, MiuixIcons.Symbol.Activity,
                 MiuixIcons.Symbol.XiaomiOneFingerLink,
                 MiuixIcons.Symbol.Settings).mapIndexed { i, symbol ->
@@ -108,13 +115,13 @@ class MainActivity : ComponentActivity() {
         Scaffold(topBar = {
             GlassTopAppBar(
                 title = titles[page],
-                subtitle = if (page == 0) "Анимации HyperIsland" else "",
+                subtitle = if (page == 0) getString(R.string.island_animations) else "",
                 backdrop = backdrop,
                 isContentScrolled = listState.canScrollBackward,
                 scrollBehavior = behavior,
                 actions = {
                     GlassIconButton(onClick = { showDiagnostics = true }, stroke = null) {
-                        Icon(imageVector = MiuixIcons.Symbol.Info.toImageVector(), contentDescription = "Диагностика")
+                        Icon(imageVector = MiuixIcons.Symbol.Info.toImageVector(), contentDescription = getString(R.string.diagnostics))
                     }
                 },
             )
@@ -138,12 +145,12 @@ class MainActivity : ComponentActivity() {
                         key(page, generation) {
                             when (page) {
                                 0 -> {
-                                    Section("Модуль", panelBackdrop) {
-                                        Toggle("enabled", "HyperLiquid", "Изменение штатных анимаций острова", false, custom)
+                                    Section(getString(R.string.module_section), panelBackdrop) {
+                                        Toggle("enabled", "HyperLiquid", getString(R.string.enable_summary), false, custom)
                                         GlassDropdownPreference(
                                             backdrop = backdrop,
-                                            title = "Профиль", summary = "Движение самого острова; окно приложения пока остаётся штатным",
-                                            items = Presets.names,
+                                            title = getString(R.string.profile), summary = getString(R.string.profile_summary),
+                                            items = listOf(getString(R.string.profile_stock), getString(R.string.profile_video), getString(R.string.profile_custom)),
                                             selectedIndex = Presets.names.indexOf(preset).coerceAtLeast(0),
                                             onSelectedIndexChange = { index ->
                                                 val name = Presets.names[index]
@@ -154,62 +161,84 @@ class MainActivity : ComponentActivity() {
                                             },
                                         )
                                     }
-                                    Section("Подключение", panelBackdrop) {
+                                    Section(getString(R.string.connection), panelBackdrop) {
                                         val diagnostics = getSharedPreferences("diagnostics", 0)
                                         BasicComponent(
-                                            title = if (diagnostics.contains("status")) "Есть отчёт SystemUI" else "Ожидает SystemUI",
-                                            summary = if (diagnostics.contains("status")) "Отчёт установки хуков сохранён. Текущее соединение не проверено."
-                                                else "Инъекция пока не подтверждена",
+                                            title = if (diagnostics.contains("status")) getString(R.string.report_available) else getString(R.string.waiting_systemui),
+                                            summary = if (diagnostics.contains("status")) getString(R.string.report_saved)
+                                                else getString(R.string.injection_pending),
                                         )
-                                        ArrowPreference(title = "Диагностика", onClick = { showDiagnostics = true })
+                                        ArrowPreference(title = getString(R.string.diagnostics), onClick = { showDiagnostics = true })
                                     }
-                                    Footnote("Настройки применяются к SystemUI при следующем касании острова.")
+                                    Footnote(getString(R.string.settings_next_touch))
                                 }
                                 1 -> {
-                                    Section("Пружина", panelBackdrop) {
-                                        Range("duration", "Длительность", "Темп пружины в секундах, без жёсткого обрыва в конце", .15f, 1.2f, .42f, custom)
-                                        Range("bounce", "Отскок", "0 — без отскока; больше — упруже; меньше 0 — плавнее", -1f, .6f, .32f, custom)
+                                    Section(getString(R.string.spring), panelBackdrop) {
+                                        Range("duration", getString(R.string.duration), getString(R.string.duration_summary), .15f, 1.2f, .42f, custom)
+                                        Range("bounce", getString(R.string.bounce), getString(R.string.bounce_summary), -1f, .6f, .32f, custom)
                                     }
-                                    Footnote("Контур и содержимое двигаются вместе, по одной пружине.")
+                                    Section(getString(R.string.liquid_physics), panelBackdrop) {
+                                        Toggle("liquidBridge",getString(R.string.bridge),getString(R.string.bridge_summary),true,custom)
+                                        Toggle("liquid_split",getString(R.string.liquid_split),"",true,custom)
+                                        Toggle("liquid_merge",getString(R.string.liquid_merge),"",true,custom)
+                                        Range("bridgeDuration",getString(R.string.bridge_duration),getString(R.string.bridge_duration_summary),.2f,1.5f,.65f,custom)
+                                        for (knob in LiquidSettings.knobs) {
+                                            val id=resources.getIdentifier("liquid_"+knob.key.lowercase(),"string",packageName)
+                                            Range("liquid_"+knob.key,getString(id),"",knob.low,knob.high,knob.default,custom)
+                                        }
+                                    }
+                                    Footnote(getString(R.string.same_motion))
                                 }
                                 2 -> {
-                                    Section("Нажатие", panelBackdrop) {
-                                        Toggle("pressSpring", "Упругое нажатие", "Увеличение при удержании и возврат при отпускании; параметры из вкладки «Физика»", true, custom)
-                                        Range("pressExpansion", "Увеличение при нажатии", "Доля увеличения контура и содержимого: 0,04 — 4%", .02f, .08f, .04f, custom)
+                                    Section(getString(R.string.press), panelBackdrop) {
+                                        Toggle("pressSpring", getString(R.string.spring_press), getString(R.string.press_summary), true, custom)
+                                        Range("pressExpansion", getString(R.string.press_growth), getString(R.string.press_growth_summary), .02f, .08f, .04f, custom)
                                     }
-                                    Section("Сворачивание в остров", panelBackdrop) {
-                                        Toggle("collapse", "Сужение карточки", "Ширина и высота уменьшаются при свайпе вверх", true, custom)
-                                        Toggle("collapseBlur", "Блюр содержимого", "Штатное размытие Xiaomi при сворачивании, если поддерживается устройством", true, custom)
+                                    Section(getString(R.string.collapse_section), panelBackdrop) {
+                                        Toggle("collapse", getString(R.string.collapse_card), getString(R.string.collapse_summary), true, custom)
+                                        Toggle("collapseBlur", getString(R.string.content_blur), getString(R.string.blur_summary), true, custom)
                                     }
-                                    Section("Движение", panelBackdrop) {
-                                        Range("elasticity", "Чувствительность свайпа", "Как быстро карточка сужается при движении вверх", 0f, 1f, .35f, custom)
+                                    Section(getString(R.string.motion), panelBackdrop) {
+                                        Range("elasticity", getString(R.string.swipe_sensitivity), getString(R.string.swipe_summary), 0f, 1f, .35f, custom)
                                     }
-                                    Footnote("Параметры передаются штатной анимации Xiaomi. Фон, содержимое и маску рисует SystemUI.")
+                                    Footnote(getString(R.string.native_rendering))
                                 }
                                 3 -> {
-                                    Section("Оформление", panelBackdrop) {
+                                    Section(getString(R.string.appearance), panelBackdrop) {
+                                        val localeManager = getSystemService(LocaleManager::class.java)
+                                        val locales = localeManager.applicationLocales
+                                        val language = if (locales.isEmpty) 0 else when (locales[0]?.language) { "ru" -> 1; "en" -> 2; else -> 0 }
                                         GlassDropdownPreference(
                                             backdrop = backdrop,
-                                            title = "Тема", items = listOf("Системная", "Светлая", "Тёмная"),
+                                            title = getString(R.string.language),
+                                            items = listOf(getString(R.string.language_system), "Русский", "English"),
+                                            selectedIndex = language,
+                                            onSelectedIndexChange = { index ->
+                                                localeManager.applicationLocales = LocaleList.forLanguageTags(listOf("", "ru", "en")[index])
+                                            },
+                                        )
+                                        GlassDropdownPreference(
+                                            backdrop = backdrop,
+                                            title = getString(R.string.theme), items = listOf(getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark)),
                                             selectedIndex = theme, onSelectedIndexChange = onThemeChange,
                                         )
                                     }
-                                    Section("Управление", panelBackdrop) {
+                                    Section(getString(R.string.management), panelBackdrop) {
                                         ArrowPreference(
-                                            title = if (restarting) "Ожидание root…" else "Перезапустить SystemUI",
-                                            summary = "Завершить процесс через root; Android запустит его заново",
+                                            title = if (restarting) getString(R.string.waiting_root) else getString(R.string.restart_systemui),
+                                            summary = getString(R.string.restart_summary),
                                             enabled = !restarting, onClick = { showRestart = true },
                                         )
-                                        ArrowPreference(title = "Диагностика", summary = "Последний отчёт установки хуков", onClick = { showDiagnostics = true })
-                                        ArrowPreference(title = "Экспорт отчёта", onClick = { shareDiagnostics() })
-                                        ArrowPreference(title = "Вернуть сток", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
+                                        ArrowPreference(title = getString(R.string.diagnostics), summary = getString(R.string.last_hook_report), onClick = { showDiagnostics = true })
+                                        ArrowPreference(title = getString(R.string.export_report), onClick = { shareDiagnostics() })
+                                        ArrowPreference(title = getString(R.string.restore_stock), summary = getString(R.string.restore_summary), onClick = { showReset = true })
                                     }
-                                    Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.4.13 • Experimental")
-                                        BasicComponent(title = "Совместимость", summary = "HyperOS 4 • известные сигнатуры")
-                                        BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
+                                    Section(getString(R.string.about), panelBackdrop) {
+                                        BasicComponent(title = "HyperLiquid", summary = "0.5.4 • Experimental")
+                                        BasicComponent(title = getString(R.string.compatibility), summary = getString(R.string.compatibility_summary))
+                                        BasicComponent(title = getString(R.string.ui_library_label), summary = "Compose Miuix 0.9.5-rc05")
                                     }
-                                    Footnote("На устройстве HyperOS 4 не проверено. Для полного отключения выключите HyperLiquid в LSPosed и перезагрузитесь.")
+                                    Footnote(getString(R.string.experimental_note))
                                 }
                             }
                         }
@@ -223,8 +252,8 @@ class MainActivity : ComponentActivity() {
             }
             GlassDialog(
                 backdrop = backdrop, stroke = null,
-                show = showRestart, title = "Перезапустить SystemUI?",
-                summary = "Статус-бар и системная навигация ненадолго исчезнут. Понадобится root-доступ.",
+                show = showRestart, title = getString(R.string.restart_question),
+                summary = getString(R.string.restart_warning),
                 onDismissRequest = { showRestart = false },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -237,10 +266,10 @@ class MainActivity : ComponentActivity() {
                                     try {
                                         val result = withContext(Dispatchers.IO) { SystemUiRestart.execute(cacheDir) }
                                         val message = when (result) {
-                                            SystemUiRestart.Result.COMMAND_SENT -> "Команда завершения SystemUI выполнена"
-                                            SystemUiRestart.Result.DENIED_OR_FAILED -> "Root не выдан либо команда завершилась ошибкой"
-                                            SystemUiRestart.Result.TIMED_OUT -> "Время ожидания root истекло. Повторите вручную"
-                                            SystemUiRestart.Result.ROOT_UNAVAILABLE -> "Не удалось запустить su. Нужен root-доступ"
+                                            SystemUiRestart.Result.COMMAND_SENT -> getString(R.string.restart_sent)
+                                            SystemUiRestart.Result.DENIED_OR_FAILED -> getString(R.string.restart_denied)
+                                            SystemUiRestart.Result.TIMED_OUT -> getString(R.string.restart_timeout)
+                                            SystemUiRestart.Result.ROOT_UNAVAILABLE -> getString(R.string.restart_unavailable)
                                         }
                                         Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                                     } finally { restarting = false }
@@ -248,32 +277,32 @@ class MainActivity : ComponentActivity() {
                             }
                         }, enabled = !restarting, modifier = Modifier.fillMaxWidth(),
                         role = GlassDialogButtonRole.Primary,
-                    ) { Text("Перезапустить", style = MiuixTheme.textStyles.button) }
+                    ) { Text(getString(R.string.restart), style = MiuixTheme.textStyles.button) }
                     GlassDialogButton(onClick = { showRestart = false }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Отмена", style = MiuixTheme.textStyles.button)
+                        Text(getString(R.string.cancel), style = MiuixTheme.textStyles.button)
                     }
                 }
             }
             GlassDialog(
                 backdrop = backdrop,
                 stroke = null,
-                show = showDiagnostics, title = "Диагностика",
+                show = showDiagnostics, title = getString(R.string.diagnostics),
                 summary = diagnosticsText(), onDismissRequest = { showDiagnostics = false },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     GlassDialogButton(onClick = { shareDiagnostics() }, modifier = Modifier.fillMaxWidth(), role = GlassDialogButtonRole.Primary) {
-                        Text("Экспортировать", style = MiuixTheme.textStyles.button)
+                        Text(getString(R.string.export), style = MiuixTheme.textStyles.button)
                     }
                     GlassDialogButton(onClick = { showDiagnostics = false }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Закрыть", style = MiuixTheme.textStyles.button)
+                        Text(getString(R.string.close), style = MiuixTheme.textStyles.button)
                     }
                 }
             }
             GlassDialog(
                 backdrop = backdrop,
                 stroke = null,
-                show = showReset, title = "Вернуть сток?",
-                summary = "Эффекты будут отключены, параметры анимации сброшены.",
+                show = showReset, title = getString(R.string.restore_question),
+                summary = getString(R.string.restore_warning),
                 onDismissRequest = { showReset = false },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -281,10 +310,10 @@ class MainActivity : ComponentActivity() {
                         prefs.edit().clear().apply(); customSettings.edit().clear().apply()
                         preset = "Сток"; generation++; showReset = false
                     }, modifier = Modifier.fillMaxWidth(), role = GlassDialogButtonRole.Destructive) {
-                        Text("Сбросить", style = MiuixTheme.textStyles.button)
+                        Text(getString(R.string.reset), style = MiuixTheme.textStyles.button)
                     }
                     GlassDialogButton(onClick = { showReset = false }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Отмена", style = MiuixTheme.textStyles.button)
+                        Text(getString(R.string.cancel), style = MiuixTheme.textStyles.button)
                     }
                 }
             }
@@ -365,20 +394,24 @@ class MainActivity : ComponentActivity() {
             .putFloat("stiffness", c.stiffness.toFloat()).putFloat("damping", c.damping.toFloat())
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
             .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur)
-            .putBoolean("pressSpring", c.pressSpring).putFloat("pressExpansion", c.pressExpansion).apply()
+            .putBoolean("pressSpring", c.pressSpring).putFloat("pressExpansion", c.pressExpansion)
+            .putBoolean("liquidBridge", c.liquidBridge).putFloat("bridgeDuration", c.bridgeDuration)
+            .putBoolean("liquid_split",true).putBoolean("liquid_merge",true).also { editor ->
+                for (knob in LiquidSettings.knobs) editor.putFloat("liquid_"+knob.key,knob.default)
+            }.apply()
     }
 
     private fun diagnosticsText(): String {
         val d = getSharedPreferences("diagnostics", 0)
         val timestamp = d.getLong("time", 0)
-        val date = if (timestamp == 0L) "Отчётов пока нет" else DateFormat.format("dd.MM.yyyy HH:mm", timestamp).toString()
-        return (d.getString("status", null) ?: "Инъекция не подтверждена") + "\n\n" + date +
-            "\nОтчёт отражает установку хуков, а не текущую активность процесса."
+        val date = if (timestamp == 0L) getString(R.string.no_reports) else DateFormat.format("dd.MM.yyyy HH:mm", timestamp).toString()
+        return (d.getString("status", null) ?: getString(R.string.injection_unknown)) + "\n\n" + date +
+            "\n" + getString(R.string.report_explanation)
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.4.13 experimental\n" + diagnosticsText() + "\n" + prefs.all
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
+        val text = "HyperLiquid 0.5.4 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), getString(R.string.diagnostics)))
     }
 
 }

@@ -53,6 +53,13 @@ def main():
     plugin, _ = apk_tables(args.plugin)
     assert 'Lcom/android/systemui/statusbar/notification/DynamicIslandPluginController;->onPluginLoaded(Lcom/android/systemui/plugins/Plugin;Landroid/content/Context;Lcom/android/systemui/plugins/PluginLifecycleManager;)V' in system
     assert 'Lmiui/systemui/dynamicisland/window/DynamicIslandWindowView;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/DynamicIslandWindowView;->dispatchDraw(Landroid/graphics/Canvas;)V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandBaseContentView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandContentView;->calculateBigIslandWidth()V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandBaseContentView;->setState(Lmiui/systemui/dynamicisland/event/DynamicIslandState;)V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/DynamicIslandBackgroundView;->onDraw(Landroid/graphics/Canvas;)V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/DynamicIslandBackgroundView;->getStokeWidth()I' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandBaseContentView;->updateDarkLightMode(Lmiui/systemui/dynamicisland/event/DynamicIslandState;Ljava/lang/String;ZZ)V' in plugin
     assert 'Lmiui/systemui/dynamicisland/anim/ui/animator/IslandSwipeAnimator;->swipeUpExpandedAnimation(F)V' in plugin
     assert 'Lmiuix/animation/controller/AnimState;->add(Lmiuix/animation/property/FloatProperty;F[J)Lmiuix/animation/controller/AnimState;' in plugin
     assert 'Lmiuix/animation/FolmeStyle;->to(Ljava/lang/Object;[Lmiuix/animation/base/AnimConfig;)Lmiuix/animation/IStateStyle;' in plugin
@@ -82,7 +89,11 @@ def main():
         assert gesture + name + '()Lmiuix/animation/base/AnimConfig;' in plugin
     for name in ('getSCALE_EASE', 'getSHOW_EASE'):
         assert 'Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimationDelegate;->' + name + '()Lmiuix/animation/utils/EaseManager$EaseStyle;' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandBaseContentView;->getContainer()Landroid/widget/FrameLayout;' in plugin
     _, classes = apk_tables(args.module)
+    assert 'Lcom/hyperliquid/module/LiquidPair;' in classes
+    assert 'Lcom/hyperliquid/module/LiquidSurface;' in classes
+    assert 'Lcom/hyperliquid/module/LiquidPreviewView;' not in classes
     assert not any(c.startswith('Lio/github/libxposed/api/') or c.startswith('Lde/robv/android/xposed/') for c in classes)
     assert 'Lcom/hyperliquid/module/HyperLiquidModule;' in classes
     assert 'Lcom/hyperliquid/module/LiquidRenderer;' not in classes
@@ -95,7 +106,7 @@ def main():
         assert b'minApiVersion=102' in apk.read('META-INF/xposed/module.prop')
     for path in (args.systemui, args.plugin, args.module):
         print(Path(path).name, hashlib.sha256(Path(path).read_bytes()).hexdigest())
-    print('PASS: native hook/configuration descriptors, no custom renderer, entry class, metadata, scope, compileOnly API')
+    print('PASS: native hook/configuration descriptors, scoped liquid background without overlay, entry class, metadata, scope, compileOnly API')
 
 
 if __name__ == '__main__':

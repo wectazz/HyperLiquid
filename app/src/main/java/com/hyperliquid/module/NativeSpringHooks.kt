@@ -41,11 +41,11 @@ class NativeSpringHooks(
     private val currentClip = listOf("Start", "Top", "End", "Bottom")
         .map { delegateType.getDeclaredField("containerClip${it}Progress").apply { isAccessible = true } }
     private val currentAlpha = delegateType.getDeclaredField("expandedAlpha").apply { isAccessible = true }
-    private val geometry = listOf("CONTAINER_X", "CONTAINER_TRANS_Y", "CONTAINER_CLIP_START_PROGRESS", "CONTAINER_CLIP_END_PROGRESS",
+    private val geometryNames = listOf("CONTAINER_X", "CONTAINER_TRANS_Y", "CONTAINER_CLIP_START_PROGRESS", "CONTAINER_CLIP_END_PROGRESS",
         "CONTAINER_CLIP_TOP_PROGRESS", "CONTAINER_CLIP_BOTTOM_PROGRESS", "EXPANDED_SCALE_X", "EXPANDED_SCALE_Y", "EXPANDED_TRANS_X", "EXPANDED_TRANS_Y",
         "BIG_ISLAND_SCALE", "BIG_ISLAND_X", "BIG_ISLAND_TRANS_X", "BIG_ISLAND_TRANS_Y", "BIG_ISLAND_AREA_LEFT_TRANS_X", "BIG_ISLAND_AREA_RIGHT_TRANS_X",
         "SMALL_ISLAND_SCALE", "SMALL_ISLAND_TRANS_X", "SMALL_ISLAND_TRANS_Y")
-        .map { companion.javaClass.getMethod("get$it").invoke(companion) }
+    private val geometry = geometryNames.map { companion.javaClass.getMethod("get$it").invoke(companion) }
     private val propertiesType = type("miui.systemui.dynamicisland.anim.model.IslandAnimProperties")
     private val toState = propertiesType.getDeclaredMethod("toAnimState", Boolean::class.javaPrimitiveType)
     private val execute = type("miui.systemui.dynamicisland.anim.ui.animator.IslandTransitionExecutor").getDeclaredMethod(
@@ -75,7 +75,7 @@ class NativeSpringHooks(
         return settings.copy(damping = damping)
     }
 
-    private fun decorate(original: Any?, settings: Config): Any {
+    private fun decorate(original: Any?, settings: Config, liquid: Boolean = false): Any {
         val result = configConstructor.newInstance()
         if (original != null) copyConfig.invoke(result, original)
         val spring = configConstructor.newInstance()
@@ -83,11 +83,23 @@ class NativeSpringHooks(
         val ease = easeField.get(spring)
         // Per-property easing overrides a global ease in Folme. Clone each special config;
         // AnimConfig.copy is shallow and mutating its entries would change Xiaomi's cached configs.
-        for (property in geometry) {
+        for ((index, property) in geometry.withIndex()) {
             val special = specialConstructor.newInstance()
             val previous = original?.let { getSpecial.invoke(it, property) }
             if (previous != null) for (field in copyFields + rangeFields) field.set(special, field.get(previous))
-            easeField.set(special, ease)
+            val propertyEase = if (liquid) {
+                val name=geometryNames[index]
+                val response=settings.liquid.duration * when {
+                    name.contains("CLIP_TOP") || name.contains("CLIP_BOTTOM") -> .90f
+                    name.contains("CLIP_START") || name.contains("CLIP_END") -> 1.08f
+                    name.contains("AREA_") -> 1f + settings.liquid.contentInertia
+                    else -> 1f
+                }
+                val config=configConstructor.newInstance()
+                setEase.invoke(config,-2,floatArrayOf(1f-settings.liquid.bounce,response,1f))
+                easeField.get(config)
+            } else ease
+            easeField.set(special, propertyEase)
             setSpecial.invoke(result, property, special)
         }
         return result
@@ -141,7 +153,9 @@ class NativeSpringHooks(
                 if (!settings.enabled || failures >= 3 || chain.getArg(3) as Boolean) return@intercept chain.proceed()
                 val result = runCatching {
                     val geometrySettings = smallReturnSettings(chain.getArg(0)!!, chain.thisObject!!, settings)
-                    decorate(chain.getArg(1), geometrySettings).also {
+                    decorate(chain.getArg(1), geometrySettings, settings.liquidBridge &&
+                        currentAlpha.getFloat(executorDelegate.get(chain.thisObject)) <= .001f &&
+                        (getFloat.invoke(chain.getArg(0),expandedAlpha) as Float) == 0f).also {
                         collapseContent(chain.getArg(0)!!, it, chain.thisObject!!, settings)
                     }
                 }

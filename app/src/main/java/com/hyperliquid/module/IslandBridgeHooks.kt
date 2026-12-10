@@ -1,0 +1,263 @@
+package com.hyperliquid.module
+
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Drawable
+import android.view.View
+import android.view.ViewGroup
+import android.view.MotionEvent
+import io.github.libxposed.api.XposedModule
+import java.util.WeakHashMap
+import kotlin.math.min
+
+/** Liquid background replaces the two native fills only for a valid compact transition. */
+class IslandBridgeHooks(
+    private val module: XposedModule,
+    private val loader: ClassLoader,
+    private val configuration: () -> Config,
+    private val onTrace: (String) -> Unit,
+    private val onError: (Throwable) -> Unit,
+) {
+    private data class Stroke(val width: Float, val color: Int)
+    private data class Candidate(val bounds: BridgeGeometry.Bounds, val identity: Int, val alpha: Float, val fill: Int, val stroke: Stroke, val background: Drawable, val root: View)
+
+    fun install() {
+        val windowType = loader.loadClass("miui.systemui.dynamicisland.window.DynamicIslandWindowView")
+        val backgroundType = loader.loadClass("miui.systemui.dynamicisland.DynamicIslandBackgroundView")
+        val edges = listOf("ActualLeft", "ActualTop", "ActualWidth", "ActualHeight")
+            .map { backgroundType.getDeclaredMethod("get$it") }
+        val drawable = backgroundType.getDeclaredMethod("getDrawable")
+        val getStrokeWidth = backgroundType.getDeclaredMethod("getStokeWidth")
+        val baseType = loader.loadClass("miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView")
+        val contentType = loader.loadClass("miui.systemui.dynamicisland.window.content.DynamicIslandContentView")
+        val stateType = loader.loadClass("miui.systemui.dynamicisland.event.DynamicIslandState")
+        val getState = baseType.getDeclaredMethod("getState")
+        val getBackground = baseType.getDeclaredMethod("getBackgroundView")
+        val strokeColorId = loader.loadClass("miui.systemui.dynamicisland.R\$color").getDeclaredField("stroke_color").getInt(null)
+        val phases = WeakHashMap<ViewGroup, LiquidPair>()
+        val surfaces = WeakHashMap<ViewGroup, LiquidSurface>()
+        val suppressed = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<View, Boolean>())
+        val getContainer = baseType.getDeclaredMethod("getContainer")
+        val armedUntil = WeakHashMap<ViewGroup, Double>()
+        val touching = WeakHashMap<ViewGroup, Boolean>()
+        val pendingCommit = WeakHashMap<ViewGroup, Boolean>()
+        val transitionBaselines = WeakHashMap<ViewGroup,Map<Int,String>>()
+        val touchBaselines = WeakHashMap<ViewGroup, Map<Int, String>>()
+        val cardBlocks = WeakHashMap<ViewGroup, Boolean>()
+        val scheduled = WeakHashMap<ViewGroup, Double>()
+        val styles = WeakHashMap<View, Stroke>()
+        fun windowOf(view: View): ViewGroup? {
+            var parent = view.parent
+            while (parent is View) {
+                if (windowType.isInstance(parent)) return parent as ViewGroup
+                parent = parent.parent
+            }
+            return null
+        }
+        var failures = 0
+        var frames = 0
+        var lastTrace = 0L
+        val getExpanded = baseType.getDeclaredMethod("getExpandedView")
+        fun topology(window: ViewGroup): Map<Int, String> = (0 until window.childCount).mapNotNull {
+            val root = window.getChildAt(it) as? ViewGroup
+            val child = if (root != null && backgroundType.isInstance(root) && root.childCount > 0) root.getChildAt(0) else null
+            if (child == null || !baseType.isInstance(child)) null else {
+                val state = getState.invoke(child)?.javaClass?.simpleName
+                if (state in listOf("BigIsland", "SmallIsland")) System.identityHashCode(child) to state!! else null
+            }
+        }.toMap()
+        fun hasExpanded(window: ViewGroup): Boolean = (0 until window.childCount).any {
+            val root = window.getChildAt(it) as? ViewGroup
+            val child = if (root != null && backgroundType.isInstance(root) && root.childCount > 0) root.getChildAt(0) else null
+            if (child == null || !baseType.isInstance(child)) false else {
+                val expanded = getExpanded.invoke(child) as? View
+                getState.invoke(child)?.javaClass?.simpleName in listOf("Expanded", "AppExpanded", "MiniWindowExpanded") ||
+                    (expanded != null && expanded.visibility == View.VISIBLE && expanded.alpha > .001f)
+            }
+        }
+        fun cancel(window: ViewGroup) {
+            phases.remove(window); armedUntil.remove(window)
+            scheduled.remove(window); pendingCommit.remove(window); transitionBaselines.remove(window);window.invalidate()
+        }
+        fun schedule(window: ViewGroup, baseline: Map<Int, String>) {
+            val settings = configuration()
+            if (!settings.enabled || !settings.liquidBridge || touching[window] == true ||
+                cardBlocks[window] == true || hasExpanded(window)) return
+            val now = System.nanoTime() / 1e9
+            // Several native states in the same dispatch form one transition.
+            if (now < (scheduled[window] ?: Double.NEGATIVE_INFINITY)) return
+            val current = topology(window)
+            if (current == baseline) return
+            val separating = current.size >= baseline.size && current.values.count { it == "SmallIsland" } >=
+                baseline.values.count { it == "SmallIsland" }
+            scheduled[window] = now + .02
+            phases.getOrPut(window) { LiquidPair() }.begin(now, separating)
+            armedUntil[window] = now + settings.bridgeDuration * 4.0
+            window.invalidate()
+            onTrace("liquid scene begin split=$separating roles=$baseline->$current")
+        }
+        module.hook(windowType.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java)).intercept { chain ->
+            val window = chain.thisObject as ViewGroup
+            when ((chain.getArg(0) as MotionEvent).actionMasked) {
+                MotionEvent.ACTION_DOWN -> { touchBaselines[window] = topology(window); touching[window] = true; cancel(window) }
+                MotionEvent.ACTION_UP -> {
+                    touching.remove(window)
+                    if (pendingCommit.remove(window) == true) schedule(window, touchBaselines[window] ?: emptyMap())
+                    touchBaselines.remove(window)
+                }
+                MotionEvent.ACTION_CANCEL -> { touching.remove(window); touchBaselines.remove(window); cancel(window) }
+            }
+            chain.proceed()
+        }
+        module.hook(baseType.getDeclaredMethod("setState", stateType)).intercept { chain ->
+            val view = chain.thisObject as View
+            val from = getState.invoke(view)?.javaClass?.simpleName
+            val to = chain.getArg(0)?.javaClass?.simpleName
+            val windowBefore = windowOf(view)
+            val baseline = windowBefore?.let { topology(it) } ?: emptyMap()
+            val result = chain.proceed()
+            windowOf(view)?.let { window ->
+                if (from in listOf("Expanded", "AppExpanded", "MiniWindowExpanded") ||
+                    to in listOf("Expanded", "AppExpanded", "MiniWindowExpanded")) {
+                    cardBlocks[window] = true
+                    cancel(window)
+                } else if (BridgeGeometry.isCommittedTransition(from, to) && cardBlocks[window] != true) {
+                    if (touching[window] == true) pendingCommit[window] = true else transitionBaselines.putIfAbsent(window,baseline)
+                }
+            }
+            result
+        }
+        val executor=loader.loadClass("miui.systemui.dynamicisland.anim.ui.animator.IslandTransitionExecutor")
+        val delegate=executor.getDeclaredField("delegate").apply {isAccessible=true}
+        val delegateView=delegate.type.getDeclaredField("view").apply {isAccessible=true}
+        val animState=loader.loadClass("miuix.animation.controller.AnimState")
+        val animConfig=loader.loadClass("miuix.animation.base.AnimConfig")
+        val f0=loader.loadClass("kotlin.jvm.functions.Function0")
+        val f1=loader.loadClass("kotlin.jvm.functions.Function1")
+        val f2=loader.loadClass("kotlin.jvm.functions.Function2")
+        module.hook(executor.getDeclaredMethod("execute",animState,animConfig,animState,Boolean::class.javaPrimitiveType,
+            f0,f1,f1,f1,f2,Boolean::class.javaPrimitiveType)).intercept { chain ->
+            runCatching {
+                val view=delegateView.get(delegate.get(chain.thisObject)) as View
+                windowOf(view)?.let { window ->
+                    val baseline=transitionBaselines.remove(window)
+                    if (baseline != null && chain.getArg(3) != true) schedule(window,baseline)
+                }
+            }.onFailure {onError(it)}
+            chain.proceed()
+        }
+        val addState = loader.loadClass("miui.systemui.dynamicisland.event.handler.StateHandler")
+            .getDeclaredMethod("addState", contentType, stateType)
+        onTrace("liquidBridge commit observer deopt=${module.deoptimize(addState)}")
+        module.hook(baseType.getDeclaredMethod("updateDarkLightMode", stateType, String::class.java,
+            Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)).intercept { chain ->
+            val result = chain.proceed()
+            runCatching {
+                val holder = chain.thisObject as View
+                val background = getBackground.invoke(holder) as? View
+                if (background != null) {
+                    val width = (getStrokeWidth.invoke(background) as Number).toFloat()
+                    val keyline = chain.getArg(1) as? String
+                    val color = if (keyline.isNullOrEmpty()) holder.resources.getColor(strokeColorId, holder.context.theme)
+                        else runCatching { Color.parseColor(keyline).let { (it and 0x00ffffff) or ((Color.alpha(it) * .2).toInt() shl 24) } }.getOrNull()
+                    styles[background] = if (chain.getArg(2) as Boolean || color == null) Stroke(0f, Color.TRANSPARENT) else Stroke(width, color)
+                }
+            }.onFailure { onError(it) }
+            result
+        }
+        module.hook(backgroundType.getDeclaredMethod("onDraw", Canvas::class.java)).intercept { chain ->
+            if (chain.thisObject in suppressed) null else chain.proceed()
+        }
+        val dispatch = windowType.getDeclaredMethod("dispatchDraw", Canvas::class.java)
+        check(dispatch.returnType == Void.TYPE)
+        module.hook(dispatch).intercept { chain ->
+            val settings = configuration()
+            val window = chain.thisObject as ViewGroup
+            val canvas = chain.getArg(0) as Canvas
+            val restore = ArrayList<Pair<Drawable,Int>>(2)
+            if (cardBlocks[window] == true && !hasExpanded(window)) cardBlocks.remove(window)
+            val now = System.nanoTime() / 1e9
+            if (!settings.enabled || !settings.liquidBridge || failures >= 3 || touching[window] == true ||
+                cardBlocks[window] == true || !phases.containsKey(window)) phases.remove(window)
+            else runCatching {
+                val resources = window.resources.configuration
+                if (resources.orientation != Configuration.ORIENTATION_PORTRAIT || resources.smallestScreenWidthDp >= 600) {
+                    phases.remove(window)
+                } else {
+                    val candidates = (0 until window.childCount).mapNotNull { index ->
+                        val root = window.getChildAt(index) as? ViewGroup ?: return@mapNotNull null
+                        if (!backgroundType.isInstance(root) || root.visibility != View.VISIBLE || root.alpha <= .02f || root.childCount == 0) return@mapNotNull null
+                        val child = root.getChildAt(0)
+                        if (!baseType.isInstance(child)) return@mapNotNull null
+                        // Fade-out and incoming native roots may coexist; only compact logical states qualify.
+                        if (getState.invoke(child)?.javaClass?.simpleName !in listOf("BigIsland", "SmallIsland", "Deleted", "Empty")) return@mapNotNull null
+                        val body = (getContainer.invoke(child) as? View)?.background as? GradientDrawable ?: return@mapNotNull null
+                        val native = drawable.invoke(root) as? GradientDrawable ?: return@mapNotNull null
+                        val e = edges.map { (it.invoke(root) as Number).toFloat() }
+                        val rect = RectF(e[0], e[1], e[2], e[3])
+                        root.matrix.mapRect(rect); rect.offset(root.left.toFloat(),root.top.toFloat())
+                        val bounds = BridgeGeometry.Bounds(rect.left,rect.top,rect.right,rect.bottom)
+                        if (!bounds.valid() || bounds.height > window.width*.15f || bounds.width < bounds.height*.6f) return@mapNotNull null
+                        val style = styles[root] ?: Stroke(0f,Color.TRANSPARENT)
+                        val alpha = min(root.alpha,child.alpha)*body.alpha/255f
+                        val fill = body.color?.defaultColor ?: return@mapNotNull null
+                        Candidate(bounds,System.identityHashCode(root),alpha,fill,style,body,root)
+                    }.sortedBy { it.bounds.cx }
+                    if (candidates.size == 2) {
+                        val a=candidates[0];val b=candidates[1]
+                        fun shape(c: Candidate) = LiquidSdf.Shape(c.bounds.cx,c.bounds.cy,c.bounds.width,c.bounds.height)
+                        val phase=phases[window]
+                        if (phase != null) {
+                            val frame=phase.sample(now,shape(a),shape(b),settings.liquid,settings.bridgeDuration)
+                            if (frame.active) {
+                                val location=IntArray(2);window.getLocationOnScreen(location)
+                                val camera=window.rootWindowInsets?.displayCutout?.boundingRects?.firstOrNull {
+                                    it.top < location[1]+window.height && it.bottom > location[1]
+                                }?.let { cutout ->
+                                    val cx=cutout.exactCenterX()-location[0]
+                                    val native=candidates.firstOrNull { cx in it.bounds.left..it.bounds.right }?.bounds
+                                    if (native == null) null else {
+                                        // DisplayCutout includes reserved margins, not just physical glass.
+                                        // Preserve only the region already covered by Xiaomi, never add a camera bubble.
+                                        val r=RectF(cutout).apply {offset(-location[0].toFloat(),-location[1].toFloat())}
+                                        if (!r.intersect(native.left,native.top,native.right,native.bottom)) null
+                                        else LiquidSdf.Shape(r.centerX(),r.centerY(),r.width(),r.height())
+                                    }
+                                }
+                                fun color(c: Candidate) = (c.fill and 0x00ffffff) or
+                                    ((Color.alpha(c.fill)*c.alpha).toInt().coerceIn(0,255) shl 24)
+                                val surface=surfaces.getOrPut(window) { LiquidSurface() }
+                                surface.draw(canvas,frame,color(a),color(b),a.stroke.color,min(a.stroke.width,b.stroke.width),camera)
+                                // Scope is restored in finally even if Xiaomi's children throw.
+                                // No second black body or internal stock outline underneath the union.
+                                for (c in candidates) {
+                                    restore += c.background to c.background.alpha
+                                    c.background.alpha=0; suppressed.add(c.root)
+                                }
+                                frames++
+                                if (System.nanoTime()-lastTrace>2_000_000_000L) {
+                                    lastTrace=System.nanoTime()
+                                    onTrace("liquid frames=$frames backend=${surface.backend} phase=${frame.phase} neck=${frame.thickness} k=${frame.smoothing}")
+                                }
+                            }
+                            if (frame.active) window.postInvalidateOnAnimation()
+                            else {
+                                phases.remove(window);armedUntil.remove(window)
+                                onTrace("liquid complete residual=${frame.residual}px phase=${frame.phase}")
+                            }
+                        }
+                    } else if (now < (armedUntil[window] ?: 0.0)) window.postInvalidateOnAnimation()
+                    else { phases.remove(window);armedUntil.remove(window) }
+                }
+            }.onFailure { failures++;phases.remove(window);onError(it) }
+            try { chain.proceed() } finally {
+                suppressed.clear()
+                for ((background,alpha) in restore) background.alpha=alpha
+            }
+        }
+        onTrace("liquid installed: scoped compact SDF background, native content and controllers")
+    }
+}

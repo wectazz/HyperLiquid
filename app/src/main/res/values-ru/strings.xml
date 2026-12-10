@@ -1,0 +1,103 @@
+<resources>
+    <string name="nav_physics" formatted="false">Физика</string>
+    <string name="nav_gestures" formatted="false">Жесты</string>
+    <string name="nav_settings" formatted="false">Настройки</string>
+    <string name="nav_home" formatted="false">Главная</string>
+    <string name="island_animations" formatted="false">Анимации HyperIsland</string>
+    <string name="diagnostics" formatted="false">Диагностика</string>
+    <string name="module_section" formatted="false">Модуль</string>
+    <string name="enable_summary" formatted="false">Изменение штатных анимаций острова</string>
+    <string name="profile" formatted="false">Профиль</string>
+    <string name="profile_summary" formatted="false">Движение самого острова; окно приложения пока остаётся штатным</string>
+    <string name="connection" formatted="false">Подключение</string>
+    <string name="report_available" formatted="false">Есть отчёт SystemUI</string>
+    <string name="waiting_systemui" formatted="false">Ожидает SystemUI</string>
+    <string name="report_saved" formatted="false">Отчёт установки хуков сохранён. Текущее соединение не проверено.</string>
+    <string name="injection_pending" formatted="false">Инъекция пока не подтверждена</string>
+    <string name="settings_next_touch" formatted="false">Настройки обновляются автоматически при подключённом SystemUI.</string>
+    <string name="spring" formatted="false">Пружина</string>
+    <string name="duration" formatted="false">Длительность</string>
+    <string name="duration_summary" formatted="false">Темп пружины в секундах, без жёсткого обрыва в конце</string>
+    <string name="bounce" formatted="false">Отскок</string>
+    <string name="bounce_summary" formatted="false">0 — без отскока; больше — упруже; меньше 0 — плавнее</string>
+    <string name="same_motion" formatted="false">Контур и содержимое двигаются вместе, по одной пружине.</string>
+    <string name="merge" formatted="false">Слияние</string>
+    <string name="bridge" formatted="false">Капли между островами</string>
+    <string name="bridge_summary" formatted="false">После отпускания и при автоматическом слиянии/разделении; не во время перетягивания</string>
+    <string name="press" formatted="false">Нажатие</string>
+    <string name="spring_press" formatted="false">Упругое нажатие</string>
+    <string name="press_summary" formatted="false">Увеличение при удержании и возврат при отпускании; параметры из вкладки «Физика»</string>
+    <string name="press_growth" formatted="false">Увеличение при нажатии</string>
+    <string name="press_growth_summary" formatted="false">Доля увеличения контура и содержимого: 0,04 — 4%</string>
+    <string name="collapse_section" formatted="false">Сворачивание в остров</string>
+    <string name="collapse_card" formatted="false">Сужение карточки</string>
+    <string name="collapse_summary" formatted="false">Ширина и высота уменьшаются при свайпе вверх</string>
+    <string name="content_blur" formatted="false">Блюр содержимого</string>
+    <string name="blur_summary" formatted="false">Штатное размытие Xiaomi при сворачивании, если поддерживается устройством</string>
+    <string name="motion" formatted="false">Движение</string>
+    <string name="swipe_sensitivity" formatted="false">Чувствительность свайпа</string>
+    <string name="swipe_summary" formatted="false">Как быстро карточка сужается при движении вверх</string>
+    <string name="native_rendering" formatted="false">Штатное содержимое и жесты Xiaomi; жидкий фон во время компактных переходов.</string>
+    <string name="appearance" formatted="false">Оформление</string>
+    <string name="theme" formatted="false">Тема</string>
+    <string name="theme_system" formatted="false">Системная</string>
+    <string name="theme_light" formatted="false">Светлая</string>
+    <string name="theme_dark" formatted="false">Тёмная</string>
+    <string name="management" formatted="false">Управление</string>
+    <string name="waiting_root" formatted="false">Ожидание root…</string>
+    <string name="restart_systemui" formatted="false">Перезапустить SystemUI</string>
+    <string name="restart_summary" formatted="false">Завершить процесс через root; Android запустит его заново</string>
+    <string name="last_hook_report" formatted="false">Последний отчёт установки хуков</string>
+    <string name="export_report" formatted="false">Экспорт отчёта</string>
+    <string name="restore_stock" formatted="false">Вернуть сток</string>
+    <string name="restore_summary" formatted="false">Отключить эффекты и сбросить параметры</string>
+    <string name="about" formatted="false">О модуле</string>
+    <string name="compatibility" formatted="false">Совместимость</string>
+    <string name="compatibility_summary" formatted="false">HyperOS 4 • известные сигнатуры</string>
+    <string name="ui_library_label" formatted="false">Интерфейс</string>
+    <string name="experimental_note" formatted="false">На устройстве HyperOS 4 не проверено. Для полного отключения выключите HyperLiquid в LSPosed и перезагрузитесь.</string>
+    <string name="restart_question" formatted="false">Перезапустить SystemUI?</string>
+    <string name="restart_warning" formatted="false">Статус-бар и системная навигация ненадолго исчезнут. Понадобится root-доступ.</string>
+    <string name="restart_sent" formatted="false">Команда завершения SystemUI выполнена</string>
+    <string name="restart_denied" formatted="false">Root не выдан либо команда завершилась ошибкой</string>
+    <string name="restart_timeout" formatted="false">Время ожидания root истекло. Повторите вручную</string>
+    <string name="restart_unavailable" formatted="false">Не удалось запустить su. Нужен root-доступ</string>
+    <string name="restart" formatted="false">Перезапустить</string>
+    <string name="cancel" formatted="false">Отмена</string>
+    <string name="export" formatted="false">Экспортировать</string>
+    <string name="close" formatted="false">Закрыть</string>
+    <string name="restore_question" formatted="false">Вернуть сток?</string>
+    <string name="restore_warning" formatted="false">Эффекты будут отключены, параметры анимации сброшены.</string>
+    <string name="reset" formatted="false">Сбросить</string>
+    <string name="no_reports" formatted="false">Отчётов пока нет</string>
+    <string name="injection_unknown" formatted="false">Инъекция не подтверждена</string>
+    <string name="report_explanation" formatted="false">Отчёт отражает установку хуков, а не текущую активность процесса.</string>
+    <string name="profile_stock" formatted="false">Сток</string>
+    <string name="profile_video" formatted="false">iOS Reference</string>
+    <string name="profile_custom" formatted="false">Кастом</string>
+    <string name="language" formatted="false">Язык</string>
+    <string name="language_system" formatted="false">Системный</string>
+    <string name="bridge_duration" formatted="false">Длительность перемычки</string>
+    <string name="bridge_duration_summary" formatted="false">Время соединения в секундах, пока обе капсулы видимы</string>
+    <string name="description">Экспериментальный модуль HyperOS 4 для анимаций штатного HyperIsland.</string>
+    <string name="liquid_thickness" formatted="false">Толщина перемычки</string>
+    <string name="liquid_length" formatted="false">Длина перемычки</string>
+    <string name="liquid_curvature" formatted="false">Кривизна перемычки</string>
+    <string name="liquid_pinch" formatted="false">Сила разрыва</string>
+    <string name="liquid_tension" formatted="false">Поверхностное натяжение</string>
+    <string name="liquid_viscosity" formatted="false">Вязкость</string>
+    <string name="liquid_attraction" formatted="false">Притяжение</string>
+    <string name="liquid_recoil" formatted="false">Отскок после разрыва</string>
+    <string name="liquid_duration" formatted="false">Длительность жидкой пружины</string>
+    <string name="liquid_bounce" formatted="false">Упругость жидкой пружины</string>
+    <string name="liquid_impact" formatted="false">Деформация при ударе</string>
+    <string name="liquid_momentum" formatted="false">Передача импульса</string>
+    <string name="liquid_contentinertia" formatted="false">Инерция содержимого</string>
+    <string name="liquid_squash" formatted="false">Сжатие и растяжение</string>
+    <string name="liquid_maxstretch" formatted="false">Максимальная деформация</string>
+    <string name="liquid_mergethreshold" formatted="false">Порог соединения</string>
+    <string name="liquid_splitthreshold" formatted="false">Порог разделения</string>
+    <string name="liquid_split" formatted="false">Жидкое разделение</string>
+    <string name="liquid_merge" formatted="false">Жидкое соединение</string>
+    <string name="liquid_physics" formatted="false">Жидкая физика</string>
+</resources>

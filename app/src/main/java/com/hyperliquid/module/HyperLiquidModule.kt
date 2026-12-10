@@ -38,6 +38,9 @@ class HyperLiquidModule:XposedModule() {
   val window=loader.loadClass("miui.systemui.dynamicisland.window.DynamicIslandWindowView")
   val touch=window.getDeclaredMethod("dispatchTouchEvent",MotionEvent::class.java)
   refresh(context)
+  context.contentResolver.registerContentObserver(uri,true,object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+   override fun onChange(selfChange:Boolean) {worker.execute {refresh(context)}}
+  })
   val observer=hook(touch).intercept { chain ->
    val event=chain.getArg(0) as MotionEvent
    if(event.actionMasked==MotionEvent.ACTION_DOWN) {
@@ -46,6 +49,8 @@ class HyperLiquidModule:XposedModule() {
    chain.proceed()
   }
   try {
+   IslandSpacingHooks(this,loader,{config},{status -> log(4,"HyperLiquid",status) },{error(it)}).install()
+   IslandBridgeHooks(this,loader,{config},{status -> log(4,"HyperLiquid",status) },{error(it)}).install()
    val contentSync=CollapseContentSyncHooks(this,loader,{config},{status ->
     log(4,"HyperLiquid",status)
     worker.execute { report(context,status) }
