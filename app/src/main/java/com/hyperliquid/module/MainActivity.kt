@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
                                         Range("duration", "Длительность", "Темп пружины в секундах, без жёсткого обрыва в конце", .15f, 1.2f, .42f, custom)
                                         Range("bounce", "Отскок", "0 — без отскока; больше — упруже; меньше 0 — плавнее", -1f, .6f, .32f, custom)
                                     }
-                                    Footnote("Отскок применяется к контуру. Текст, иконки и кнопки изменяются без отскока.")
+                                    Footnote("Контур и содержимое двигаются вместе, по одной пружине.")
                                 }
                                 2 -> {
                                     Section("Жидкая геометрия", panelBackdrop) {
@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть сток", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.4.6 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.4.9 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • известные сигнатуры")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -377,7 +377,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.4.6 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.4.9 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

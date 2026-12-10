@@ -4,18 +4,32 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CollapseGeometryTest {
-    @Test fun contourImpactIsBoundedAsymmetricAndDoesNotInventMotionAtRest() {
-        assertArrayEquals(FloatArray(4), CollapseGeometry.impactVelocities(0.0, 0.0, 60f, .4f), 0f)
-        val v = CollapseGeometry.impactVelocities(200.0, -1000.0, 60f, .4f)
-        assertTrue(v[0] < 0 && v[1] > 0 && v[2] > 0 && v[3] < 0)
-        assertTrue(kotlin.math.abs(v[0]) != kotlin.math.abs(v[1]))
-        assertTrue(v.all { kotlin.math.abs(it) <= 60f })
+    @Test fun contentAndContourShareAllFourCornersThroughoutCollapse() {
+        for (i in 0..100) {
+            val p = i / 100f
+            val left = CollapseGeometry.mix(44f, 361f, p); val right = CollapseGeometry.mix(1175f, 806f, p)
+            val top = 9f; val bottom = CollapseGeometry.mix(270f, 115f, p)
+            val fit = CollapseGeometry.fitContent(1131f, 261f, 44f, 9f, 565.5f, 130.5f, left, top, right, bottom)!!
+            val actualLeft = 44f + 565.5f + fit[2] - 565.5f * fit[0]
+            val actualTop = 9f + 130.5f + fit[3] - 130.5f * fit[1]
+            assertEquals(left, actualLeft, .001f); assertEquals(top, actualTop, .001f)
+            assertEquals(right, actualLeft + 1131f * fit[0], .001f)
+            assertEquals(bottom, actualTop + 261f * fit[1], .001f)
+        }
     }
-    @Test fun shrinkingContentKeepsItsAspectRatioAndRemainsVisibleMidway() {
-        val scale = CollapseGeometry.contentScale(360f, 200f, 120f, 36f, .5f)
-        assertEquals(360f / 200f, (360f * scale) / (200f * scale), .00001f)
-        assertTrue(scale < 1f && scale > 0f)
-        assertTrue(CollapseGeometry.contentAlpha(.5f) > .5f)
+    @Test fun contentFitRejectsUnavailableLayout() {
+        assertNull(CollapseGeometry.fitContent(0f, 261f, 44f, 9f, 0f, 0f, 44f, 9f, 100f, 100f))
+    }
+    @Test fun backgroundUsesTheSameTranslatedRectangleAsNativeOutline() {
+        assertArrayEquals(intArrayOf(380, 19, 825, 125),
+            CollapseGeometry.backgroundBounds(19f, 10f, 361f, 9f, 806f, 115f))
+        assertArrayEquals(intArrayOf(361, 9, 806, 115),
+            CollapseGeometry.backgroundBounds(0f, 0f, 361f, 9f, 806f, 115f))
+    }
+    @Test fun invalidBackgroundGeometryIsLeftToXiaomi() {
+        assertNull(CollapseGeometry.backgroundBounds(Float.NaN, 0f, 0f, 0f, 10f, 10f))
+        assertNull(CollapseGeometry.backgroundBounds(0f, 0f, 10f, 0f, 0f, 10f))
+        assertNull(CollapseGeometry.backgroundBounds(0f, 0f, 0f, 0f, .1f, .1f))
     }
     @Test fun nativeSpringFactorsRecoverConfiguredStiffness() {
         for(c in Presets.configurations.values) {

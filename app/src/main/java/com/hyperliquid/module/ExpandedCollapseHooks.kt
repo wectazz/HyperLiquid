@@ -11,6 +11,7 @@ class ExpandedCollapseHooks(
     private val configuration: () -> Config,
     private val onError: (Throwable) -> Unit,
     private val onTrace: (String) -> Unit,
+    private val onMotionTarget: (Any) -> Unit,
 ) {
     private fun type(name: String) = loader.loadClass(name)
     private val animator = type("miui.systemui.dynamicisland.anim.ui.animator.IslandSwipeAnimator")
@@ -119,6 +120,7 @@ class ExpandedCollapseHooks(
             return false
         }
         val p = CollapseGeometry.progress(distance * (.5f + config.elasticity.toFloat()), height)
+        onMotionTarget(view)
         val left = CollapseGeometry.mix(l, targetL, p)
         val right = CollapseGeometry.mix(r, targetR, p)
         val top = CollapseGeometry.mix(t, targetT, p)
@@ -132,9 +134,8 @@ class ExpandedCollapseHooks(
         set("CONTAINER_CLIP_END_PROGRESS", right)
         set("CONTAINER_CLIP_TOP_PROGRESS", top)
         set("CONTAINER_CLIP_BOTTOM_PROGRESS", bottom)
-        val scale = CollapseGeometry.contentScale(width, height, targetR - targetL, targetB - targetT, p)
-        set("EXPANDED_SCALE_X", scale)
-        set("EXPANDED_SCALE_Y", scale)
+        set("EXPANDED_SCALE_X", (right - left) / width)
+        set("EXPANDED_SCALE_Y", (bottom - top) / height)
         set("EXPANDED_TRANS_X", (left + right - l - r) / 2f)
         set("EXPANDED_TRANS_Y", top - t - (height - (bottom - top)) / 2f)
         set("EXPANDED_ALPHA", CollapseGeometry.contentAlpha(p))

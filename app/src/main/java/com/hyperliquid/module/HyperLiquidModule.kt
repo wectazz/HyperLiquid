@@ -12,6 +12,7 @@ class HyperLiquidModule:XposedModule() {
  private val worker=Executors.newSingleThreadExecutor()
  private val installed=java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ClassLoader,Boolean>())
  @Volatile private var config=Config()
+ @Volatile private var collapseSync:CollapseContentSyncHooks?=null
  private val uri=Uri.parse("content://com.hyperliquid.module.settings")
  override fun onPackageReady(param:PackageReadyParam) {
   if(param.packageName!="com.android.systemui")return
@@ -40,11 +41,18 @@ class HyperLiquidModule:XposedModule() {
   refresh(context)
   val observer=hook(touch).intercept { chain ->
    val event=chain.getArg(0) as MotionEvent
-   if(event.actionMasked==MotionEvent.ACTION_DOWN)worker.execute { refresh(context) }
+   if(event.actionMasked==MotionEvent.ACTION_DOWN) {
+    collapseSync?.clear()
+    worker.execute { refresh(context) }
+   }
    chain.proceed()
   }
   try {
-   ForegroundHooks(this,loader,{config},{status ->
+   val contentSync=CollapseContentSyncHooks(this,loader,{config},{status ->
+    log(4,"HyperLiquid",status)
+    worker.execute { report(context,status) }
+   },{error(it)}).also { it.install(); collapseSync=it }
+   BackgroundSyncHooks(this,loader,{config},{status ->
     log(4,"HyperLiquid",status)
     worker.execute { report(context,status) }
    },{error(it)}).install()
@@ -55,7 +63,7 @@ class HyperLiquidModule:XposedModule() {
    ExpandedCollapseHooks(this,loader,{config},{error(it)},{status ->
     log(4,"HyperLiquid",status)
     worker.execute { report(context,"Native Xiaomi collapse hook\n$status") }
-   }).install()
+   },{contentSync.track(it)}).install()
   } catch(t:Throwable) {
    observer.unhook()
    throw t

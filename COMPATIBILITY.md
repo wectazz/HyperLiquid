@@ -33,3 +33,11 @@
 ## Откат 0.4.6
 
 Точки calculateBigIslandY/getExpandedViewY/setAlpha/ExpandedStateHandler удалены из модуля вместе с экспериментом высоты. Высота, соседи и background вновь управляются Xiaomi. ForegroundHooks использует точные updateBigIsland/updateSmallIsland/updateExpanded; внешний вид содержимого по-прежнему требует проверки шаблонов.
+
+## 0.4.7
+
+ForegroundHooks и компенсация дочерних View удалены. BackgroundSyncHooks использует точный IslandPropertyUpdater.updateContainer(IslandAnimProperties), getBackgroundView и set/getActualLeft/Top/Width/Height. Native методы и упаковка проверены по DEX. Визуальный результат требует проверки на телефоне; высота карточки остаётся штатной.
+
+## 0.4.9
+
+Добавлена ограниченная upward-свайпом привязка native корней expanded/big/small через существующий updateExpanded. Используются getExpandedView/getBigIslandView/getSmallIslandView и isAnimating. На duchamp пользователь подтвердил исправление свайпа сразу открытого таймера. Масштабированные/вращающиеся промежуточные родители отступают к native; все другие шаблоны и полноэкранный переход лаунчера не считаются проверенными.

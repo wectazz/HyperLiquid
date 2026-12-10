@@ -63,15 +63,21 @@ def main():
     assert 'Lmiuix/animation/base/AnimConfig;->copy(Lmiuix/animation/base/AnimConfig;)V' in plugin
     assert 'Lmiuix/animation/base/AnimConfig;->setSpecial(Lmiuix/animation/property/FloatProperty;Lmiuix/animation/base/AnimSpecialConfig;)Lmiuix/animation/base/AnimConfig;' in plugin
     assert 'Lmiuix/animation/controller/AnimState;->getFloat(Lmiuix/animation/property/FloatProperty;)F' in plugin
-    assert 'Lmiuix/animation/FolmeStyle;->getTarget()Lmiuix/animation/IAnimTarget;' in plugin
-    assert 'Lmiuix/animation/IAnimTarget;->getVelocity(Lmiuix/animation/property/FloatProperty;)D' in plugin
     for method in ('updateBigIsland', 'updateSmallIsland', 'updateExpanded'):
         assert 'Lmiui/systemui/dynamicisland/anim/ui/animator/IslandPropertyUpdater;->' + method + '(Lmiui/systemui/dynamicisland/anim/model/IslandAnimProperties;)V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/anim/ui/animator/IslandPropertyUpdater;->updateContainer(Lmiui/systemui/dynamicisland/anim/model/IslandAnimProperties;)V' in plugin
+    for edge in ('Left', 'Top', 'Width', 'Height'):
+        assert 'Lmiui/systemui/dynamicisland/DynamicIslandBackgroundView;->setActual' + edge + '(I)V' in plugin
+        assert 'Lmiui/systemui/dynamicisland/DynamicIslandBackgroundView;->getActual' + edge + '()I' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandBaseContentView;->getExpandedView()Lmiui/systemui/dynamicisland/view/DynamicIslandExpandedView;' in plugin
+    assert 'Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimationDelegate;->isAnimating()Z' in plugin
     _, classes = apk_tables(args.module)
     assert not any(c.startswith('Lio/github/libxposed/api/') or c.startswith('Lde/robv/android/xposed/') for c in classes)
     assert 'Lcom/hyperliquid/module/HyperLiquidModule;' in classes
     assert 'Lcom/hyperliquid/module/LiquidRenderer;' not in classes
     assert 'Lcom/hyperliquid/module/IslandMotion;' not in classes
+    assert 'Lcom/hyperliquid/module/ForegroundHooks;' not in classes
+    assert 'Lcom/hyperliquid/module/ContentTransform;' not in classes
     with zipfile.ZipFile(args.module) as apk:
         assert apk.read('META-INF/xposed/java_init.list').strip() == b'com.hyperliquid.module.HyperLiquidModule'
         assert apk.read('META-INF/xposed/scope.list').strip() == b'com.android.systemui'

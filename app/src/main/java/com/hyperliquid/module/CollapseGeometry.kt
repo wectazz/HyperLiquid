@@ -6,13 +6,21 @@ import kotlin.math.sqrt
 
 /** Geometry only; original Xiaomi state callbacks continue to own commit/cancel. */
 object CollapseGeometry {
-    /** A bounded fraction of incoming motion compresses the native contour asymmetrically. */
-    fun impactVelocities(vx: Double, vy: Double, height: Float, response: Float): FloatArray {
-        require(vx.isFinite() && vy.isFinite() && height.isFinite() && height > 0 && response.isFinite() && response > 0)
-        val speed = minOf(abs(vy) * .18, height * .4 / response)
-        val bias = (vx / (abs(vy) + 1)).coerceIn(-.25, .25)
-        return floatArrayOf((-speed * (.5 - bias)).toFloat(), (speed * (.5 + bias)).toFloat(),
-            (speed * .25).toFloat(), (-speed * .75).toFloat())
+    /** Match a content View's transformed corners to the current native contour. */
+    fun fitContent(width: Float, height: Float, layoutX: Float, layoutY: Float, pivotX: Float, pivotY: Float,
+        left: Float, top: Float, right: Float, bottom: Float): FloatArray? {
+        if (!floatArrayOf(width, height, layoutX, layoutY, pivotX, pivotY, left, top, right, bottom).all { it.isFinite() } ||
+            width <= 0 || height <= 0 || right <= left || bottom <= top) return null
+        val sx = (right - left) / width
+        val sy = (bottom - top) / height
+        return floatArrayOf(sx, sy, left - layoutX - pivotX * (1f - sx), top - layoutY - pivotY * (1f - sy))
+    }
+    /** Xiaomi's background ActualWidth/Height fields are right/bottom coordinates. */
+    fun backgroundBounds(tx: Float, ty: Float, left: Float, top: Float, right: Float, bottom: Float): IntArray? {
+        val values = floatArrayOf(left + tx, top + ty, right + tx, bottom + ty)
+        if (!values.all { it.isFinite() } || right <= left || bottom <= top) return null
+        val bounds = values.map { it.toInt() }.toIntArray()
+        return bounds.takeIf { it[2] > it[0] && it[3] > it[1] }
     }
     /** Mass is already included in response. FolmeCore does not divide decay by mass. */
     fun springFactors(config: Config): FloatArray = floatArrayOf(
@@ -30,10 +38,6 @@ object CollapseGeometry {
     }
 
     fun mix(start: Float, end: Float, progress: Float): Float = start + (end - start) * progress
-    fun contentScale(width: Float, height: Float, targetWidth: Float, targetHeight: Float, progress: Float): Float {
-        require(listOf(width, height, targetWidth, targetHeight).all { it.isFinite() && it > 0 })
-        return mix(1f, minOf(targetWidth / width, targetHeight / height), progress.coerceIn(0f, 1f))
-    }
     fun contentAlpha(progress: Float): Float = (1f - progress.coerceIn(0f, 1f).let { it * it })
     fun contentBlur(progress: Float): Float = progress.coerceIn(0f, 1f) * .6f
 }
