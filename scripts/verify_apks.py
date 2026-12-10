@@ -71,6 +71,17 @@ def main():
         assert 'Lmiui/systemui/dynamicisland/DynamicIslandBackgroundView;->getActual' + edge + '()I' in plugin
     assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandBaseContentView;->getExpandedView()Lmiui/systemui/dynamicisland/view/DynamicIslandExpandedView;' in plugin
     assert 'Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimationDelegate;->isAnimating()Z' in plugin
+    gesture = 'Lmiui/systemui/dynamicisland/anim/ui/animator/IslandGestureAnimator;->'
+    assert any(method.startswith(gesture + 'emptyAnimListener()') for method in plugin)
+    content = 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandContentView;'
+    for name in ('onPress', 'resetPress', 'onPressBigIsland', 'onPressSmallIsland', 'onPressExpanded', 'resetPressBigIsland'):
+        assert gesture + name + '(' + content + ')V' in plugin
+    for name in ('resetPressExpanded', 'resetPressSmallIsland'):
+        assert gesture + name + '()V' in plugin
+    for name in ('scaleEaseClipConfig', 'showEaseClipConfig'):
+        assert gesture + name + '()Lmiuix/animation/base/AnimConfig;' in plugin
+    for name in ('getSCALE_EASE', 'getSHOW_EASE'):
+        assert 'Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimationDelegate;->' + name + '()Lmiuix/animation/utils/EaseManager$EaseStyle;' in plugin
     _, classes = apk_tables(args.module)
     assert not any(c.startswith('Lio/github/libxposed/api/') or c.startswith('Lde/robv/android/xposed/') for c in classes)
     assert 'Lcom/hyperliquid/module/HyperLiquidModule;' in classes

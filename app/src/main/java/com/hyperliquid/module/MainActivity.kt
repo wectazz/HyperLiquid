@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screen(theme: Int, onThemeChange: (Int) -> Unit) {
         var page by rememberSaveable { mutableIntStateOf(0) }
+        if (page !in 0..3) page = 3
         var generation by remember { mutableIntStateOf(0) }
         var preset by remember { mutableStateOf(prefs.getString("preset", "Сток") ?: "Сток") }
         var showDiagnostics by remember { mutableStateOf(false) }
@@ -79,11 +80,11 @@ class MainActivity : ComponentActivity() {
         var showRestart by remember { mutableStateOf(false) }
         var restarting by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        val titles = listOf("HyperLiquid", "Физика", "Жидкость", "Жесты", "Настройки")
-        val labels = listOf("Главная", "Физика", "Жидкость", "Жесты", "Настройки")
+        val titles = listOf("HyperLiquid", "Физика", "Жесты", "Настройки")
+        val labels = listOf("Главная", "Физика", "Жесты", "Настройки")
         val destinations = remember {
             listOf(MiuixIcons.Symbol.HomeScreen, MiuixIcons.Symbol.Activity,
-                MiuixIcons.Symbol.SoundWave, MiuixIcons.Symbol.XiaomiOneFingerLink,
+                MiuixIcons.Symbol.XiaomiOneFingerLink,
                 MiuixIcons.Symbol.Settings).mapIndexed { i, symbol ->
                 GlassNavigationItem(symbol.toImageVector(), label = labels[i])
             }
@@ -95,8 +96,8 @@ class MainActivity : ComponentActivity() {
             androidx.compose.ui.graphics.lerp(colors.surface, it, 0.12f)
         }, colors.surface))
         // Each destination retains its own scroll position and collapsing title state.
-        val listStates = List(5) { rememberLazyListState() }
-        val behaviors = List(5) { MiuixScrollBehavior() }
+        val listStates = List(4) { rememberLazyListState() }
+        val behaviors = List(4) { MiuixScrollBehavior() }
         val listState = listStates[page]
         val behavior = behaviors[page]
         val custom = {
@@ -172,12 +173,10 @@ class MainActivity : ComponentActivity() {
                                     Footnote("Контур и содержимое двигаются вместе, по одной пружине.")
                                 }
                                 2 -> {
-                                    Section("Жидкая геометрия", panelBackdrop) {
-                                        BasicComponent(title = "Штатная отрисовка Xiaomi", summary = "Собственный фон и декоративный хвост удалены")
-                                        BasicComponent(title = "Разделение и соединение", summary = "Модификация штатного split/merge ещё не реализована")
+                                    Section("Нажатие", panelBackdrop) {
+                                        Toggle("pressSpring", "Упругое нажатие", "Увеличение при удержании и возврат при отпускании; параметры из вкладки «Физика»", true, custom)
+                                        Range("pressExpansion", "Увеличение при нажатии", "Доля увеличения контура и содержимого: 0,04 — 4%", .02f, .08f, .04f, custom)
                                     }
-                                }
-                                3 -> {
                                     Section("Сворачивание в остров", panelBackdrop) {
                                         Toggle("collapse", "Сужение карточки", "Ширина и высота уменьшаются при свайпе вверх", true, custom)
                                         Toggle("collapseBlur", "Блюр содержимого", "Штатное размытие Xiaomi при сворачивании, если поддерживается устройством", true, custom)
@@ -187,7 +186,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     Footnote("Параметры передаются штатной анимации Xiaomi. Фон, содержимое и маску рисует SystemUI.")
                                 }
-                                4 -> {
+                                3 -> {
                                     Section("Оформление", panelBackdrop) {
                                         GlassDropdownPreference(
                                             backdrop = backdrop,
@@ -206,7 +205,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = "Вернуть сток", summary = "Отключить эффекты и сбросить параметры", onClick = { showReset = true })
                                     }
                                     Section("О модуле", panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.4.9 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.4.13 • Experimental")
                                         BasicComponent(title = "Совместимость", summary = "HyperOS 4 • известные сигнатуры")
                                         BasicComponent(title = "Интерфейс", summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -365,7 +364,8 @@ class MainActivity : ComponentActivity() {
             .putFloat("bounce", (1 - c.damping).toFloat())
             .putFloat("stiffness", c.stiffness.toFloat()).putFloat("damping", c.damping.toFloat())
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
-            .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur).apply()
+            .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur)
+            .putBoolean("pressSpring", c.pressSpring).putFloat("pressExpansion", c.pressExpansion).apply()
     }
 
     private fun diagnosticsText(): String {
@@ -377,7 +377,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.4.9 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.4.13 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Диагностика"))
     }
 

@@ -3,9 +3,30 @@ package com.hyperliquid.module
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.sqrt
+import kotlin.math.ln
+import kotlin.math.max
 
 /** Geometry only; original Xiaomi state callbacks continue to own commit/cancel. */
 object CollapseGeometry {
+    /** Budget the resting spring's overshoot against the destination, not the expanded card. */
+    fun smallReturnDamping(damping: Double, width: Float, height: Float, targetWidth: Float, targetHeight: Float): Double {
+        if (!damping.isFinite() || !floatArrayOf(width, height, targetWidth, targetHeight).all { it.isFinite() && it > 0 }) return damping
+        var result = damping
+        for ((start, target) in listOf(width to targetWidth, height to targetHeight)) {
+            if (start <= target) continue
+            val overshoot = (target * .08 / (start - target)).coerceAtMost(1.0)
+            val decay = -ln(overshoot)
+            result = max(result, decay / sqrt(PI * PI + decay * decay))
+        }
+        return result
+    }
+    fun pressedBounds(left: Float, top: Float, right: Float, bottom: Float, amount: Float): FloatArray? {
+        if (!floatArrayOf(left, top, right, bottom, amount).all { it.isFinite() } ||
+            right <= left || bottom <= top || amount !in 0f..<1f) return null
+        val dx = (right - left) * amount / 2f
+        val dy = (bottom - top) * amount / 2f
+        return floatArrayOf(left - dx, top - dy, right + dx, bottom + dy)
+    }
     /** Match a content View's transformed corners to the current native contour. */
     fun fitContent(width: Float, height: Float, layoutX: Float, layoutY: Float, pivotX: Float, pivotY: Float,
         left: Float, top: Float, right: Float, bottom: Float): FloatArray? {

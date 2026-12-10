@@ -5,6 +5,45 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NativeSpringFactorsTest {
+    @Test fun smallMusicReturnDoesNotInheritTheExpandedCardsOvershootDistance() {
+        val c = Presets.configurations.getValue("Как на видео")
+        for ((width, height) in listOf(1131f to 540f, 600f to 280f, 150f to 120f)) {
+            val target = 106f
+            val damping = CollapseGeometry.smallReturnDamping(c.damping, width, height, target, target)
+            for (size in listOf(width, height)) for (velocityFraction in listOf(-.5, 0.0, .5)) {
+                val spring = Spring(size.toDouble(), velocityFraction * sqrt(c.stiffness / c.mass) * (size - target)).apply {
+                    stiffness = c.stiffness; mass = c.mass; this.damping = damping; retarget(target.toDouble())
+                }
+                var minimum = size.toDouble()
+                repeat(240) { spring.step(1.0 / 120); minimum = min(minimum, spring.x) }
+                assertTrue("$width x $height velocity=$velocityFraction minimum=$minimum", minimum >= target * .88)
+                if (size == width && width >= 600 && velocityFraction == 0.0) assertTrue(minimum <= target * .95)
+                assertEquals(target.toDouble(), spring.x, .01)
+            }
+        }
+        assertEquals(c.damping, CollapseGeometry.smallReturnDamping(c.damping, 100f, 100f, 200f, 200f), 0.0)
+        assertEquals(1.2, CollapseGeometry.smallReturnDamping(1.2, 1100f, 500f, 100f, 100f), 0.0)
+    }
+
+    @Test fun pressedContourAndContentGrowTogetherAroundTheSameCenter() {
+        for (amount in listOf(.02f, .04f, .08f)) {
+            val bounds = CollapseGeometry.pressedBounds(40f, 9f, 440f, 109f, amount)!!
+            assertEquals(480f, bounds[0] + bounds[2], .001f)
+            assertEquals(118f, bounds[1] + bounds[3], .001f)
+            assertEquals(400f * (1f + amount), bounds[2] - bounds[0], .001f)
+            assertEquals(100f * (1f + amount), bounds[3] - bounds[1], .001f)
+            val fit = CollapseGeometry.fitContent(400f, 100f, 40f, 9f, 200f, 50f,
+                bounds[0], bounds[1], bounds[2], bounds[3])!!
+            assertEquals(1f + amount, fit[0], .0001f)
+            assertEquals(1f + amount, fit[1], .0001f)
+            assertEquals(0f, fit[2], .001f)
+            assertEquals(0f, fit[3], .001f)
+        }
+        assertNull(CollapseGeometry.pressedBounds(1f, 0f, 0f, 10f, .1f))
+        assertNull(CollapseGeometry.pressedBounds(0f, 0f, 10f, 10f, 1f))
+        assertNull(CollapseGeometry.pressedBounds(0f, 0f, Float.NaN, 10f, .1f))
+    }
+
     @Test fun folmeDecayMatchesPhysicalSpringAtDifferentMasses() {
         for (mass in listOf(.2, .8, 1.0, 1.4, 3.0)) for (damping in listOf(.2, .4, .72)) {
             val config = Config(true, 50.0, damping, mass)
@@ -34,5 +73,24 @@ class NativeSpringFactorsTest {
         repeat(120) { spring.step(1.0 / 120); maximum = max(maximum, spring.x) }
         assertTrue(maximum in 1.03..1.08)
         assertEquals(1.0, spring.x, .002)
+    }
+
+    @Test fun interruptedPressKeepsMotionAndReturnsWithoutAJump() {
+        val c = Presets.configurations.getValue("Как на видео")
+        for (held in listOf(.03, .08, .2, 1.0)) {
+            val spring = Spring(1.0).apply {
+                stiffness = c.stiffness; damping = c.damping; mass = c.mass
+                retarget(1.04); step(held)
+            }
+            val position = spring.x; val velocity = spring.velocity
+            spring.retarget(1.0)
+            assertEquals(position, spring.x, 0.0)
+            assertEquals(velocity, spring.velocity, 0.0)
+            repeat(240) {
+                spring.step(1.0 / 120)
+                assertTrue(spring.x in .99..1.05)
+            }
+            assertEquals(1.0, spring.x, .0001)
+        }
     }
 }

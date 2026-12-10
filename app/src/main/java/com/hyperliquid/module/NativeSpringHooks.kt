@@ -7,6 +7,7 @@ class NativeSpringHooks(
     private val module: XposedModule,
     private val loader: ClassLoader,
     private val configuration: () -> Config,
+    private val inPressGesture: () -> Boolean,
     private val onTrace: (String) -> Unit,
     private val onError: (Throwable) -> Unit,
 ) {
@@ -35,6 +36,10 @@ class NativeSpringHooks(
     private val expandedY = property("EXPANDED_SCALE_Y")
     private val expandedAlpha = property("EXPANDED_ALPHA")
     private val expandedBlur = property("EXPANDED_BLUR")
+    private val smallAlpha = property("SMALL_ISLAND_ALPHA")
+    private val clip = listOf("START", "TOP", "END", "BOTTOM").map { property("CONTAINER_CLIP_${it}_PROGRESS") }
+    private val currentClip = listOf("Start", "Top", "End", "Bottom")
+        .map { delegateType.getDeclaredField("containerClip${it}Progress").apply { isAccessible = true } }
     private val currentAlpha = delegateType.getDeclaredField("expandedAlpha").apply { isAccessible = true }
     private val geometry = listOf("CONTAINER_X", "CONTAINER_TRANS_Y", "CONTAINER_CLIP_START_PROGRESS", "CONTAINER_CLIP_END_PROGRESS",
         "CONTAINER_CLIP_TOP_PROGRESS", "CONTAINER_CLIP_BOTTOM_PROGRESS", "EXPANDED_SCALE_X", "EXPANDED_SCALE_Y", "EXPANDED_TRANS_X", "EXPANDED_TRANS_Y",
@@ -55,6 +60,20 @@ class NativeSpringHooks(
     private var lastTrace = Long.MIN_VALUE
     private var lastParameters = ""
     private var collapses = 0
+    private var smallReturns = 0
+
+    private fun smallReturnSettings(state: Any, receiver: Any, settings: Config): Config {
+        if ((getFloat.invoke(state, smallAlpha) as Float) !in .99f..1f || (getFloat.invoke(state, expandedAlpha) as Float) != 0f) return settings
+        val holder = executorDelegate.get(receiver)
+        val current = currentClip.map { it.getFloat(holder) }
+        val target = clip.map { getFloat.invoke(state, it) as Float }
+        val damping = CollapseGeometry.smallReturnDamping(settings.damping,
+            current[2] - current[0], current[3] - current[1], target[2] - target[0], target[3] - target[1])
+        if (damping <= settings.damping) return settings
+        smallReturns++
+        onTrace("smallReturn damping=$damping size=${current[2]-current[0]}x${current[3]-current[1]} target=${target[2]-target[0]}x${target[3]-target[1]}")
+        return settings.copy(damping = damping)
+    }
 
     private fun decorate(original: Any?, settings: Config): Any {
         val result = configConstructor.newInstance()
@@ -100,7 +119,7 @@ class NativeSpringHooks(
         val now = System.nanoTime()
         if (parameters != lastParameters || lastTrace == Long.MIN_VALUE || now - lastTrace >= 2_000_000_000L) {
             lastTrace = now; lastParameters = parameters
-            onTrace("nativeSpring states=$states transitions=$transitions cardCollapses=$collapses $parameters")
+            onTrace("nativeSpring states=$states transitions=$transitions cardCollapses=$collapses smallReturns=$smallReturns $parameters")
         }
     }
 
@@ -108,7 +127,7 @@ class NativeSpringHooks(
         val stateHandle = module.hook(toState).intercept { chain ->
             val state = chain.proceed()
             val settings = configuration()
-            if (state != null && settings.enabled && failures < 3) runCatching {
+            if (state != null && settings.enabled && !inPressGesture() && failures < 3) runCatching {
                 val target = getConfig.invoke(state)
                 val decorated = decorate(target, settings)
                 copyConfig.invoke(target, decorated)
@@ -121,7 +140,8 @@ class NativeSpringHooks(
                 val settings = configuration()
                 if (!settings.enabled || failures >= 3 || chain.getArg(3) as Boolean) return@intercept chain.proceed()
                 val result = runCatching {
-                    decorate(chain.getArg(1), settings).also {
+                    val geometrySettings = smallReturnSettings(chain.getArg(0)!!, chain.thisObject!!, settings)
+                    decorate(chain.getArg(1), geometrySettings).also {
                         collapseContent(chain.getArg(0)!!, it, chain.thisObject!!, settings)
                     }
                 }

@@ -5,7 +5,7 @@ import io.github.libxposed.api.XposedModule
 import java.util.WeakHashMap
 import kotlin.math.abs
 
-/** Only an upward drag owns this binding; normal tap-to-expand transitions remain native. */
+/** Keep an interrupted swipe bound until it settles; a new touch must not detach moving content. */
 class CollapseContentSyncHooks(
     private val module: XposedModule,
     private val loader: ClassLoader,
@@ -15,7 +15,6 @@ class CollapseContentSyncHooks(
 ) {
     private val tracked = WeakHashMap<View, Long>()
     fun track(holder: Any) { tracked[holder as View] = System.nanoTime() }
-    fun clear() { tracked.clear() }
 
     private fun fit(holder: View, surface: View, clip: List<Float>): Boolean {
         if (surface.visibility != View.VISIBLE || surface.alpha <= .001f) return false
