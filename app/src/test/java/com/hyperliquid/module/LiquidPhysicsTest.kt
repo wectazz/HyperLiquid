@@ -7,6 +7,84 @@ import kotlin.math.*
 class LiquidPhysicsTest {
     private val a=LiquidSdf.Shape(200f,70f,300f,100f)
     private fun b(gap: Float)=LiquidSdf.Shape(400f+gap,70f,100f,100f)
+    @Test fun actualNeckThicknessKeepsNarrowingAtDifferentFrameRates() {
+        for(hz in listOf(30,60,120,144)) for(response in listOf(.2f,1.5f)) {
+            val pair=LiquidPair().apply {begin(0.0,true)}
+            var previous=Float.POSITIVE_INFINITY;var narrowing=false
+            var start=Double.NaN;var pinch=Double.NaN
+            for(i in 0..hz*4) {
+                val t=i.toDouble()/hz
+                val f=pair.sample(t,a,b(12f),LiquidSettings(),response*1.9f,response)
+                if(f.phase==LiquidPhase.NECKING) {
+                    if(start.isNaN()) start=t
+                    if(narrowing) assertTrue("$hz Hz / $response: $previous -> ${f.thickness}",f.thickness<previous)
+                    narrowing=true;previous=f.thickness
+                }
+                if(f.phase==LiquidPhase.PINCH_OFF && pinch.isNaN()) pinch=t
+            }
+            assertTrue("connected duration must follow control: $hz Hz / $response / ${pinch-start}",
+                start.isFinite() && pinch.isFinite() && abs((pinch-start)-response*.995)<2.0/hz)
+        }
+    }
+    @Test fun rapidFormationMomentumDoesNotProlongGrowthBeforeThinning() {
+        val pair=LiquidPair().apply {begin(0.0,true)}
+        var first=Double.NaN;var peakAt=0.0;var peak=0f
+        for(i in 0..960) {
+            val t=i/120.0
+            val f=pair.sample(t,a,b(12f),LiquidSettings(),2.85f,1.5f)
+            if(f.thickness>1f && first.isNaN()) first=t
+            if(f.thickness>peak) {peak=f.thickness;peakAt=t}
+        }
+        assertTrue("formation momentum must turn into thinning promptly: ${peakAt-first}",peakAt-first<.10)
+    }
+    @Test fun pressureLimitKeepsMovingBelowTheMaximumAndIsSmoothAtPinchOff() {
+        val saddle=32f;val maximum=60f
+        var previous=Float.POSITIVE_INFINITY
+        for(k in listOf(160f,140f,120f,100f,80f,60f,40f,32f,24f)) {
+            val limited=LiquidSdf.limitSmoothing(k,saddle,maximum)
+            assertTrue(limited<previous)
+            assertTrue(limited<=maximum)
+            previous=limited
+        }
+        assertEquals(saddle,LiquidSdf.limitSmoothing(saddle,saddle,maximum),0f)
+        val epsilon=.01f
+        val before=(LiquidSdf.limitSmoothing(saddle+epsilon,saddle,maximum)-saddle)/epsilon
+        val after=(saddle-LiquidSdf.limitSmoothing(saddle-epsilon,saddle,maximum))/epsilon
+        assertEquals(before,after,.002f)
+    }
+    @Test fun bridgeDurationExtendsTheFormedNeckInsteadOfSlowingItsAppearance() {
+        fun connectedDuration(response: Float): Pair<Double,Double> {
+            val pair=LiquidPair().apply {begin(0.0,true)}
+            var visible=Double.NaN;var pinch=Double.NaN
+            for(i in 0..960) {
+                val t=i/120.0
+                val f=pair.sample(t,a,b(12f),LiquidSettings(),response*1.9f,response)
+                if(f.thickness>1f && visible.isNaN()) visible=t
+                if(f.phase==LiquidPhase.PINCH_OFF && pinch.isNaN()) pinch=t
+            }
+            assertTrue(visible.isFinite() && pinch.isFinite())
+            return visible to pinch-visible
+        }
+        val short=connectedDuration(.2f);val middle=connectedDuration(.65f);val long=connectedDuration(1.5f)
+        println("Bridge formation/connected times: 0.2=$short 0.65=$middle 1.5=$long")
+        assertTrue("formation must stay fast",long.first-short.first<.04)
+        assertTrue("duration must extend the connected effect: $short $middle $long",long.second>short.second*2 && middle.second>short.second)
+    }
+    @Test fun nativeGapRecoilCannotPinTheRetractingTipsAtTheSaddle() {
+        val pair=LiquidPair().apply {begin(0.0,true)}
+        var breakFrame=-1;var first=Float.NaN;var later=Float.NaN
+        for(i in 0..480) {
+            val rebound=if(breakFrame<0) 0f else ((i-breakFrame)/5f).coerceIn(0f,1f)
+            val f=pair.sample(i/120.0,a,b(16f-12f*rebound),LiquidSettings(),1.2f)
+            if(f.phase==LiquidPhase.PINCH_OFF && breakFrame<0) breakFrame=i
+            val saddle=LiquidSdf.smoothing(f.a,f.b,0f)
+            if(breakFrame>=0 && saddle>0f) {
+                if(i==breakFrame+6) first=f.smoothing/saddle
+                if(i==breakFrame+18) later=f.smoothing/saddle
+            }
+        }
+        assertTrue("native recoil must not hold tips on the saddle: $first -> $later",later<first-.05f)
+    }
     @Test fun primitiveDistancesAgreeAtTheBoundaryAndCenter() {
         assertEquals(-10f,LiquidSdf.circle(0f,0f,10f),0f)
         assertEquals(0f,LiquidSdf.ellipse(20f,0f,20f,10f),.001f)
@@ -52,7 +130,7 @@ class LiquidPhysicsTest {
             var broken=false;var maximum=0f
             for (i in 0..hz*2) {
                 val t=i.toDouble()/hz
-                val gap=if(t<.2) 12f+200f*t.toFloat() else 16f+32f*exp(-5f*(t-.2).toFloat())*abs(cos(20*t)).toFloat()
+                val gap=if(t<.2) -8f+300f*t.toFloat() else 16f+32f*exp(-5f*(t-.2).toFloat())*abs(cos(20*t)).toFloat()
                 val f=pair.sample(t,a,b(gap),LiquidSettings(),.65f)
                 maximum=max(maximum,f.thickness)
                 if(f.phase==LiquidPhase.PINCH_OFF || f.phase==LiquidPhase.SETTLING || f.phase==LiquidPhase.SEPARATED) broken=true

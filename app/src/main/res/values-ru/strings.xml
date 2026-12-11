@@ -77,8 +77,6 @@
     <string name="profile_custom" formatted="false">Кастом</string>
     <string name="language" formatted="false">Язык</string>
     <string name="language_system" formatted="false">Системный</string>
-    <string name="bridge_duration" formatted="false">Длительность перемычки</string>
-    <string name="bridge_duration_summary" formatted="false">Время соединения в секундах, пока обе капсулы видимы</string>
     <string name="description">Экспериментальный модуль HyperOS 4 для анимаций штатного HyperIsland.</string>
     <string name="liquid_thickness" formatted="false">Толщина перемычки</string>
     <string name="liquid_length" formatted="false">Длина перемычки</string>

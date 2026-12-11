@@ -9,8 +9,7 @@ class NativeSpringFactorsTest {
         for (duration in listOf(.15,.42,.8,1.2)) for(hz in listOf(60,120)) {
             val spring=SpringParameters.durationBounce(duration,.32)
             val settings=Config(enabled=true,stiffness=spring.stiffness,damping=spring.dampingRatio,mass=spring.mass)
-            val response=CollapseGeometry.liquidTransitionResponse(settings)
-            assertEquals(.65f*(duration/.42).toFloat(),response,.0001f)
+            val response=LiquidPair.TRANSITION_RESPONSE
             val gap=Spring(-.40).apply {configure(spring);retarget(.16)}
             val pair=LiquidPair().apply {begin(0.0,true)}
             val a=LiquidSdf.Shape(200f,70f,300f,100f)
@@ -18,7 +17,7 @@ class NativeSpringFactorsTest {
             repeat((duration*hz*6).toInt()+1) {i ->
                 if(i>0) gap.step(1.0/hz)
                 val b=LiquidSdf.Shape(400f+gap.x.toFloat()*100,70f,100f,100f)
-                val f=pair.sample(i.toDouble()/hz,a,b,settings.liquid,response)
+                val f=pair.sample(i.toDouble()/hz,a,b,settings.liquid,response,LiquidPair.NECK_RESPONSE)
                 if(gap.x>.01 && f.smoothing>0f && f.thickness>5f) visible++
             }
             assertTrue("bridge must remain visible after native separation: duration=$duration Hz=$hz frames=$visible",visible>=2)

@@ -6,23 +6,23 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, gestures, layout and activity logic.
 
-## Current behavior — 0.5.6
+## Current behavior — 0.5.18
 
 - Three profiles: **Stock**, **iOS Reference**, and **Custom**. Custom values are saved separately.
-- The main **Duration / Bounce** controls also govern capsule switches after release. Liquid-local duration/bounce controls only tune local deformation. Liquid transition timing scales with the main response, so a slower switch keeps its connection. Movement while held follows the native finger gesture.
+- The main **Duration / Bounce** controls also govern capsule switches after release. Liquid-local duration/bounce controls only tune local deformation. The liquid connection uses a fixed tempo independent of both duration settings; its separate duration slider has been removed. Movement while held follows the native finger gesture.
 - Physical springs configured with duration and bounce. Kotlin math uses analytical damped-oscillator solutions and preserves velocity when retargeted; native geometry uses Xiaomi Folme.
 - The expanded card shrinks in width and height during an upward swipe. Content follows the native contour; optional native blur depends on device support.
 - Press feedback enlarges the island by 2–8% (4% by default) and springs back on release.
-- An experimental liquid connection is restricted to completed capsule merges/splits after touch release and automatic transitions. It stays hidden during dragging and card expansion/collapse. Response control: 0.20–1.50 seconds, default 0.65. Retraction can continue until the contour settles, while native capsule roots remain available.
+- An experimental liquid connection is restricted to completed capsule merges/splits after touch release and automatic transitions. It stays hidden during dragging and card expansion/collapse. The old saved connection-duration value is ignored. Retraction continues until the contour settles, while native capsule roots remain available.
 - Liquid Physics controls neck thickness/reach/curvature, split/merge thresholds, surface tension, viscosity, attraction, recoil, duration/bounce, impact/momentum, content inertia and bounded squash/stretch.
-- Polynomial SDF smooth union uses a solved thickness-to-smoothing conversion for its target. The union coefficient has its own analytical spring, so the contour passes continuously through pinch-off and both tips retract without parking at the critical saddle. Drawing ends only when the residual contour displacement is below 0.03 px and the return spring has settled, rather than at a fixed deadline.
+- Polynomial SDF smooth union uses an inverse solve for the actual neck thickness. After formation, an analytical spring narrows that cross-section; a separate return spring retracts both tips after pinch-off. Drawing ends only when the residual contour displacement is below 0.03 px and the return spring has settled, rather than at a fixed deadline.
 - AGSL is the preferred backend; a cached marching-squares/cubic-Path implementation samples the same field as fallback. Native outline color/width are observed. Scoped native-fill suppression is always restored in `finally`.
 - Width/height and content motion use separate native Folme property configurations. The UI preview has been removed again at the user’s request; offline Kotlin-kernel test sequences remain available.
 - Secondary capsules have 2 dp of extra spacing, shared by native layout, animation coordinates, and touch regions.
 - English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
 - Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
-**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. The user confirmed that **0.5.4 retracts without freezing at the end**. AGSL execution and completion were also observed in the real SystemUI. Build, 41 unit tests, Lint and native-signature/package checks pass. The user also confirmed in 0.5.6 that switch speed changes and the connection remains visible. This does not certify every HyperOS template or exact matching of all reference videos.
+**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. Build, 47 unit tests, Lint and native-signature/package checks pass. The user accepted the fixed-tempo behavior in 0.5.18 after rejecting the adjustable-duration experiments. AGSL execution and completion have been observed in the real SystemUI. This does not certify every HyperOS template or exact matching of all reference videos.
 
 ## Requirements and installation
 

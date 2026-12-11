@@ -58,10 +58,6 @@ object CollapseGeometry {
         }
     }
 
-    /** Keep the accepted liquid timing at .42 s and scale it with native capsule motion. */
-    fun liquidTransitionResponse(config: Config): Float =
-        config.bridgeDuration * springResponse(config.stiffness, config.mass) / .42f
-
     fun springResponse(stiffness: Double, mass: Double): Float {
         require(stiffness.isFinite() && stiffness > 0 && mass.isFinite() && mass > 0)
         return (2 * PI * sqrt(mass / stiffness)).toFloat()

@@ -60,6 +60,8 @@ class IslandBridgeHooks(
         var failures = 0
         var frames = 0
         var lastTrace = 0L
+        var detailedSamples=0
+        var detailedAt=0.0
         val getExpanded = baseType.getDeclaredMethod("getExpandedView")
         fun topology(window: ViewGroup): Map<Int, String> = (0 until window.childCount).mapNotNull {
             val root = window.getChildAt(it) as? ViewGroup
@@ -95,9 +97,9 @@ class IslandBridgeHooks(
                 baseline.values.count { it == "SmallIsland" }
             scheduled[window] = now + .02
             phases.getOrPut(window) { LiquidPair() }.begin(now, separating)
-            armedUntil[window] = now + CollapseGeometry.liquidTransitionResponse(settings) * 4.0
+            armedUntil[window] = now + LiquidPair.PAIR_WAIT_SECONDS
             window.invalidate()
-            onTrace("liquid scene begin split=$separating response=${CollapseGeometry.liquidTransitionResponse(settings)} roles=$baseline->$current")
+            onTrace("liquid scene begin split=$separating response=${LiquidPair.NECK_RESPONSE} roles=$baseline->$current")
         }
         module.hook(windowType.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java)).intercept { chain ->
             val window = chain.thisObject as ViewGroup
@@ -211,7 +213,12 @@ class IslandBridgeHooks(
                         fun shape(c: Candidate) = LiquidSdf.Shape(c.bounds.cx,c.bounds.cy,c.bounds.width,c.bounds.height)
                         val phase=phases[window]
                         if (phase != null) {
-                            val frame=phase.sample(now,shape(a),shape(b),settings.liquid,CollapseGeometry.liquidTransitionResponse(settings))
+                            val frame=phase.sample(now,shape(a),shape(b),settings.liquid,
+                                LiquidPair.TRANSITION_RESPONSE,LiquidPair.NECK_RESPONSE)
+                            if(detailedSamples<100 && now-detailedAt>=.06) {
+                                detailedSamples++;detailedAt=now
+                                onTrace("liquid detail time=$now phase=${frame.phase} neck=${frame.thickness} k=${frame.smoothing} active=${frame.active} a=${a.bounds} b=${b.bounds} ${phase.motionTrace()}")
+                            }
                             if (frame.active) {
                                 val location=IntArray(2);window.getLocationOnScreen(location)
                                 val camera=window.rootWindowInsets?.displayCutout?.boundingRects?.firstOrNull {

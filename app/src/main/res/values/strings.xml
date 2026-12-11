@@ -77,8 +77,6 @@
     <string name="profile_custom" formatted="false">Custom</string>
     <string name="language" formatted="false">Language</string>
     <string name="language_system" formatted="false">System default</string>
-    <string name="bridge_duration" formatted="false">Connection duration</string>
-    <string name="bridge_duration_summary" formatted="false">Connection time in seconds, while both capsules are visible</string>
     <string name="description">Experimental HyperOS 4 module for native HyperIsland animations.</string>
     <string name="liquid_thickness" formatted="false">Bridge thickness</string>
     <string name="liquid_length" formatted="false">Bridge reach</string>

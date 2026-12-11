@@ -74,6 +74,15 @@ object LiquidSdf {
         max(0f, abs(b.x - a.x) - (a.width + b.width) / 2f),
         max(0f, abs(b.y - a.y) - (a.height + b.height) / 2f))
 
+    /** Bounded pressure with a nonzero derivative, instead of a flat min(k, maxK). */
+    fun limitSmoothing(k: Float, saddle: Float, maximum: Float): Float {
+        if(k<=0f) return 0f
+        val excess=k-saddle
+        if(excess<=0f) return k
+        val room=(maximum-saddle).coerceAtLeast(0f)
+        return if(room<=1e-5f) min(k,maximum) else saddle+excess*room/(excess+room)
+    }
+
     /** Solve the zero contour at the desired half-neck height (k is not thickness). */
     fun smoothing(a: Shape, b: Shape, thickness: Float): Float {
         if (thickness < 0f) {
@@ -97,10 +106,18 @@ enum class LiquidPhase { MERGED, STRETCHING, NECKING, PINCH_OFF, SEPARATED, ATTR
 
 /** One scene per native pair. Native controllers own activity identities and targets. */
 class LiquidPair {
-    data class Frame(val a: LiquidSdf.Shape, val b: LiquidSdf.Shape, val smoothing: Float,
-        val thickness: Float, val phase: LiquidPhase, val active: Boolean, val residual: Float = 0f)
-    var phase = LiquidPhase.SEPARATED; private set
+    data class Frame(val a: LiquidSdf.Shape,val b: LiquidSdf.Shape,val smoothing: Float,
+        val thickness: Float,val phase: LiquidPhase,val active: Boolean,val residual: Float=0f)
+    var phase=LiquidPhase.SEPARATED;private set
+    companion object {
+        const val TRANSITION_RESPONSE=.65f
+        const val NECK_RESPONSE=.35f
+        const val PAIR_WAIT_SECONDS=2.6
+    }
     private val unionSpring=Spring()
+    private var neckSpring: Spring?=null
+    private var neckOrigin=0.0
+    private var neckActive=false
     private val tip=Spring()
     private val handoff=Spring(1.0)
     private var radiusA: Spring?=null
@@ -112,27 +129,29 @@ class LiquidPair {
     private var broken=false
     private var joined=false
     private var started=false
-    private var connectedOnce=false
-    private var closing=false
     private var impulsePending=false
     private var peakGap=0f
-    private var maxNeck=Float.POSITIVE_INFINITY
+    // (2+s)*exp(-s)=1: a critical spring with the initial velocity below crosses
+    // zero at exactly the requested connected duration, with nonzero closing speed.
+    private val crossing=1.14619322062058
 
-    fun begin(time: Double, separating: Boolean) {
+    fun motionTrace()="pressure=${unionSpring.x} pressureVelocity=${unionSpring.velocity} width=${neckSpring?.x} widthVelocity=${neckSpring?.velocity} neckActive=$neckActive broken=$broken handoff=${handoff.x}"
+
+    fun begin(time: Double,separating: Boolean) {
         require(time.isFinite())
         if(!lastTime.isNaN()) {
             val dt=(time-lastTime).coerceAtLeast(0.0)
-            unionSpring.step(dt);tip.step(dt);handoff.step(dt);radiusA?.step(dt);radiusB?.step(dt)
-            lastTime=time
+            unionSpring.step(dt);neckSpring?.step(dt);tip.step(dt);handoff.step(dt)
+            radiusA?.step(dt);radiusB?.step(dt);lastTime=time
         }
+        neckActive=neckActive && separating && (neckSpring?.x ?: 0.0)>0
         start=time;this.separating=separating;broken=false;joined=false;started=false
-        connectedOnce=false;closing=false;impulsePending=true;peakGap=0f;maxNeck=Float.POSITIVE_INFINITY
-        handoff.retarget(1.0)
+        impulsePending=true;peakGap=0f;handoff.retarget(1.0)
         phase=if(separating) LiquidPhase.STRETCHING else LiquidPhase.ATTRACTING
     }
 
     fun sample(time: Double,left: LiquidSdf.Shape,right: LiquidSdf.Shape,
-        settings: LiquidSettings,lifetime: Float): Frame {
+        settings: LiquidSettings,lifetime: Float,neckResponse: Float=lifetime): Frame {
         require(time.isFinite() && left.valid() && right.valid())
         val dt=if(lastTime.isNaN()) 0.0 else (time-lastTime).coerceAtLeast(0.0)
         lastTime=time
@@ -143,10 +162,9 @@ class LiquidPair {
         val age=time-start
         val permitted=if(separating) settings.split else settings.merge
         val active=permitted && age.isFinite() && age>=0 && abs(left.y-right.y)<unit*.4f && gap<settings.length*1.8f
-        if(active && !started) {started=true;joined=separating && gap<=settings.splitThreshold}
+        if(active && !started) {started=true;joined=separating && (neckActive || gap<=settings.splitThreshold)}
         if(active && impulsePending && abs(speed)>.05f) {
-            tip.impulse((abs(speed).coerceAtMost(3f)*settings.momentum*settings.impact).toDouble())
-            impulsePending=false
+            tip.impulse((abs(speed).coerceAtMost(3f)*settings.momentum*settings.impact).toDouble());impulsePending=false
         }
         peakGap=max(peakGap,gap)
         val u=((if(separating) peakGap else gap)/settings.length).coerceIn(0f,1f)
@@ -155,50 +173,62 @@ class LiquidPair {
         if(!separating) {
             if(gap<=settings.mergeThreshold) joined=true
             target*=if(joined) 1f+settings.attraction*(1f-u)*.25f else 0f
-        } else {
-            if(peakGap>=settings.splitThreshold || age>=lifetime*.45) closing=true
-            if(closing || !joined) target=0f
-            target=min(target,maxNeck);maxNeck=target
-        }
+        } else if(neckActive || !joined || age>lifetime) target=0f
         if(!active || broken) target=0f
         tip.configure(SpringParameters.durationBounce(.34/sqrt(settings.tension.toDouble()),.25*settings.recoil))
-        tip.retarget(if(broken || !active) 0.0 else (target*settings.attraction*settings.tension).toDouble())
-        tip.step(dt)
+        tip.retarget(if(broken || !active) 0.0 else (target*settings.attraction*settings.tension).toDouble());tip.step(dt)
         val deformation=(tip.x.toFloat()*.1f).coerceIn(-settings.maxStretch,settings.maxStretch)
-        fun radius(s: Spring?,targetRadius: Float): Spring=(s ?: Spring(targetRadius.toDouble())).also {
+        fun radius(s: Spring?,goal: Float): Spring=(s ?: Spring(goal.toDouble())).also {
             it.configure(SpringParameters.durationBounce(settings.duration*.75,settings.bounce*.5))
-            it.retarget(targetRadius.toDouble());it.step(dt)
+            it.retarget(goal.toDouble());it.step(dt)
         }
         radiusA=radius(radiusA,left.radius);radiusB=radius(radiusB,right.radius)
         fun shape(native: LiquidSdf.Shape,facing: Float,radius: Float): LiquidSdf.Shape {
             val stretch=1f+deformation*settings.squash
             return native.copy(width=native.width*stretch,height=native.height/stretch,
-                radius=radius.coerceIn(0f,min(native.width*stretch,native.height/stretch)/2f),
-                tip=deformation*unit,facing=facing)
+                radius=radius.coerceIn(0f,min(native.width*stretch,native.height/stretch)/2f),tip=deformation*unit,facing=facing)
         }
-        val deformedA=shape(left,1f,radiusA!!.x.toFloat())
-        val deformedB=shape(right,-1f,radiusB!!.x.toFloat())
-        // A zero thickness target means the COMPLETE native silhouette, not the
-        // critical smooth-min saddle. Springing k directly avoids parking at that saddle.
-        val targetK=if(target<=0f || !joined) 0f else LiquidSdf.smoothing(deformedA,deformedB,target*unit)/unit
-        val response=if(closing) (.44+.18*settings.viscosity)/sqrt(settings.pinch.toDouble()) else .035+.015*settings.viscosity
-        unionSpring.configure(SpringParameters.durationBounce(response*(lifetime/.65f)/sqrt(settings.tension.toDouble()),
-            if(closing) 0.0 else .04))
-        unionSpring.retarget(targetK.toDouble());unionSpring.step(dt)
-        val rawK=if(!active || !joined) 0f else unionSpring.x.toFloat().coerceIn(0f,4f)*unit
-        val rawThickness=neckThickness(deformedA,deformedB,rawK)
-        if(rawThickness>1f) connectedOnce=true
-        val didPinch=separating && closing && connectedOnce && !broken && rawThickness<=.1f
+        val deformedA=shape(left,1f,radiusA!!.x.toFloat());val deformedB=shape(right,-1f,radiusB!!.x.toFloat())
+        val formationTarget=if(target<=0f || !joined) 0f else LiquidSdf.smoothing(deformedA,deformedB,target*unit)/unit
+        val formationResponse=(.035+.015*settings.viscosity)*(min(lifetime,.65f)/.65f)/sqrt(settings.tension.toDouble())
+        unionSpring.configure(SpringParameters.durationBounce(formationResponse,.04))
+        unionSpring.retarget(formationTarget.toDouble());unionSpring.step(dt)
+        val maximum=LiquidSdf.smoothing(deformedA,deformedB,settings.thickness*unit)
+        val saddle=forNeckWidth(deformedA,deformedB,0f)
+        var rawK=if(!active || !joined) 0f else LiquidSdf.limitSmoothing(
+            unionSpring.x.toFloat().coerceIn(0f,4f)*unit,saddle,maximum)
+        val formationWidth=neckThickness(deformedA,deformedB,rawK)
+        val connectedDuration=neckResponse*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
+        val tau=connectedDuration/crossing
+        if(separating && active && !neckActive && gap>0f && target>0f && formationWidth>=max(1f,target*unit*.6f)) {
+            neckOrigin=formationWidth.toDouble()
+            // This is a new thickness governor, not a velocity reset of the native motion
+            // or formation pressure. Transfer incoming pressure momentum to local recoil.
+            neckSpring=Spring(neckOrigin,-neckOrigin/tau).also {
+                it.configure(SpringParameters.durationBounce(2*PI*tau,0.0))
+                it.retarget(-neckOrigin*settings.pinch)
+            }
+            neckActive=true
+            tip.impulse(unionSpring.velocity*settings.momentum*settings.impact)
+        } else if(neckActive) {
+            val neck=neckSpring!!
+            neck.configure(SpringParameters.durationBounce(2*PI*tau,0.0))
+            val stretch=max(1f,gap/settings.splitThreshold)
+            neck.retarget(-neckOrigin*settings.pinch*stretch);neck.step(dt)
+        }
+        if(neckActive && active && joined) rawK=forNeckWidth(deformedA,deformedB,max(0f,neckSpring!!.x.toFloat()))
+        val rawWidth=neckThickness(deformedA,deformedB,rawK)
+        val didPinch=separating && neckActive && !broken && neckSpring!!.x<=.1 && rawWidth<=.1f
         if(didPinch) {broken=true;tip.impulse((-settings.recoil*settings.pinch*.7).toDouble())}
         phase=when {
             didPinch -> LiquidPhase.PINCH_OFF
             broken -> if(tip.resting()) LiquidPhase.SEPARATED else LiquidPhase.SETTLING
-            separating -> if(closing || u>.45f) LiquidPhase.NECKING else LiquidPhase.STRETCHING
+            separating -> if(neckActive) LiquidPhase.NECKING else LiquidPhase.STRETCHING
             gap<=settings.mergeThreshold -> if(unionSpring.resting()) LiquidPhase.MERGED else LiquidPhase.FUSING
             else -> LiquidPhase.ATTRACTING
         }
-        val retiring=broken || !active || (!separating && age>lifetime*.85) || (closing && !connectedOnce && age>lifetime)
-        handoff.configure(SpringParameters.durationBounce(.32*(lifetime/.65),0.0))
+        val retiring=broken || !active || (!separating && age>lifetime*.85) || (!neckActive && age>lifetime)
+        handoff.configure(SpringParameters.durationBounce(.30*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble()),0.0))
         handoff.retarget(if(retiring) 0.0 else 1.0);handoff.step(dt)
         val weight=handoff.x.toFloat().coerceIn(0f,1f)
         fun restore(native: LiquidSdf.Shape,liquid: LiquidSdf.Shape): LiquidSdf.Shape {
@@ -207,20 +237,40 @@ class LiquidPair {
                 radius=native.radius+(liquid.radius-native.radius)*weight,tip=liquid.tip*weight)
         }
         val a=restore(left,deformedA);val b=restore(right,deformedB)
-        var k=rawK*weight
-        if(broken) {
-            // Native gap recoil cannot reconnect a committed split. The saddle cap
-            // changes continuously when the current native bodies move back together.
-            k=min(k,LiquidSdf.smoothing(a,b,0f)*.999f)
-        }
+        val cappedK=if(broken) min(rawK,forNeckWidth(a,b,0f)*.999f) else rawK
+        val k=cappedK*weight
         val thickness=if(broken || !active) 0f else neckThickness(a,b,k)
         fun error(native: LiquidSdf.Shape,liquid: LiquidSdf.Shape)=
-            max(abs(native.width-liquid.width),abs(native.height-liquid.height))/2f+
-                abs(native.radius-liquid.radius)+abs(liquid.tip)
+            max(abs(native.width-liquid.width),abs(native.height-liquid.height))/2f+abs(native.radius-liquid.radius)+abs(liquid.tip)
         val residual=max(error(left,a),error(right,b))+k/4f
         val finished=retiring && residual<.03f && abs(handoff.velocity)<.001
         return if(finished) Frame(left,right,0f,0f,if(separating) LiquidPhase.SEPARATED else LiquidPhase.MERGED,false,residual)
             else Frame(a,b,k,thickness,phase,active,residual)
+    }
+
+    /** Invert the actual neck, including unequal capsule ends; midpoint k is insufficient. */
+    private fun forNeckWidth(a: LiquidSdf.Shape,b: LiquidSdf.Shape,width: Float): Float {
+        if(abs(a.y-b.y)<.0001f) {
+            var lo=a.x+a.width/2-min(a.width,a.height)/2
+            var hi=b.x-b.width/2+min(b.width,b.height)/2
+            val y=a.y+width/2
+            fun required(x: Float): Float {
+                val da=LiquidSdf.distance(a,x,y);val db=LiquidSdf.distance(b,x,y)
+                return if(min(da,db)<=0f) min(da,db) else da+db+2*sqrt(da*db)
+            }
+            repeat(22) {
+                val x1=lo+(hi-lo)/3;val x2=hi-(hi-lo)/3
+                if(required(x1)<required(x2)) lo=x1 else hi=x2
+            }
+            return max(0f,required((lo+hi)/2))
+        }
+        if(neckThickness(a,b,0f)>=width && width>0f) return 0f
+        var lo=0f;var hi=max(LiquidSdf.smoothing(a,b,width)*2,min(a.height,b.height)*2)
+        repeat(20) {
+            val k=(lo+hi)/2
+            if(neckThickness(a,b,k)<max(.001f,width)) lo=k else hi=k
+        }
+        return (lo+hi)/2
     }
 
     /** Sample the narrowest cross-section, rather than reporting a hidden spring target. */

@@ -181,7 +181,6 @@ class MainActivity : ComponentActivity() {
                                         Toggle("liquidBridge",getString(R.string.bridge),getString(R.string.bridge_summary),true,custom)
                                         Toggle("liquid_split",getString(R.string.liquid_split),"",true,custom)
                                         Toggle("liquid_merge",getString(R.string.liquid_merge),"",true,custom)
-                                        Range("bridgeDuration",getString(R.string.bridge_duration),getString(R.string.bridge_duration_summary),.2f,1.5f,.65f,custom)
                                         for (knob in LiquidSettings.knobs) {
                                             val id=resources.getIdentifier("liquid_"+knob.key.lowercase(),"string",packageName)
                                             Range("liquid_"+knob.key,getString(id),"",knob.low,knob.high,knob.default,custom)
@@ -234,7 +233,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = getString(R.string.restore_stock), summary = getString(R.string.restore_summary), onClick = { showReset = true })
                                     }
                                     Section(getString(R.string.about), panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.5.6 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.5.18 • Experimental")
                                         BasicComponent(title = getString(R.string.compatibility), summary = getString(R.string.compatibility_summary))
                                         BasicComponent(title = getString(R.string.ui_library_label), summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -395,7 +394,7 @@ class MainActivity : ComponentActivity() {
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
             .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur)
             .putBoolean("pressSpring", c.pressSpring).putFloat("pressExpansion", c.pressExpansion)
-            .putBoolean("liquidBridge", c.liquidBridge).putFloat("bridgeDuration", c.bridgeDuration)
+            .putBoolean("liquidBridge", c.liquidBridge)
             .putBoolean("liquid_split",true).putBoolean("liquid_merge",true).also { editor ->
                 for (knob in LiquidSettings.knobs) editor.putFloat("liquid_"+knob.key,knob.default)
             }.apply()
@@ -410,7 +409,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.5.6 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.5.18 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), getString(R.string.diagnostics)))
     }
 
