@@ -1,5 +1,13 @@
 # Анализ предоставленных APK
 
+## Возврат полноэкранного окна: повторная проверка 11 декабря
+
+После повторения пользователем жестов на 0.5.18 снят системный logcat. Для com.android.deskclock в 21:27:10 и 21:27:15 подтверждены request_close_position, target Rect(361,9–806,115), onAnimBackToDynamicIslandStart и End. Нативный переход действительно проходит через протокол SystemUI ↔ лаунчер. Для второй активности отдельно наблюдалась цель Rect(824,9–930,115) и onDynamicAnimChangeEndPosition.
+
+MiuiOverviewProxy.onTransact принимает: 61 — DynamicIslandAnimInterruptInfo, 62/63 — начало/конец возврата. В launcher delegate 101 запрашивает прерывание, 103 завершает передачу; изменение цели отправляет пакет и Rect. Обработчик полученной info сохраняет appSc/elementSc и текущие скорости, но штатно выполняет close_to_expanded и NORMAL_INTERRUPT_TO_EXPAND. Просто вызвать этот путь для компактной цели без замены всей согласованной последовательности нельзя считать реализацией желаемого перехода.
+
+Rust не означает необходимость отдельного root-модуля: [Modern API 102](https://libxposed.github.io/api/io/github/libxposed/api/package-summary.html) предусматривает META-INF/xposed/native_init.list, а [Native Hook API](https://github.com/LSPosed/LSPosed/wiki/Native-Hook) предоставляет callback загрузки библиотек и hook/unhook. Возможность такой упаковки не доказывает подходящий ABI внутренних функций лаунчера. Ни нативный хук лаунчера, ни перехват управления appSc пока не добавлены. Исходный APK MiuiHome уже снят; повторно просить его у пользователя не требуется.
+
 ## Постоянное время и фактическая шейка 0.5.18
 
 Пользователь отменил зависимость перемычки от обеих длительностей. В IslandBridgeHooks передаются константы LiquidPair.TRANSITION_RESPONSE=0,65 и NECK_RESPONSE=0,35; ожидание пары ограничено отдельными 2,6 с. Config больше не читает bridgeDuration, UI не показывает этот ползунок. Основной response остаётся у native геометрии, локальный duration — у radius-пружин.
