@@ -6,9 +6,9 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, layout and activity logic; supported compact horizontal gestures follow the user-selected rules below.
 
-## Current behavior — 0.6.34
+## Current behavior — 0.6.35
 
-Manual merges now account for elapsed time before the first draw and use faster physical bridge formation after release. Split retraction continues past zero neck width without waiting at the topology saddle. The extra native gap is 2 dp wider than 0.6.33. These changes pass mathematical checks; device visual confirmation is pending.
+Manual merges begin after release using elapsed commit time, with an analytical spring limiting visible neck growth. Split narrowing reaches pinch-off sooner at a fixed 0.26-second response, followed by continuous soft tip retraction. The extra native gap remains 4 dp. These refinements pass mathematical checks; device visual confirmation is pending.
 
 - Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content; three wider effect children and a soft shadow blur/soften its surroundings. Effects are removed at handoff. Outer blur reach/radius is 56 screen px, reduced after the 0.6.10 device recording.
 - A newly arriving activity uses the existing right slot when the main slot is occupied. Returning from a full-screen app always keeps an occupied main slot and uses the existing right slot, including apps opened from a secondary capsule. Expanding an island card is a separate native path. Second-capsule appearance, including Recents, can start the fixed-tempo bridge; its native root emerges from the primary edge, with content moving as one block. The primary capsule receives a small spring impact. Ordinary expanded-card return uses the native rightward movement without an extra bridge, side-entry or content reveal delay.
@@ -28,7 +28,7 @@ Manual merges now account for elapsed time before the first draw and use faster 
 - English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
 - Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
-**Status:** experimental development for the tested HyperOS 4 phone. Build, 84 unit tests, Lint and native-signature/package checks pass. Native surface handoff and AGSL execution have been observed. The user accepted the primary-layout/rim/clearance fixes in 0.6.27. Version 0.6.30 adds hide-all and preserves continuous native card-return movement without a second entrance or reveal wait; The user confirmed card-return and hide-all. In 0.6.32 the returning secondary uses native alpha from the start and passes behind the rounded primary contour via an owned effect on its existing render node; the user confirmed the result. This does not certify every HyperOS template or exact matching of Apple reference videos.
+**Status:** experimental development for the tested HyperOS 4 phone. Build, 85 unit tests, Lint and native-signature/package checks pass. Native surface handoff and AGSL execution have been observed. The user accepted the primary-layout/rim/clearance fixes in 0.6.27. Version 0.6.30 adds hide-all and preserves continuous native card-return movement without a second entrance or reveal wait; The user confirmed card-return and hide-all. In 0.6.32 the returning secondary uses native alpha from the start and passes behind the rounded primary contour via an owned effect on its existing render node; the user confirmed the result. This does not certify every HyperOS template or exact matching of Apple reference videos.
 
 ## Next compatibility work
 

@@ -40,6 +40,8 @@
 
 - С 0.6.34 дополнительный native space +4 dp (ещё +2 dp к 0.6.33). При первом sample учитывать время с commit; manual merge имеет короткую formation spring после release. После pinch-off продолжать signed width ниже нуля, не возвращать max(0,width), который держал detached smoothing на saddle до старта handoff. Сохранить fixed tempo, constant-speed connected neck и запрет повторного соединения.
 
+- С 0.6.35 по уточнению пользователя: manual merge должен появляться рано, но плавно; visible neck ограничена отдельной аналитической formation spring (0,12 с). Split должен быстрее разрываться (фиксированный NECK_RESPONSE=0,26 с), затем мягко втягивать кончики; signed continuation exponent=12. Не выдавать 0.6.34 за принятый визуальный результат.
+
 ## Проверки и артефакты
 
 ```powershell

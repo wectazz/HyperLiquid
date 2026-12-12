@@ -128,10 +128,11 @@ class LiquidPair {
     var phase=LiquidPhase.SEPARATED;private set
     companion object {
         const val TRANSITION_RESPONSE=.65f
-        const val NECK_RESPONSE=.35f
+        const val NECK_RESPONSE=.26f
         const val PAIR_WAIT_SECONDS=2.6
     }
     private val unionSpring=Spring()
+    private val mergeFormation=Spring()
     private var neckOrigin=0.0
     private var neckStarted=0.0
     private var neckVelocity=0.0
@@ -159,7 +160,7 @@ class LiquidPair {
         require(time.isFinite())
         if(!lastTime.isNaN()) {
             val dt=(time-lastTime).coerceAtLeast(0.0)
-            unionSpring.step(dt);tip.step(dt);handoff.step(dt)
+            unionSpring.step(dt);mergeFormation.step(dt);tip.step(dt);handoff.step(dt)
             radiusA?.step(dt);radiusB?.step(dt);lastTime=time
         }
         // The first draw happens after the commit, not necessarily at t=0.
@@ -214,11 +215,16 @@ class LiquidPair {
             (min(lifetime,.65f)/.65f)/sqrt(settings.tension.toDouble())
         unionSpring.configure(SpringParameters.durationBounce(formationResponse,.04))
         unionSpring.retarget(formationTarget.toDouble());unionSpring.step(dt)
+        // Fast pressure readiness must not turn into a one-frame jump in visible neck width.
+        mergeFormation.configure(SpringParameters.durationBounce(.12,0.0))
+        mergeFormation.retarget(if(manualMerge && active) target.toDouble() else 0.0);mergeFormation.step(dt)
         val maximum=LiquidSdf.smoothing(deformedA,deformedB,settings.thickness*unit)
         val saddle=forNeckWidth(deformedA,deformedB,0f)
         var rawK=if(!active || !joined) 0f else LiquidSdf.limitSmoothing(
             unionSpring.x.toFloat().coerceIn(0f,4f)*unit,saddle,maximum)
         if(active && manualMerge) rawK=max(rawK,LiquidSdf.overlapSmoothing(deformedA,deformedB))
+        if(active && manualMerge && gap>0f) rawK=min(rawK,
+            forNeckWidth(deformedA,deformedB,(mergeFormation.x.toFloat()*unit).coerceAtLeast(0f)))
         val formationWidth=neckThickness(deformedA,deformedB,rawK)
         val connectedDuration=neckResponse*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
         if(separating && active && !neckActive && gap>0f && target>0f && formationWidth>=max(1f,target*unit*.6f)) {
@@ -266,7 +272,7 @@ class LiquidPair {
 
     /** Invert the actual neck, including unequal capsule ends; midpoint k is insufficient. */
     private fun forNeckWidth(a: LiquidSdf.Shape,b: LiquidSdf.Shape,width: Float): Float {
-        if(width<0f) return forNeckWidth(a,b,0f)*exp(24f*width/min(a.height,b.height))
+        if(width<0f) return forNeckWidth(a,b,0f)*exp(12f*width/min(a.height,b.height))
         if(abs(a.y-b.y)<.0001f) {
             var lo=a.x+a.width/2-min(a.width,a.height)/2
             var hi=b.x-b.width/2+min(b.width,b.height)/2

@@ -13,7 +13,24 @@ class LiquidPhysicsTest {
             // First dispatchDraw can be the first sample; no synthetic t=0 frame is guaranteed.
             val frame=pair.sample(1.0/hz,main,circle,LiquidSettings(),.65f,.35f)
             assertTrue("merge still waits at $hz Hz: ${frame.thickness}",frame.thickness>1f)
+            assertTrue("merge jumps to a thick neck at $hz Hz: ${frame.thickness}",frame.thickness<12f)
         }
+    }
+
+    @Test fun productionSplitBreaksEarlierAndStillRetractsContinuously() {
+        val pair=LiquidPair().apply {begin(0.0,true)}
+        val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+        val circle=LiquidSdf.Shape(882f,62f,106f,106f)
+        var neckStart=Double.NaN;var pinch=Double.NaN;var breakK=0f;var nextK=0f
+        for(i in 0..180) {
+            val t=i/120.0
+            val f=pair.sample(t,main,circle,LiquidSettings(),LiquidPair.TRANSITION_RESPONSE,LiquidPair.NECK_RESPONSE)
+            if(f.phase==LiquidPhase.NECKING && neckStart.isNaN()) neckStart=t
+            if(f.phase==LiquidPhase.PINCH_OFF) {pinch=t;breakK=f.smoothing}
+            if(pinch.isFinite() && t>pinch && nextK==0f) nextK=f.smoothing
+        }
+        assertTrue("split is still slow: ${pinch-neckStart}",pinch-neckStart in .20.. .29)
+        assertTrue("detached tips must retract without being cut off",nextK>0f && nextK<breakK)
     }
 
     @Test fun detachedNeckContinuesPastTheSaddleOnTheNextFrames() {
