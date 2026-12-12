@@ -1,5 +1,7 @@
 # Отчёт о проверках
 
+CI run49042524598 прошёл версию 1, SDK и decode key, затем упал до сборки: задачи testReleaseUnitTest нет в текущем AGP. Реальный task list проверен; CI заменён на :app:assembleRelease :app:testDebugUnitTest :app:lintRelease, dry-run всего плана — PASS без локального Release-билда. Локальный Debug/checks с включённым Build Cache — PASS, 86 JVM-тестов; 7 Python tests и actionlint — PASS. UP-TO-DATE локально не выдан за измеренный межrunner cache hit. Новый CI run проверяется отдельно.
+
 Исправление version input: по журналу run49042348043 были введены version=1 и version_code=1; прежний regex отклонил version. Добавлены регрессии коротких имён, 7 Python tests и actionlint проходят. Четыре signing Secrets уже присутствуют (проверены только имена). Повторный запуск с теми же полями выполняется отдельно, его успех заранее не заявляется.
 
 ## 0.6.39 — иконка и CI, 13 декабря 2026

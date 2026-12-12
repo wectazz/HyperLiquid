@@ -1,5 +1,7 @@
 # Изменения
 
+Исправление CI и кэш: вместо отсутствующей testReleaseUnitTest используется существующая :app:testDebugUnitTest для общих JVM-тестов; артефакт по-прежнему только signed Release. Включены Gradle Build Cache, parallel execution и Kotlin incremental; setup-gradle сохраняет Gradle User Home. Поддержка 1/1.0/1.0.0 и beta-суффиксов покрыта тестами.
+
 Исправление workflow 13 декабря: versionName теперь принимает `1`, `1.0` и `1.0.0` без принудительного SemVer из трёх частей. Код `1` остаётся допустимым. Неверный ввод выдаёт короткую ошибку вместо traceback; версия самого локального APK не менялась.
 
 ## 0.6.39 — 13 декабря 2026

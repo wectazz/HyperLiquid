@@ -26,7 +26,8 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual("false", metadata("1.2.3", "", "false", True, self.defaults)["prerelease"])
 
     def test_short_version_names_are_preserved(self):
-        for value in ["1", "1.0", "v1", "1-beta.1", "v1.0-beta"]:
+        for value in ["1", "1.0", "1.0.0", "1.0.1", "v1", "1-beta.1", "v1.0-beta",
+                      "1.0.1-beta", "1.0.1-beta1", "1.0.1-beta12", "1.0.1-beta.2", "1.0.1-beta-3"]:
             with self.subTest(value=value):
                 result = metadata(value, "1", "false", True, self.defaults)
                 self.assertEqual(value.removeprefix("v"), result["version"])

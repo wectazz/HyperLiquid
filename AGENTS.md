@@ -45,6 +45,8 @@
 
 - По запросу 13 декабря: локально собирать Debug (в том числе по просьбе выдать APK); GitHub Actions собирает только signed Release. Пустая версия workflow — без GitHub Release, checkbox Pre-release влияет только при заполненной версии. Не генерировать/публиковать production JKS без отдельного поручения; ключ задаётся через Secrets. Инструкции — docs/RELEASING.md.
 
+- CI JVM-проверки используют реальную :app:testDebugUnitTest: testReleaseUnitTest в закреплённой конфигурации отсутствует. Это не Debug APK; GitHub artifacts остаются только signed Release. Gradle Build Cache/parallel и Kotlin incremental включены, setup-gradle сохраняет cache между CI runs.
+
 ## Проверки и артефакты
 
 ```powershell

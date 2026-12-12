@@ -47,9 +47,9 @@ Get-Content (Join-Path $env:USERPROFILE 'HyperLiquid-release.jks.base64') -Raw |
 | `version_code` пустое | Android versionCode берётся из `gradle.properties` |
 | `version_code` заполнено | Положительное число до 2100000000 задаёт versionCode APK; для следующих обновлений увеличивай его |
 
-Версии `1`, `1.0`, `1.0.0` и варианты с суффиксом (`1-beta.1`) допустимы и сохраняются без добавления нулей. Префикс `v` в версии допустим. Значение проверяется до сборки и передаётся через environment/аргументы, не вставляется в shell-код. При push в `main` собирается подписанный Release с версией проекта, без публикации. Уже существующий тег не перезаписывается; выбери новую версию. Если тег успел создаться, а публикация прервалась, проверь состояние тега/Release перед повтором.
+Версии `1`, `1.0`, `1.0.0`, `1.0.1` и варианты с суффиксом (`1-beta.1`, `1.0.1-beta`, `1.0.1-beta1`, `1.0.1-beta12`, `1.0.1-beta.2`, `1.0.1-beta-3`) допустимы и сохраняются без добавления нулей. Префикс `v` в версии допустим. Суффикс beta не включает Pre-release автоматически: это определяет checkbox. Значение проверяется до сборки и передаётся через environment/аргументы, не вставляется в shell-код. При push в `main` собирается подписанный Release с версией проекта, без публикации. Уже существующий тег не перезаписывается; выбери новую версию. Если тег успел создаться, а публикация прервалась, проверь состояние тега/Release перед повтором.
 
-Проверки CI: `assembleRelease testReleaseUnitTest lintRelease`, затем `apksigner verify`. В artifacts: подписанный `HyperLiquid-<version>.apk`, `SHA256SUMS.txt` и отдельные отчёты. Суммы — сведения об артефакте, не runtime-блокировка APK. Релиз публикуется только после успешной сборки; write-доступ к repository contents есть только у release job.
+Проверки CI: `:app:assembleRelease :app:testDebugUnitTest :app:lintRelease`, затем `apksigner verify`. В закреплённой конфигурации AGP JVM-тесты доступны через testDebugUnitTest; эта задача собирает тестовые классы, а не Debug APK. В artifacts и Releases загружается только подписанный Release. В artifacts: подписанный `HyperLiquid-<version>.apk`, `SHA256SUMS.txt` и отдельные отчёты. Суммы — сведения об артефакте, не runtime-блокировка APK. Релиз публикуется только после успешной сборки; write-доступ к repository contents есть только у release job.
 
 ## Локальный Debug
 
@@ -70,3 +70,9 @@ Copy-Item app\build\outputs\apk\debug\app-debug.apk dist\HyperLiquid.apk -Force
 Перегенерация размеров иконки: `python scripts/generate_icons.py` (нужен Pillow). Исходник — `artwork/hyperliquid.png`; legacy drawables 48/72/96/144/192 px, adaptive foreground 108/162/216/324/432 px, фон чёрный, monochrome поддерживается.
 
 Основание: [GitHub workflow inputs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_dispatchinputs), [gh release create](https://cli.github.com/manual/gh_release_create), [Android signing configuration](https://developer.android.com/build/build-variants#signing).
+
+## Кэш сборки
+
+`gradle/actions/setup-gradle` сохраняет Gradle User Home между запусками: wrapper, зависимости, скомпилированные build scripts и local build-cache. В gradle.properties включены `org.gradle.caching=true`, `org.gradle.parallel=true`, `kotlin.incremental=true`. Это работает локально и в CI; заметный выигрыш зависит от совпадения входов и прогретого кэша. Первый запуск остаётся холодным. Configuration cache не включён, production key в cache/artifacts не помещается.
+
+ccache предназначен для C/C++-компиляции; текущий проект Kotlin/Compose не имеет такого compilation pipeline. Перевод проекта на Bazel не выполнялся. Основание: [Gradle Build Cache](https://docs.gradle.org/current/userguide/build_cache.html), [setup-gradle cache](https://github.com/gradle/actions/blob/main/docs/setup-gradle.md), [ccache](https://ccache.dev/).
