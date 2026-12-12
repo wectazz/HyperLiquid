@@ -21,6 +21,19 @@ class IslandRubberTest {
             assertTrue(r.resting())
         }
     }
+    @Test fun directionCanReverseAfterAnInitialLeftJitterWithoutResettingMotion() {
+        val r=IslandRubber(445.0)
+        r.pull(-2.0);r.step(1.0/120)
+        assertTrue(r.extension<0)
+        val x=r.extension;val v=r.velocity
+        r.pull(100.0)
+        assertEquals(x,r.extension,0.0);assertEquals(v,r.velocity,0.0)
+        repeat(60) {r.step(1.0/120)}
+        assertTrue(r.extension>0)
+        r.pull(-100.0)
+        repeat(60) {r.step(1.0/120)}
+        assertTrue(r.extension<0)
+    }
     @Test fun retouchPreservesTheCurrentMotion() {
         val r=IslandRubber(445.0);r.pull(100.0);r.step(.03);r.release();r.step(.02)
         val x=r.extension;val v=r.velocity

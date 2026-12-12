@@ -120,8 +120,10 @@ class LiquidPair {
         const val PAIR_WAIT_SECONDS=2.6
     }
     private val unionSpring=Spring()
-    private var neckSpring: Spring?=null
     private var neckOrigin=0.0
+    private var neckStarted=0.0
+    private var neckVelocity=0.0
+    private fun neckWidth(time:Double)=neckOrigin+neckVelocity*(time-neckStarted)
     private var neckActive=false
     private val tip=Spring()
     private val handoff=Spring(1.0)
@@ -138,20 +140,17 @@ class LiquidPair {
     private var started=false
     private var impulsePending=false
     private var peakGap=0f
-    // (2+s)*exp(-s)=1: a critical spring with the initial velocity below crosses
-    // zero at exactly the requested connected duration, with nonzero closing speed.
-    private val crossing=1.14619322062058
 
-    fun motionTrace()="pressure=${unionSpring.x} pressureVelocity=${unionSpring.velocity} width=${neckSpring?.x} widthVelocity=${neckSpring?.velocity} neckActive=$neckActive broken=$broken handoff=${handoff.x}"
+    fun motionTrace()="pressure=${unionSpring.x} pressureVelocity=${unionSpring.velocity} width=${if(neckActive) neckWidth(lastTime) else null} widthVelocity=$neckVelocity neckActive=$neckActive broken=$broken handoff=${handoff.x}"
 
     fun begin(time: Double,separating: Boolean,connectMerge:Boolean=false) {
         require(time.isFinite())
         if(!lastTime.isNaN()) {
             val dt=(time-lastTime).coerceAtLeast(0.0)
-            unionSpring.step(dt);neckSpring?.step(dt);tip.step(dt);handoff.step(dt)
+            unionSpring.step(dt);tip.step(dt);handoff.step(dt)
             radiusA?.step(dt);radiusB?.step(dt);lastTime=time
         }
-        neckActive=neckActive && separating && (neckSpring?.x ?: 0.0)>0
+        neckActive=neckActive && separating && neckWidth(time)>0
         start=time;this.separating=separating;manualMerge=connectMerge && !separating;broken=false;joined=manualMerge;started=false
         impulsePending=true;peakGap=0f;handoff.retarget(1.0)
         phase=if(separating) LiquidPhase.STRETCHING else LiquidPhase.ATTRACTING
@@ -207,26 +206,17 @@ class LiquidPair {
         if(active && manualMerge) rawK=max(rawK,LiquidSdf.overlapSmoothing(deformedA,deformedB))
         val formationWidth=neckThickness(deformedA,deformedB,rawK)
         val connectedDuration=neckResponse*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
-        val tau=connectedDuration/crossing
         if(separating && active && !neckActive && gap>0f && target>0f && formationWidth>=max(1f,target*unit*.6f)) {
             neckOrigin=formationWidth.toDouble()
-            // This is a new thickness governor, not a velocity reset of the native motion
-            // or formation pressure. Transfer incoming pressure momentum to local recoil.
-            neckSpring=Spring(neckOrigin,-neckOrigin/tau).also {
-                it.configure(SpringParameters.durationBounce(2*PI*tau,0.0))
-                it.retarget(-neckOrigin*settings.pinch)
-            }
+            // Exact constant-speed width governor; native motion/pressure/tips remain physical springs.
+            neckStarted=time
+            neckVelocity=-neckOrigin/connectedDuration
             neckActive=true
             tip.impulse(unionSpring.velocity*settings.momentum*settings.impact)
-        } else if(neckActive) {
-            val neck=neckSpring!!
-            neck.configure(SpringParameters.durationBounce(2*PI*tau,0.0))
-            val stretch=max(1f,gap/settings.splitThreshold)
-            neck.retarget(-neckOrigin*settings.pinch*stretch);neck.step(dt)
         }
-        if(neckActive && active && joined) rawK=forNeckWidth(deformedA,deformedB,max(0f,neckSpring!!.x.toFloat()))
+        if(neckActive && active && joined) rawK=forNeckWidth(deformedA,deformedB,max(0f,neckWidth(time).toFloat()))
         val rawWidth=neckThickness(deformedA,deformedB,rawK)
-        val didPinch=separating && neckActive && !broken && neckSpring!!.x<=.1 && rawWidth<=.1f
+        val didPinch=separating && neckActive && !broken && neckWidth(time)<=.1 && rawWidth<=.1f
         if(didPinch) {broken=true;tip.impulse((-settings.recoil*settings.pinch*.7).toDouble())}
         phase=when {
             didPinch -> LiquidPhase.PINCH_OFF

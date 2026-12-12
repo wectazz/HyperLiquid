@@ -104,13 +104,13 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                         val right=(rightEdge.invoke(root) as Number).toFloat()
                         if(right>left) {
                             val expected=getState.invoke(holder)?.javaClass?.simpleName
-                            stretch=IslandStretch(root,right-left,if(fx<0) right else left,
+                            stretch=IslandStretch(root,right-left,left,right,
                                 {config().enabled && config().windowReturn && getState.invoke(holder)?.javaClass?.simpleName==expected},trace,
                                 {closed -> if(stretches[target.window]===closed) stretches.remove(target.window)})
                             stretches[target.window]=stretch
                         } else stretch=null
                     }
-                    stretch?.pull(abs(fx).toDouble())
+                    stretch?.pull(fx.toDouble())
                 }
             } else stretches[target.window]?.release()
             null

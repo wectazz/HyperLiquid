@@ -50,6 +50,23 @@ class LiquidPhysicsTest {
                 start.isFinite() && pinch.isFinite() && abs((pinch-start)-response*.995)<2.0/hz)
         }
     }
+    @Test fun connectedNeckNarrowsAtConstantSpeedIncludingItsLastFrames() {
+        for(hz in listOf(30,60,120,144)) {
+            val pair=LiquidPair().apply {begin(0.0,true)}
+            var previous:Float?=null
+            val speeds=mutableListOf<Float>()
+            for(i in 0..hz*2) {
+                val t=i.toDouble()/hz
+                val f=pair.sample(t,a,b(12f+2f*sin(i*.1f)),LiquidSettings(),.65f,.35f)
+                if(f.phase==LiquidPhase.NECKING && f.thickness>.3f) {
+                    previous?.let {speeds+=(it-f.thickness)*hz}
+                    previous=f.thickness
+                }
+            }
+            assertTrue(speeds.size>=4)
+            assertTrue("Speed varied at $hz Hz: $speeds",speeds.min()>0 && speeds.max()<speeds.min()*1.04f)
+        }
+    }
     @Test fun rapidFormationMomentumDoesNotProlongGrowthBeforeThinning() {
         val pair=LiquidPair().apply {begin(0.0,true)}
         var first=Double.NaN;var peakAt=0.0;var peak=0f

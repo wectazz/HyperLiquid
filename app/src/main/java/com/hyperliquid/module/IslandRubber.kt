@@ -9,10 +9,10 @@ class IslandRubber(private val width:Double) {
         private set
     init {require(width.isFinite() && width>0)}
     fun pull(distance:Double) {
-        require(distance.isFinite() && distance>=0)
+        require(distance.isFinite())
         released=false
         spring.configure(SpringParameters.durationBounce(.20,0.0))
-        spring.retarget(rubber(distance,width*.12))
+        spring.retarget(kotlin.math.sign(distance)*rubber(kotlin.math.abs(distance),width*.12))
     }
     fun release() {
         if(released) return
