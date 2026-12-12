@@ -1,5 +1,13 @@
 # Анализ предоставленных APK
 
+## Default-camera и опасный native fallback 0.6.25
+
+В журнале PID2304 на 20:08:17 есть manual hide, на 20:08:18 — restore; после второго hide 20:08:19 в 20:08:21 выполняется ветка default-camera с primary==null. Значит, на этом этапе основная ячейка уже пуста. Исключений в рассмотренном фрагменте нет; это не доказывает конкретные touch-флаги, поэтому они добавлены в журнал.
+
+В исходниках TouchInteractor отдельно вычисляет downInDefault и downInBigIsland/downInSmallIsland. Touch.primary теперь нормализуется pure policy: !small && (big || defaultArea). Эту цель используют preview, reset и commit. До исправления default=true при big=small=false давал NATIVE в commit и запускал общий native SwipeEventCoordinator. При пустой основной остаётся прежний специальный возврат из camera area. Диагностика пишет принятое решение и состояния, без содержимого уведомлений.
+
+Новый журнал PID5927 подтвердил сам default-only случай: два restore с big=false/small=false/default=true прошли через исправленную policy. В выборке 13 скрытий и 13 восстановлений без NATIVE decision; визуальная обратная связь ещё ожидается.
+
 ## Исправление main-right 0.6.24
 
 SecondarySwipePolicy больше не имеет HIDE_PRIMARY; соответствующая ветка с clear Big/Small и продвижением удалена. Оба направления основной выбирают RESTORE при Hidden и свободном Small, иначе STRETCH. Они используют прежний единый restore-путь через Hidden list и Small handler; Big остаётся на месте. Preview использует ту же policy, поэтому основной вправо не запускает native скрытие. Подсказка UI уточняет отличие от принятого ранее скриншота.

@@ -1,5 +1,13 @@
 # Отчёт о проверках
 
+## 0.6.25 — 12 декабря 2026
+
+Прочитан modules log PID2304. Manual hide 20:08:17.414, absorption 17.693, restore 18.136; второй hide 19.273, absorption 19.545, default-camera restore при primary==null в 21.384 и позже 28.520. Наличие restore-call не принимается за доказательство видимой второй капсулы. Пользователь сообщил о невозможности восстановления. Logcat в доступном буфере не сохранил нужные native строки.
+
+assembleDebug/testDebugUnitTest/lintDebug: BUILD SUCCESSFUL, 74 теста, 0 failures/errors/skipped. Новый регрессионный тест проверяет default-camera → primary restore, приоритет Small при пересечении флагов и сохранение неизвестной цели без принудительного присвоения. DEX/framework-проверка проходит. Точные touch-флаги проблемного старого жеста неизвестны; добавлен decision log для повторения. Эмулятор не запускался.
+
+0.6.25 code80 установлена через ADB, lastUpdateTime 20:11:52, SystemUI PID сменился 2304→5927. Настройки сохранены. Повторный сценарий запрошен у пользователя; визуальный ответ ещё не получен. В новом журнале PID5927 есть 13 HIDE_SECONDARY и 13 RESTORE, а также 9 STRETCH при недоступном восстановлении. Два RESTORE имеют big=false/small=false/default=true: новая нормализация действительно исполнялась. NATIVE decision в этой выборке нет. Следующие обращения видят SmallIsland после restore; это подтверждение native слота, но не видимости его пикселей.
+
 ## 0.6.24 — 12 декабря 2026
 
 assembleDebug/testDebugUnitTest/lintDebug: BUILD SUCCESSFUL, 73 теста, 0 failures/errors/skipped. Вместо старой проверки main-right hide теперь проверяются main-right restore при Hidden/свободном Small и STRETCH при занятом Small или отсутствии Hidden. HIDE_PRIMARY удалён, прежнее скрытие не остаётся неиспользуемой веткой. DEX/framework-проверка проходит. Визуальный переход ожидает проверки на телефоне; эмулятор не запускался.

@@ -41,6 +41,16 @@ class SecondarySwipePolicyTest {
         assertEquals(SecondarySwipePolicy.Action.NATIVE,SecondarySwipePolicy.action("Other",true,false,true,true,false))
         assertEquals(SecondarySwipePolicy.Action.NATIVE,SecondarySwipePolicy.action("SwipeLeft",false,false,true,true,true))
     }
+    @Test fun cameraDefaultRestoresTheHiddenSecondaryInsteadOfDelegatingToNativeHide() {
+        val main=SecondarySwipePolicy.primaryTarget(false,false,true)
+        assertTrue(main)
+        assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeRight",main,false,true,false,true))
+        assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeLeft",main,false,true,true,false))
+        assertFalse(SecondarySwipePolicy.primaryTarget(false,true,true))
+        assertFalse(SecondarySwipePolicy.primaryTarget(true,true,true))
+        assertFalse(SecondarySwipePolicy.primaryTarget(false,false,false))
+        assertEquals(SecondarySwipePolicy.Action.HIDE_SECONDARY,SecondarySwipePolicy.action("SwipeLeft",false,true,true,true,false))
+    }
     @Test fun nativeHiddenTransitionsCanStartABridge() {
         assertTrue(BridgeGeometry.isCommittedTransition("SmallIsland","Hidden"))
         assertTrue(BridgeGeometry.isCommittedTransition("Hidden","SmallIsland"))

@@ -7,6 +7,7 @@ object SecondarySwipePolicy {
     fun clipStart(edge:Float,left:Int,right:Int)=kotlin.math.ceil(edge.toDouble()).toInt().coerceIn(left,right)
     fun mergeCenter(primaryLeft:Float,primaryRight:Float,smallWidth:Float):Float =
         (primaryRight-smallWidth*.55f).coerceAtLeast((primaryLeft+primaryRight)/2)
+    fun primaryTarget(big:Boolean,small:Boolean,defaultArea:Boolean)=!small && (big || defaultArea)
     enum class Action { HIDE_SECONDARY, RESTORE, STRETCH, NATIVE }
     fun action(event:String?,primary:Boolean,secondary:Boolean,hasPrimary:Boolean,hasSecondary:Boolean,hiddenAvailable:Boolean):Action {
         if(!hasPrimary || (!primary && !secondary)) return Action.NATIVE

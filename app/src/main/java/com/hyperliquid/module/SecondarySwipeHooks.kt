@@ -27,7 +27,9 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             return hiddenByUser[view]==true
         }
     }
-    private data class Touch(val small:Boolean,val big:Boolean,val window:View,val cancelled:Boolean,val default:Boolean)
+    private data class Touch(val small:Boolean,val big:Boolean,val window:View,val cancelled:Boolean,val default:Boolean) {
+        val primary get()=SecondarySwipePolicy.primaryTarget(big,small,default)
+    }
     fun install() {
         val touch=loader.loadClass("miui.systemui.dynamicisland.touch.domain.interactor.DynamicIslandTouchInteractor")
         val smallDown=touch.getDeclaredField("downInSmallIsland").apply {isAccessible=true}
@@ -86,11 +88,11 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             // Compact horizontal previews must not rotate Xiaomi's entire slot queue.
             val hiddenList=chain.getArg(3) as? ArrayList<*>
             val available=hiddenList?.any {it!=null && getState.invoke(it)?.javaClass?.simpleName=="Hidden"}==true
-            val preview=SecondarySwipePolicy.action(if(fx<0) "SwipeLeft" else "SwipeRight",target.big,target.small,
+            val preview=SecondarySwipePolicy.action(if(fx<0) "SwipeLeft" else "SwipeRight",target.primary,target.small,
                 current.invoke(big)!=null,current.invoke(small)!=null,available)
             val outward=preview==SecondarySwipePolicy.Action.STRETCH
             if(target.default && current.invoke(big)==null) return@intercept null
-            val holder=(if(target.big) current.invoke(big) else if(target.small) current.invoke(small) else null) as? View
+            val holder=(if(target.primary) current.invoke(big) else if(target.small) current.invoke(small) else null) as? View
             if(holder==null) return@intercept chain.proceed()
             if(outward) {
                 val root=getBackground.invoke(holder) as? View
@@ -116,7 +118,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         module.hook(swipe.getDeclaredMethod("resetSwipe",Float::class.javaPrimitiveType,Float::class.javaPrimitiveType,ArrayList::class.java)).intercept {chain ->
             val target=active.get()
             val fx=(chain.getArg(0) as Number).toFloat();val fy=(chain.getArg(1) as Number).toFloat()
-            if(target!=null && (target.big || target.small) && abs(fx)>abs(fy) &&
+            if(target!=null && (target.primary || target.small) && abs(fx)>abs(fy) &&
                 current.invoke(handlers.getValue("Expanded").invoke(chain.thisObject))==null) null else chain.proceed()
         }
         module.hook(swipe.getDeclaredMethod("handleAppEvent",loader.loadClass("miui.systemui.dynamicisland.event.DynamicIslandEvent"),
@@ -151,7 +153,9 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                 if(getState.invoke(primary)?.javaClass?.simpleName!="BigIsland")
                     add.invoke(big,primary,change.invoke(getState.invoke(primary),bigState.newInstance()))
             }
-            when(SecondarySwipePolicy.action(name,target.big,target.small,true,secondary!=null,saved!=null)) {
+            val decision=SecondarySwipePolicy.action(name,target.primary,target.small,true,secondary!=null,saved!=null)
+            if(name in listOf("SwipeLeft","SwipeRight")) trace("secondarySwipe decision=$decision event=$name big=${target.big} small=${target.small} default=${target.default} primaryState=${getState.invoke(primary)?.javaClass?.simpleName} secondaryState=${secondary?.let {getState.invoke(it)?.javaClass?.simpleName}} hidden=${saved!=null}")
+            when(decision) {
                 SecondarySwipePolicy.Action.HIDE_SECONDARY -> {
                     merging[secondary!!]=true
                     setCurrent.invoke(small,null)
