@@ -147,7 +147,7 @@ class LiquidPair {
     var phase=LiquidPhase.SEPARATED;private set
     companion object {
         const val TRANSITION_RESPONSE=.65f
-        const val NECK_RESPONSE=.26f
+        const val NECK_RESPONSE=.18f
         const val PAIR_WAIT_SECONDS=2.6
     }
     private val unionSpring=Spring()
@@ -212,7 +212,8 @@ class LiquidPair {
         var target=settings.thickness*(1f-smooth).pow(settings.curvature*settings.pinch)
         if(!separating) {
             // Released merge should join approaching ends, not pop across the idle slot gap.
-            if(gap<=settings.mergeThreshold && (!manualMerge || age>=.025)) joined=true
+            val joinGap=if(manualMerge) (settings.mergeThreshold+.08f).coerceAtMost(settings.length) else settings.mergeThreshold
+            if(gap<=joinGap && (!manualMerge || age>=.012)) joined=true
             target*=if(joined) 1f+settings.attraction*(1f-u)*.25f else 0f
         } else if(neckActive || !joined || age>lifetime) target=0f
         if(!active || broken) target=0f
@@ -255,7 +256,7 @@ class LiquidPair {
         val rawWidth=neckThickness(deformedA,deformedB,rawK)
         val didPinch=separating && neckActive && !broken && neckWidth(time)<=.1 && rawWidth<=.1f
         if(didPinch) {broken=true;tip.impulse((-settings.recoil*settings.pinch*.7).toDouble())}
-        tipRetraction.configure(SpringParameters.durationBounce(.20*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble()),0.0))
+        tipRetraction.configure(SpringParameters.durationBounce(.14*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble()),0.0))
         val retireTarget=if(!broken) 1.0 else if(tipRetraction.x<.2 || tipRetraction.target<0.0) -.08 else 0.0
         // Continue just inside the original fill instead of asymptotically parking on its edge.
         tipRetraction.retarget(retireTarget);tipRetraction.step(dt)

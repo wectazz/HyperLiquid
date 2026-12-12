@@ -17,7 +17,7 @@ class LiquidPhysicsTest {
             if(f.phase==LiquidPhase.PINCH_OFF) {pinch=t;breakK=f.smoothing}
             if(pinch.isFinite() && t>pinch && nextK==0f) nextK=f.smoothing
         }
-        assertTrue("split is still slow: ${pinch-neckStart}",pinch-neckStart in .20.. .29)
+        assertTrue("split is still slow: ${pinch-neckStart}",pinch-neckStart in .13.. .21)
         assertTrue("detached tips must not be cut off after pinch: $breakK->$nextK",nextK>0f)
     }
 
@@ -99,8 +99,8 @@ class LiquidPhysicsTest {
             val t=i/120.0
             val circle=LiquidSdf.Shape(881f-240f*t.toFloat(),62f,106f,106f)
             val f=pair.sample(t,main,circle,LiquidSettings(),.65f,.26f)
-            if(t<.025) assertEquals("no early pressure pop",0f,f.smoothing,0f)
-            if(t<.05) assertEquals("do not connect across idle gap",0f,f.thickness,0f)
+            if(t<.012) assertEquals("no early pressure pop",0f,f.smoothing,0f)
+            if(t<.02) assertEquals("do not connect across idle gap",0f,f.thickness,0f)
             maximum=max(maximum,f.thickness)
         }
         assertTrue("merge must still join during native approach",maximum>8f)
@@ -119,7 +119,7 @@ class LiquidPhysicsTest {
                 if(pinch.isFinite() && f.smoothing==0f && ended.isNaN()) ended=t
                 if(pinch.isFinite() && ended.isNaN()) before=f
             }
-            assertTrue("tip tail must finish within 230 ms at $hz Hz: ${ended-pinch}",ended-pinch in .08.. .23)
+            assertTrue("tip tail must finish within 170 ms at $hz Hz: ${ended-pinch}",ended-pinch in .06.. .17)
             // k may drop from native gap to zero, but there must be no visible tip at that handoff.
             val last=before!!
             assertTrue("last visible tip must be below 0.6 px before handoff",

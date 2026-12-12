@@ -6,9 +6,9 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, layout and activity logic; supported compact horizontal gestures follow the user-selected rules below.
 
-## Current behavior — 0.6.37
+## Current behavior — 0.6.38
 
-Manual merges wait for approaching capsule ends and at least 25 ms after release before forming the connection. Split narrowing keeps its fixed 0.26-second response; the final tip-retraction stage retargets slightly inside the native fill, preserving velocity and reaching the contour without an asymptotic wait. The extra native gap remains 4 dp. Device visual confirmation is pending.
+Manual merges wait for capsule approach and at least 12 ms after release; the approach threshold is slightly earlier than in 0.6.37. The bridge alone uses 0.18-second connected narrowing and 0.14-second tip retraction, preserving native capsule movement. The extra native gap remains 4 dp. The user still reports an issue with split appearance; this transition remains under refinement.
 
 - Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content; three wider effect children and a soft shadow blur/soften its surroundings. Effects are removed at handoff. Outer blur reach/radius is 56 screen px, reduced after the 0.6.10 device recording.
 - A newly arriving activity uses the existing right slot when the main slot is occupied. Returning from a full-screen app always keeps an occupied main slot and uses the existing right slot, including apps opened from a secondary capsule. Expanding an island card is a separate native path. Second-capsule appearance, including Recents, can start the fixed-tempo bridge; its native root emerges from the primary edge, with content moving as one block. The primary capsule receives a small spring impact. Ordinary expanded-card return uses the native rightward movement without an extra bridge, side-entry or content reveal delay.
