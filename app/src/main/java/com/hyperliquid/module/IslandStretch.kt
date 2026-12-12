@@ -4,9 +4,9 @@ import android.view.Choreographer
 import android.view.View
 
 /** Transform the original contour and content together, with the opposite edge anchored. */
-internal class IslandStretch(val root:View,private val width:Float,private val left:Float,private val right:Float,
+internal class IslandStretch(val root:View,private val width:Float,private val left:Float,private val right:Float,positiveLimit:Float,
     private val valid:()->Boolean,private val trace:(String)->Unit,private val onClosed:(IslandStretch)->Unit):Choreographer.FrameCallback {
-    private val spring=IslandRubber(width.toDouble())
+    private val spring=IslandRubber(width.toDouble(),positiveLimit.toDouble())
     private val sx=root.scaleX
     private val px=root.pivotX
     private var releaseDirection=1.0

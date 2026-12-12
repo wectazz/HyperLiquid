@@ -1,5 +1,17 @@
 # Анализ предоставленных APK
 
+## Layout и ложная rim-шейка 0.6.27
+
+Журнал PID9456 показывает равномерное падение измеренной толщины 29,85→23,69→17,16→10,68→4,21 px при постоянной скорости ≈−98,10 px/s. Поэтому повторное изменение governor само по себе не отвечало на визуальную претензию. Shader применял AA/rim к ненормализованному implicit union-field и расширял coverage до +rim/2. У седловой точки малый градиент позволял положительному rim-offset визуально соединять уже разделённый нулевой контур.
+
+Теперь AGSL локально оценивает градиент через центральные разности с шагом ±0,5 px у |d|<4 и использует d/max(|grad|,0,001). Coverage привязан к d=0, rim находится внутри [-rim,0]. Цвет/ширина берутся из native стиля. CPU fallback нормализует тот же field и clip-ит stroke внутрь Path (strokeWidth=2·nativeWidth), сохраняя физическую границу разделения.
+
+При ручной смене Small ранее keepPrimary пропускал Big→Big, однако native content layout нуждался в обновлении hasSmallIsland. Обводка могла уже следовать новому clip, а layout обложки — прежнему варианту. В window dispatch отслеживается (primary identity, Small present); при смене coalesced post вызывает original bigIslandChangedAnimation, включающий updateBigIslandLayout и правильные native geometry targets. Не создаётся новый background/overlay, не компенсируются отдельные дети. Callback откладывается до завершения fullscreen handoff/отпускания, отменяется для expanded/landscape/tablet/config off.
+
+В журнале PID19057 зафиксирован timer: before [414,9,806,115], native target [361,9,806,115], contentWidth=392 до layout animation; затем обратный target [414,9,806,115] при contentWidth=445. Music: before [440,9,778,115], target [413,9,754,115], contentWidth=335. Это подтверждает различающиеся варианты native layout и необходимость их синхронизации, а не произвольного расширения фона слева.
+
+Rubber получает дополнительный positiveLimit=min(12% ширины, gap−4dp). При отсутствии соседнего Small предел прежний. Это сохраняет соседний root на месте и не превращает idle-жест под пальцем в контакт/перемычку. Пользователь подтвердил все три исправления.
+
 ## Signed rubber и constant-speed neck 0.6.26
 
 IslandStretch раньше выбирал edge один раз по первому fx и передавал в spring abs(fx). Поэтому даже краткий начальный MOVE в противоположную сторону фиксировал неверный pivot на весь жест. Теперь IslandRubber ретаргетит sign(dx)·rubber(abs(dx),0,12·width), IslandStretch использует знак текущего x. При нулевом переходе scale возвращается к baseline, что позволяет сменить pivot без конечного скачка. Release запоминает текущую опорную сторону; отрицательная фаза возвращающей пружины даёт сжатие, а не расширение противоположного края.

@@ -70,6 +70,18 @@ object LiquidSdf {
     }
     fun distance(a: Shape, b: Shape, k: Float, x: Float, y: Float) =
         union(distance(a, x, y), distance(b, x, y), k)
+    /** Convert the implicit union field to local pixel distance near its zero contour. */
+    fun rasterDistance(a:Shape,b:Shape,k:Float,x:Float,y:Float,camera:Shape?=null):Float {
+        fun field(px:Float,py:Float):Float {
+            val d=distance(a,b,k,px,py)
+            return if(camera==null) d else min(d,distance(camera,px,py))
+        }
+        val d=field(x,y)
+        if(abs(d)>4f) return d
+        val dx=field(x+.5f,y)-field(x-.5f,y)
+        val dy=field(x,y+.5f)-field(x,y-.5f)
+        return d/max(hypot(dx,dy),.001f)
+    }
     fun surfaceGap(a: Shape, b: Shape) = hypot(
         max(0f, abs(b.x - a.x) - (a.width + b.width) / 2f),
         max(0f, abs(b.y - a.y) - (a.height + b.height) / 2f))

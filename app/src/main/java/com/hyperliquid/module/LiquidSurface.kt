@@ -44,13 +44,14 @@ class LiquidSurface {
         }
         // Same scalar field; marching squares reconstructs all loops, including pinch-off.
         fallback.build(path,rect,2f) { x,y ->
-            val d=LiquidSdf.distance(a,b,frame.smoothing,x,y)
-            if (camera == null) d else min(d,LiquidSdf.distance(camera,x,y))
+            LiquidSdf.rasterDistance(a,b,frame.smoothing,x,y,camera)
         }
         paint.shader=LinearGradient(a.x,a.y,b.x,b.y,fillA,fillB,Shader.TileMode.CLAMP)
         paint.alpha=255; paint.style=Paint.Style.FILL; canvas.drawPath(path,paint); paint.shader=null
         if (strokeWidth>0f && Color.alpha(stroke)>0) {
-            paint.color=stroke;paint.style=Paint.Style.STROKE;paint.strokeWidth=strokeWidth;canvas.drawPath(path,paint)
+            val save=canvas.save();canvas.clipPath(path)
+            paint.color=stroke;paint.style=Paint.Style.STROKE;paint.strokeWidth=2*strokeWidth;canvas.drawPath(path,paint)
+            canvas.restoreToCount(save)
         }
         backend="Canvas SDF contour"
     }
@@ -73,15 +74,27 @@ class LiquidSurface {
                 float2 q=abs(v)-s.zw+r;
                 return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;
             }
+            float field(float2 p) {
+                float da=sd(p,a,aExtra); float db=sd(p,b,bExtra);
+                float h=k>0.00001 ? clamp(0.5+0.5*(db-da)/k,0.0,1.0) : (da<db ? 1.0 : 0.0);
+                float d=mix(db,da,h)-k*h*(1.0-h);
+                if (cutout.z>0.0) d=min(d,sd(p,cutout,float3(min(cutout.z,cutout.w),0.0,1.0)));
+                return d;
+            }
             half4 main(float2 p) {
                 float da=sd(p,a,aExtra); float db=sd(p,b,bExtra);
                 float h=k>0.00001 ? clamp(0.5+0.5*(db-da)/k,0.0,1.0) : (da<db ? 1.0 : 0.0);
                 float d=mix(db,da,h)-k*h*(1.0-h);
                 if (cutout.z>0.0) { d=min(d,sd(p,cutout,float3(min(cutout.z,cutout.w),0.0,1.0))); }
+                if (abs(d)<4.0) {
+                    float dx=field(p+float2(0.5,0.0))-field(p-float2(0.5,0.0));
+                    float dy=field(p+float2(0.0,0.5))-field(p-float2(0.0,0.5));
+                    d/=max(length(float2(dx,dy)),0.001);
+                }
                 half4 color=mix(fillB,fillA,half(h));
-                half boundary=half(smoothstep(-rim*0.5-0.7,-rim*0.5+0.7,d));
+                half boundary=half(smoothstep(-rim-0.7,-rim+0.7,d));
                 half4 c=mix(color,half4(edge.rgb,1.0),boundary*edge.a);
-                half coverage=half(1.0-smoothstep(rim*0.5-0.7,rim*0.5+0.7,d));
+                half coverage=half(1.0-smoothstep(-0.7,0.7,d));
                 return half4(c.rgb*c.a,c.a)*coverage;
             }
         """.trimIndent()

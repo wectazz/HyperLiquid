@@ -5,6 +5,21 @@ import org.junit.Test
 import kotlin.math.*
 
 class LiquidPhysicsTest {
+    @Test fun rasterContourDoesNotLeaveAConnectedStrokeAfterPinchOff() {
+        val pair=LiquidPair().apply {begin(0.0,true)}
+        val left=LiquidSdf.Shape(200f,70f,100f,100f)
+        val right=LiquidSdf.Shape(318f,70f,100f,100f)
+        var checked=false
+        for(i in 0..120) {
+            val f=pair.sample(i/120.0,left,right,LiquidSettings(),.65f,.35f)
+            if(f.phase==LiquidPhase.PINCH_OFF) {
+                val distance=LiquidSdf.rasterDistance(f.a,f.b,f.smoothing,259f,70f)
+                assertTrue("Stroke must not fill the separated saddle: $distance",distance>.7f)
+                checked=true
+            }
+        }
+        assertTrue(checked)
+    }
     @Test fun mergeAfterARecentSplitIsVisibleBeforeTheCircleOverlaps() {
         val pair=LiquidPair().apply {begin(0.0,true)}
         val main=LiquidSdf.Shape(583.5f,62f,445f,106f)

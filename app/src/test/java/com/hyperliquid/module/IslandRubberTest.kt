@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class IslandRubberTest {
+    @Test fun rightStretchLeavesClearanceForAnOccupiedSecondary() {
+        val r=IslandRubber(445.0,6.0)
+        r.pull(10000.0)
+        repeat(120) {r.step(1.0/120);assertTrue(r.extension<=6.0)}
+        r.pull(-100.0)
+        repeat(120) {r.step(1.0/120)}
+        assertTrue(r.extension< -6.0)
+        val blocked=IslandRubber(445.0,0.0);blocked.pull(100.0);blocked.step(.5)
+        assertEquals(0.0,blocked.extension,0.0)
+    }
     @Test fun fingerFollowIsBoundedAndReleaseSettlesAcrossRefreshRates() {
         for(hz in listOf(60,90,120,144)) {
             val r=IslandRubber(445.0)

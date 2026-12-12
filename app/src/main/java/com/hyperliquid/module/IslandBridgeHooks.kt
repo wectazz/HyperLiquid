@@ -71,6 +71,14 @@ class IslandBridgeHooks(
         val arrivals=WeakHashMap<ViewGroup,Arrival>()
         val visibleTopologies=WeakHashMap<ViewGroup,Map<Int,String>>()
         val ordinaryCardCycles=WeakHashMap<ViewGroup,Boolean>()
+        val layoutStates=WeakHashMap<ViewGroup,Pair<Int,Boolean>>()
+        val layoutPending=WeakHashMap<ViewGroup,Runnable>()
+        val getAnimator=baseType.getDeclaredMethod("getAnimatorDelegate")
+        val getNativeRect=baseType.getDeclaredMethod("getBigIslandRect",java.lang.Boolean::class.java)
+        val getBigContent=baseType.getDeclaredMethod("getBigIslandView")
+        val layoutAnimation=loader.loadClass("miui.systemui.dynamicisland.anim.DynamicIslandAnimationDelegate")
+            .getDeclaredMethod("bigIslandChangedAnimation",contentType)
+
         fun topology(window: ViewGroup,visibleOnly:Boolean=false): Map<Int, String> = (0 until window.childCount).mapNotNull {
             val root = window.getChildAt(it) as? ViewGroup
             val child = if (root != null && backgroundType.isInstance(root) && root.childCount > 0) root.getChildAt(0) else null
@@ -238,6 +246,38 @@ class IslandBridgeHooks(
                 }
             }
             NativeIslandSlots.update(primary,primaryPackage,primaryRoot,primaryContent)
+            if(settings.enabled && settings.windowReturn && primaryContent!=null && !hasExpanded(window) && touching[window]!=true &&
+                window.resources.configuration.orientation==Configuration.ORIENTATION_PORTRAIT && window.resources.configuration.smallestScreenWidthDp<600) {
+                val main=primaryContent
+                val hasSmall=topology(window).values.any {it=="SmallIsland"}
+                val key=System.identityHashCode(main) to hasSmall
+                val previous=layoutStates.put(window,key)
+                if(previous!=key && (previous!=null || hasSmall)) {
+                    layoutPending.remove(window)?.let {window.removeCallbacks(it)}
+                    val refresh=object:Runnable {
+                        var attempts=0
+                        override fun run() {
+                            if(layoutPending[window]!==this) return
+                            if((NativeIslandSlots.awaitingLanding() || touching[window]==true) && attempts++<180) {window.postDelayed(this,16);return}
+                            layoutPending.remove(window)
+                            if(NativeIslandSlots.awaitingLanding() || touching[window]==true) {layoutStates.remove(window);return}
+                            if(!configuration().enabled || !configuration().windowReturn || !window.isAttachedToWindow ||
+                                window.resources.configuration.orientation!=Configuration.ORIENTATION_PORTRAIT || window.resources.configuration.smallestScreenWidthDp>=600 ||
+                                getState.invoke(main)?.javaClass?.simpleName!="BigIsland" || hasExpanded(window)) return
+                            runCatching {
+                                getAnimator.invoke(main)?.let {
+                                    val before=(getBackground.invoke(main) as? View)?.let {root -> edges.map {edge -> edge.invoke(root)}}
+                                    layoutAnimation.invoke(it,main)
+                                    val width=(getBigContent.invoke(main) as? View)?.width
+                                    onTrace("layoutSync native primary refreshed small=$hasSmall before=$before target=${getNativeRect.invoke(main,null)} contentWidth=$width")
+                                }
+                            }.onFailure {onError(it)}
+                        }
+                    }
+                    layoutPending[window]=refresh;window.post(refresh)
+                }
+            }
+
             if(NativeIslandSlots.impactSerial!=observedImpact && primaryRoot!=null && settings.enabled) {
                 observedImpact=NativeIslandSlots.impactSerial
                 val root=primaryRoot
