@@ -4,7 +4,9 @@
 
 Экспериментальный APK/LSPosed-модуль для настоящего HyperIsland внутри SystemUI на HyperOS 4. Modern LibXposed API 102, Compose Miuix Glass 0.9.5-rc05. Без overlay-окна, Legacy API и проверки APK по хешам.
 
-## Состояние 0.6.38
+## Состояние 0.6.39
+
+Добавлена пользовательская иконка во всех плотностях, adaptive/round и monochrome. Анимации сохранены как в 0.6.38. Локально — Debug, GitHub Actions — подписанный Release. Пустая версия создаёт только artifact; заполненная — GitHub Release, есть переключатель Pre-release. Нужны четыре signing Secrets: [команды JKS/Base64 и инструкция](docs/RELEASING.md).
 
 Зазор +4 dp сохранён. Manual join разрешён чуть раньше, через 12 мс и при сближении капсул. Ускорена только перемычка: connected response 0,18 с, retraction 0,14 с; native движение капсул не менялось. Проходят 86 тестов, сборка и Lint, пользователь решил оставить этот вариант, несмотря на замечание к разделению. Замечание не объявлено исправленным.
 

@@ -6,7 +6,9 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, layout and activity logic; supported compact horizontal gestures follow the user-selected rules below.
 
-## Current behavior — 0.6.38
+## Current behavior — 0.6.39
+
+New supplied icon in all drawable densities, adaptive/round and monochrome variants. Island animation behavior stays at 0.6.38. Local builds are **Debug**; GitHub Actions builds **signed Release**. Empty workflow version means artifact only; a supplied version creates a GitHub Release, with a Pre-release checkbox. Configure the four signing secrets first; see [signing and release instructions](docs/RELEASING.md).
 
 Manual merges wait for capsule approach and at least 12 ms after release; the approach threshold is slightly earlier than in 0.6.37. The bridge alone uses 0.18-second connected narrowing and 0.14-second tip retraction, preserving native capsule movement. The extra native gap remains 4 dp. The user chose to keep this version after reporting a remaining split-animation issue; that visual limitation is not claimed to be fixed.
 

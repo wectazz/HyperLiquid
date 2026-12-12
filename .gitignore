@@ -8,6 +8,10 @@ analysis-*.log
 *.zip
 *.jks
 *.keystore
+*.jks.base64
+*.keystore.base64
+keystore.properties
+signing.properties
 build.log
 build-final.log
 dist/

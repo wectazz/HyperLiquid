@@ -1,5 +1,13 @@
 # Отчёт о проверках
 
+## 0.6.39 — иконка и CI, 13 декабря 2026
+
+Локальные assembleDebug/testDebugUnitTest/lintDebug: PASS; 86 тестов, 0 failures/errors/skipped. DEX-проверка: PASS. Шесть Python tests CI metadata: PASS; проверены пустая версия с Pre-release, заполненная версия, push без публикации, code и инъекции. actionlint workflow: PASS.
+
+Проверены PNG размеры legacy 48/72/96/144/192 px и adaptive foreground 108/162/216/324/432 px; контактный лист просмотрен, APK собран с adaptive resource. На телефоне новая иконка не проверялась, эмулятор не запускался.
+
+validateReleaseSigning без ключа завершился ожидаемой ошибкой; затем validateReleaseSigning/signingReport с существующим Android debug key как изолированной тестовой конфигурацией подтвердили release signingConfig. Локальный Release APK не собирался, постоянный JKS пользователя не создавался. GitHub Secrets сейчас отсутствуют (проверены только имена); production signed CI build/release не запускался и не объявлен проверенным. Нужны четыре Secrets из docs/RELEASING.md. Локальный пользовательский артефакт — свежий Debug APK.
+
 13 декабря: пользователь решил оставить 0.6.38 без дальнейшего изменения разделения («оставляй»). Оставшееся замечание не объявлено исправленным; версия APK не менялась.
 
 ## 0.6.38 — 13 декабря 2026
