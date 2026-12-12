@@ -1,5 +1,11 @@
 # Анализ предоставленных APK
 
+## Настройка sideArrivalAdvance 0.6.21
+
+Float sideArrivalAdvance хранится вместе с остальными prefs, передаётся существующим SettingsProvider и читается Config.from с finite/clamp 0–1 (fallback 0,60). Применение профиля пишет default; общий custom snapshot уже сохраняет Float-значения. ContentObserver обновляет Config, следующий Scene фиксирует параметр на весь свой полёт.
+
+Для occupied-target при a=sideArrivalAdvance alphaThreshold=0,10+0,75·a, scaleLimit=1,10+1,50·a. При a=0,60 получаются 0,55 и 2,0 — прежнее поведение. Оба ограничения меняются монотонно, чтобы scale не блокировал alpha. Первый остров игнорирует параметр. Frame, blur, spring geometry и fade не зависят от него.
+
 ## Ограничение масштаба arrival 0.6.20
 
 Поднятие alpha-порога с 0,30 до 0,55 само по себе не сдвигало readyForArrival в тестовом полёте: scale<=1,35·targetScale оставался последним барьером. Для occupied-target он поднят до 2·targetScale; первый target сохраняет 1,35. Регрессионный тест теперь требует первого ready при alpha 0,30–0,55 на 60/120 Гц. x/y/scale springs и fade не изменены, сдвинут только native compact handoff.

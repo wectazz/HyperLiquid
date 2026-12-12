@@ -3,7 +3,7 @@ import android.os.Bundle
 data class Config(val enabled:Boolean=false, val stiffness:Double=250.0, val damping:Double=.72,
  val mass:Double=1.0, val elasticity:Double=.35,
  val collapse:Boolean=true, val collapseBlur:Boolean=true, val pressSpring:Boolean=true, val pressExpansion:Float=.04f,
- val liquidBridge:Boolean=true, val liquid:LiquidSettings=LiquidSettings(), val windowReturn:Boolean=true, val windowBlur:Boolean=true) {
+ val liquidBridge:Boolean=true, val liquid:LiquidSettings=LiquidSettings(), val windowReturn:Boolean=true, val windowBlur:Boolean=true, val sideArrivalAdvance:Float=.6f) {
  companion object {
   fun from(b:Bundle): Config {
    val legacy=Config(b.getBoolean("enabled"),b.getFloat("stiffness",250f).toDouble().coerceIn(50.0,800.0),
@@ -12,7 +12,8 @@ data class Config(val enabled:Boolean=false, val stiffness:Double=250.0, val dam
    b.getBoolean("collapse",true), b.getBoolean("collapseBlur",true), b.getBoolean("pressSpring",true),
    b.getFloat("pressExpansion",.04f).let { if (it.isFinite()) it.coerceIn(.02f,.08f) else .04f }, b.getBoolean("liquidBridge",true),
    LiquidSettings.read({ key, default -> b.getFloat(key,default) }, { key, default -> b.getBoolean(key,default) })).copy(
-    windowReturn=b.getBoolean("windowReturn",true),windowBlur=b.getBoolean("windowBlur",true))
+    windowReturn=b.getBoolean("windowReturn",true),windowBlur=b.getBoolean("windowBlur",true),
+    sideArrivalAdvance=b.getFloat("sideArrivalAdvance",.6f).let {if(it.isFinite()) it.coerceIn(0f,1f) else .6f})
    if (!b.containsKey("duration")) return legacy
    val spring=SpringParameters.durationBounce(b.getFloat("duration",.42f).toDouble().coerceIn(.15,1.2),
     b.getFloat("bounce",.32f).toDouble().coerceIn(-1.0,.6))

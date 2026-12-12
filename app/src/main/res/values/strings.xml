@@ -101,4 +101,6 @@
     <string name="window_return" formatted="false">Window into island</string>
     <string name="window_return_summary" formatted="false">Uniform shrinking with a spring after the Home gesture; requires an active island for the app</string>
     <string name="window_blur_summary" formatted="false">Blur the real app surface while entering the island</string>
+    <string name="side_arrival_advance">Second capsule appearance</string>
+    <string name="side_arrival_advance_summary">Higher means earlier during the window return. Applies on the next return; does not change flight speed.</string>
 </resources>

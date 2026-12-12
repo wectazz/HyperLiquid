@@ -9,8 +9,10 @@ class WindowReturnMotion(
     targetX: Double, targetY: Double, targetWidth: Double, targetHeight: Double,
     parameters: SpringParameters,
     private val waitForPosition: Boolean = false,
+    sideArrivalAdvance: Double = .6,
 ) {
     data class Frame(val x:Double,val y:Double,val scale:Double,val alpha:Double,val blur:Int,val vx:Double,val vy:Double,val scaleVelocity:Double)
+    private val advance=if(sideArrivalAdvance.isFinite()) sideArrivalAdvance.coerceIn(0.0,1.0) else .6
     private val cx=Spring(x,vx)
     private val cy=Spring(y,vy)
     private val size=Spring(ln(scale),scaleVelocity/scale)
@@ -39,6 +41,6 @@ class WindowReturnMotion(
         return Frame(cx.x,cy.x,scale,opacity.x.coerceIn(0.0,1.0),(32*progress).roundToInt(),cx.velocity,cy.velocity,scale*size.velocity)
     }
     // No invisible spring tail may hold the launcher's workspace in interruption mode.
-    fun readyForArrival(frame:Frame)=frame.alpha<(if(waitForPosition) .15 else .55) && frame.scale<=targetScale*(if(waitForPosition) 1.35 else 2.0)
+    fun readyForArrival(frame:Frame)=frame.alpha<(if(waitForPosition) .15 else .1+.75*advance) && frame.scale<=targetScale*(if(waitForPosition) 1.35 else 1.1+1.5*advance)
     fun complete()=opacity.x<.002
 }

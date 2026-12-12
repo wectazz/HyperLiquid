@@ -185,7 +185,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
         val motion=WindowReturnMotion(bounds.width().toDouble(),cropHeight.toDouble(),number(info,"centerX"),number(info,"centerY"),scale,
             number(info,"centerXVelocity"),number(info,"centerYVelocity"),number(info,"widthVelocity")/bounds.width(),
             p.target.exactCenterX().toDouble(),p.target.exactCenterY().toDouble(),p.target.width().toDouble(),p.target.height().toDouble(),
-            SpringParameters(settings.mass,settings.stiffness,2*settings.damping*sqrt(settings.stiffness*settings.mass)),waitForPosition=!p.existingPrimary)
+            SpringParameters(settings.mass,settings.stiffness,2*settings.damping*sqrt(settings.stiffness*settings.mass)),waitForPosition=!p.existingPrimary,sideArrivalAdvance=settings.sideArrivalAdvance.toDouble())
         val radius=(number(info,"radiusRatio")*hypot(width,height)/scale).toFloat()
         val scene=Scene(app,element,info,motion,Rect(0,0,bounds.width(),cropHeight),number(info,"alpha").toFloat().coerceIn(0f,1f),radius,settings.windowBlur,System.nanoTime())
         p.scene=scene
