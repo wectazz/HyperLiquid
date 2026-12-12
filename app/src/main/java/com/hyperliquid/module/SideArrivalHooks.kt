@@ -42,8 +42,7 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
             if(incoming !is View || !config().enabled || !config().windowReturn) return false
             val c=incoming.resources.configuration
             if(c.orientation!=Configuration.ORIENTATION_PORTRAIT || c.smallestScreenWidthDp>=600) return false
-            return SideArrivalPolicy.promoteToPrimary(state.invoke(incoming)?.javaClass?.simpleName,
-                (pkg.invoke(incoming) as? String)?.let {NativeIslandSlots.promotes(it)}==true)
+            return SideArrivalPolicy.promoteToPrimary(state.invoke(incoming)?.javaClass?.simpleName)
         }
         module.hook(big.getDeclaredMethod("calculateCollapse",content)).intercept {chain ->
             val incoming=chain.getArg(0)
@@ -55,22 +54,8 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
         }
         val replace=small.getDeclaredMethod("handleReplacedState",content,ArrayList::class.java,java.lang.Boolean::class.java)
         val replaceBig=big.getDeclaredMethod("handleReplacedState",content,ArrayList::class.java,java.lang.Boolean::class.java)
-        val stop=base.getDeclaredMethod("stop")
         module.hook(replaceBig).intercept {chain ->
             val incoming=chain.getArg(0)
-            val name=incoming?.let {pkg.invoke(it) as? String}
-            if(name!=null && NativeIslandSlots.wantsPromotion(name) && !NativeIslandSlots.promotes(name)) {
-                val owner=java.lang.ref.WeakReference(chain.thisObject!!)
-                val selected=java.lang.ref.WeakReference(incoming)
-                val hidden=chain.getArg(1)
-                NativeIslandSlots.whenLanded(name) {
-                    val handler=owner.get();val view=selected.get()
-                    if(handler!=null && view!=null && state.invoke(view)?.javaClass?.simpleName !in listOf("Deleted","Empty")) {
-                        replaceBig.invoke(handler,view,hidden,false)
-                        stop.invoke(handler)
-                    }
-                }
-            }
             if(userHidden(incoming)) {
                 addState.invoke(chain.thisObject,incoming,changeState.invoke(state.invoke(incoming),hiddenState.newInstance()))
                 return@intercept null

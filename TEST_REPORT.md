@@ -1,5 +1,13 @@
 # Отчёт о проверках
 
+## 0.6.13 — 12 декабря 2026
+
+assembleDebug/testDebugUnitTest/lintDebug: BUILD SUCCESSFUL, 62 теста, 0 failures/errors/skipped. DEX/framework-проверка проходит. SideArrivalPolicyTest обновлён под новое правило: AppExpanded, BigIsland, SmallIsland и Hidden не продвигают fullscreen-активность в основную; обычный Expanded — отдельный сценарий.
+
+По LSPosed-журналу PID17051 подтверждена ошибка private-вызова getSmallIslandAnimState в 0.6.12: IllegalAccessException. Она объясняет сообщение пользователя о плавном исчезновении вместо входа круга. isAccessible=true добавлен к Method перед invoke. Тесты JVM и проверка наличия DEX-сигнатуры не выявляли доступность private-вызова на устройстве; их успешность не подтверждает исполнение этого пути.
+
+0.6.13 code68 установлена через ADB, SystemUI перезапущен; dumpsys подтвердил версию, LSPosed PID19233 — загрузку sideArrival/secondarySwipe. Сам private-вызов после нового жеста этим startup-логом ещё не проверен. Новые жесты/скрытие и возврат справа требуют визуальной проверки пользователя. Эмулятор не запускался.
+
 ## 0.6.12 — 12 декабря 2026
 
 Сборка assembleDebug/testDebugUnitTest/lintDebug: успешна, 62 теста без failures/errors/skipped. IslandFeedbackTest проверяет старт из нулевого роста, ограниченную разницу соседних кадров, достижение заметного роста/возврат при 60/90/120/144 Гц и отсутствие скачка/разгона от повторных запросов. WindowReturnMotionTest проверяет позднюю готовность смены капсул с запасом минимум 4 кадров до завершения handoff. Проверка скрытия теперь требует попадания внутрь основной всего круга шириной 106 px, а не его уменьшенного варианта.

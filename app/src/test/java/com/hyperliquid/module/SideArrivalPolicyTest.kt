@@ -4,14 +4,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SideArrivalPolicyTest {
-    @Test fun selectedSecondaryBecomesPrimaryButFreshFullscreenArrivalDoesNot() {
-        assertTrue(SideArrivalPolicy.secondaryTarget(106,106))
-        assertFalse(SideArrivalPolicy.secondaryTarget(445,106))
-        assertFalse(SideArrivalPolicy.secondaryTarget(0,0))
-        assertTrue(SideArrivalPolicy.promoteToPrimary("Expanded",false))
-        assertTrue(SideArrivalPolicy.promoteToPrimary("AppExpanded",true))
-        assertFalse(SideArrivalPolicy.promoteToPrimary("AppExpanded",false))
-        assertFalse(SideArrivalPolicy.promoteToPrimary("Deleted",true))
+    @Test fun fullscreenReturnNeverPromotesTheIncomingActivity() {
+        assertTrue(SideArrivalPolicy.promoteToPrimary("Expanded"))
+        for(kind in listOf("AppExpanded","BigIsland","SmallIsland","Hidden","Deleted"))
+            assertFalse(SideArrivalPolicy.promoteToPrimary(kind))
     }
     @Test fun returningClockCannotReplacePinnedMusic() {
         assertTrue(SideArrivalPolicy.routeToSmall("BigIsland","AppExpanded",true,false))

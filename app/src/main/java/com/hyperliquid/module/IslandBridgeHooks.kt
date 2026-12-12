@@ -216,14 +216,6 @@ class IslandBridgeHooks(
             var primaryPackage:String?=null
             var primaryRoot:View?=null
             var primaryContent:View?=null
-            NativeIslandSlots.secondaryPackage=null
-            for(i in 0 until window.childCount) {
-                val root=window.getChildAt(i) as? ViewGroup ?: continue
-                if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue
-                val child=root.getChildAt(0)
-                if(contentType.isInstance(child) && child.alpha>.02f && getState.invoke(child)?.javaClass?.simpleName=="SmallIsland")
-                    NativeIslandSlots.secondaryPackage=getPackage.invoke(child) as? String
-            }
             for(i in 0 until window.childCount) {
                 val root=window.getChildAt(i) as? ViewGroup ?: continue
                 if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue

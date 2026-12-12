@@ -139,7 +139,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             chain.proceed()
         }
         val mergeStates=WeakHashMap<Any,Boolean>()
-        val fullSmall=delegate.getDeclaredMethod("getSmallIslandAnimState")
+        val fullSmall=delegate.getDeclaredMethod("getSmallIslandAnimState").apply {isAccessible=true}
         val getFloat=animState.getDeclaredMethod("getFloat",property)
         val circleGeometry=listOf("CONTAINER_CLIP_START_PROGRESS","CONTAINER_CLIP_END_PROGRESS","CONTAINER_CLIP_TOP_PROGRESS",
             "CONTAINER_CLIP_BOTTOM_PROGRESS","SMALL_ISLAND_SCALE")

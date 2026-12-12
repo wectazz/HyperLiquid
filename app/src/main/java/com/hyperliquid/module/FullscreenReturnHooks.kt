@@ -107,10 +107,6 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
             if(chain.getArg(1)=="request_close_position" && chain.getArg(2)!=true) {
                 val target=(result as? Bundle)?.getParcelable("position",Rect::class.java)
                 if(target!=null && !target.isEmpty) {
-                    if(NativeIslandSlots.returnPrimary(name)!=null && SideArrivalPolicy.secondaryTarget(target.width(),target.height())) {
-                        NativeIslandSlots.selectReturn(name)
-                        trace("sideArrival returning existing secondary selected from native target pkg=$name")
-                    }
                     targets[chain.getArg(0)!!]=Rect(target) to System.nanoTime()
                     trace("windowReturn cached target=$target")
                 }
