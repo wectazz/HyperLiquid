@@ -6,7 +6,7 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, layout and activity logic; supported compact horizontal gestures follow the user-selected rules below.
 
-## Current behavior — 0.6.32
+## Current behavior — 0.6.33
 
 - Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content; three wider effect children and a soft shadow blur/soften its surroundings. Effects are removed at handoff. Outer blur reach/radius is 56 screen px, reduced after the 0.6.10 device recording.
 - A newly arriving activity uses the existing right slot when the main slot is occupied. Returning from a full-screen app always keeps an occupied main slot and uses the existing right slot, including apps opened from a secondary capsule. Expanding an island card is a separate native path. Second-capsule appearance, including Recents, can start the fixed-tempo bridge; its native root emerges from the primary edge, with content moving as one block. The primary capsule receives a small spring impact. Ordinary expanded-card return uses the native rightward movement without an extra bridge, side-entry or content reveal delay.
@@ -30,7 +30,7 @@ The module changes the real SystemUI island. It does not create an overlay windo
 
 ## Next compatibility work
 
-Support for **three or more concurrent activities** is planned next. Version 0.6.32 has been confirmed for a primary and one visible secondary; full 3+ compatibility has not been implemented or verified. See [compatibility plan](COMPATIBILITY.md).
+Version 0.6.33 fixes compact merge targeting for activities from the same app (timer and stopwatch), clears a previous card-settling block on a new compact gesture, and binds each bridge to its native pair even when extra hidden roots exist. Device verification of this fix is pending. Full queue and gesture compatibility with **three or more concurrent activities** remains experimental; see [compatibility notes](COMPATIBILITY.md).
 
 ## Requirements and installation
 

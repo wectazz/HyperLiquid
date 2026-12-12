@@ -15,6 +15,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
     companion object {
         private val hiddenByUser=WeakHashMap<Any,Boolean>()
         private val merging=WeakHashMap<Any,Boolean>()
+        var onCompactCommit:((View)->Unit)?=null
         fun isMerging(view:Any?)=merging[view]==true
         private var alphaReader:((View)->Float)?=null
         fun bodyAlpha(view:View)=alphaReader?.invoke(view) ?: view.alpha
@@ -157,6 +158,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             if(name in listOf("SwipeLeft","SwipeRight")) trace("secondarySwipe decision=$decision event=$name big=${target.big} small=${target.small} default=${target.default} primaryState=${getState.invoke(primary)?.javaClass?.simpleName} secondaryState=${secondary?.let {getState.invoke(it)?.javaClass?.simpleName}} hidden=${saved!=null}")
             when(decision) {
                 SecondarySwipePolicy.Action.HIDE_PRIMARY -> {
+                    onCompactCommit?.invoke(target.window)
                     stretches.remove(target.window)?.close()
                     setCurrent.invoke(big,null)
                     replace.invoke(hidden,primary,list,true)
@@ -167,10 +169,11 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                     null
                 }
                 SecondarySwipePolicy.Action.HIDE_SECONDARY -> {
+                    onCompactCommit?.invoke(target.window)
                     merging[secondary!!]=true
+                    hiddenByUser[secondary]=true
                     setCurrent.invoke(small,null)
                     replace.invoke(hidden,secondary,list,true)
-                    hiddenByUser[secondary]=true
                     remembered[owner]=WeakReference(secondary)
                     keepPrimary()
                     stop.invoke(handlers.getValue("").invoke(owner))
@@ -178,14 +181,15 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                     null
                 }
                 SecondarySwipePolicy.Action.RESTORE -> {
+                    onCompactCommit?.invoke(target.window)
                     stretches.remove(target.window)?.close()
                     list.removeAll {it===saved}
                     hiddenByUser.remove(saved)
                     if(secondary!=null) {
                         setCurrent.invoke(small,null)
                         merging[secondary]=true
-                        replace.invoke(hidden,secondary,list,true)
                         hiddenByUser[secondary]=true
+                        replace.invoke(hidden,secondary,list,true)
                         remembered[owner]=WeakReference(secondary)
                     } else remembered.remove(owner)
                     fill.invoke(hidden,list)
@@ -212,7 +216,6 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         val add=animState.getDeclaredMethod("add",property,Float::class.javaPrimitiveType,LongArray::class.java)
         val properties=listOf("CONTAINER_X","CONTAINER_ALPHA","SMALL_ISLAND_ALPHA","SMALL_ISLAND_BLUR")
             .associateWith {companion.javaClass.getMethod("get$it").invoke(companion)}
-        val pkg=base.getDeclaredMethod("getPkgName")
         val smallWidth=base.getDeclaredMethod("getSmallIslandViewWidth")
         val background=base.getDeclaredMethod("getBackgroundView")
         val hiddenRoots=WeakHashMap<View,Float>()
@@ -242,7 +245,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val view=viewField.get(chain.thisObject) as View
             if(merges[view]?.done==true) return@intercept target
             if(!config().enabled || !config().windowReturn || !isMerging(view) || !keepHidden(view,getState.invoke(view)?.javaClass?.simpleName)) return@intercept target
-            val primary=(pkg.invoke(view) as? String)?.let {NativeIslandSlots.otherPrimary(it)} ?: return@intercept target
+            val primary=NativeIslandSlots.mergePrimary(view) ?: return@intercept target
             val width=(smallWidth.invoke(view) as Number).toFloat()
             val circle=fullSmall.invoke(chain.thisObject)
             (background.invoke(view) as? View)?.z=0f

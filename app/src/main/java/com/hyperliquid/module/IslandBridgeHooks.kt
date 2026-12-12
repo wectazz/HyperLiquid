@@ -41,6 +41,8 @@ class IslandBridgeHooks(
         val getBackground = baseType.getDeclaredMethod("getBackgroundView")
         val strokeColorId = loader.loadClass("miui.systemui.dynamicisland.R\$color").getDeclaredField("stroke_color").getInt(null)
         val phases = WeakHashMap<ViewGroup, LiquidPair>()
+        val members = WeakHashMap<ViewGroup, BridgeMembers>()
+        val compactCommits = WeakHashMap<ViewGroup, Boolean>()
         val surfaces = WeakHashMap<ViewGroup, LiquidSurface>()
         val underlaps=WeakHashMap<ViewGroup,IslandUnderlap>()
         val suppressed = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<View, Boolean>())
@@ -89,19 +91,19 @@ class IslandBridgeHooks(
                 if (state in listOf("BigIsland", "SmallIsland")) System.identityHashCode(child) to state!! else null
             }
         }.toMap()
-        fun hasExpanded(window: ViewGroup): Boolean = (0 until window.childCount).any {
+        fun hasExpanded(window: ViewGroup,logicalOnly:Boolean=false): Boolean = (0 until window.childCount).any {
             val root = window.getChildAt(it) as? ViewGroup
             val child = if (root != null && backgroundType.isInstance(root) && root.childCount > 0) root.getChildAt(0) else null
             if (child == null || !baseType.isInstance(child)) false else {
                 val expanded = getExpanded.invoke(child) as? View
                 getState.invoke(child)?.javaClass?.simpleName in listOf("Expanded", "AppExpanded", "MiniWindowExpanded") ||
-                    (expanded != null && expanded.visibility == View.VISIBLE && expanded.alpha > .001f)
+                    (!logicalOnly && compactCommits[window]!=true && expanded != null && expanded.visibility == View.VISIBLE && expanded.alpha > .001f)
             }
         }
         fun cancel(window: ViewGroup) {
             arrivals.remove(window)?.let {it.root.translationX=it.base}
             pulses.remove(window)?.let {it.root.scaleX=it.sx;it.root.scaleY=it.sy;it.root.pivotX=it.px;it.root.pivotY=it.py}
-            phases.remove(window); armedUntil.remove(window)
+            phases.remove(window); members.remove(window); armedUntil.remove(window)
             scheduled.remove(window); pendingCommit.remove(window); transitionBaselines.remove(window);window.invalidate()
         }
         fun schedule(window: ViewGroup, baseline: Map<Int, String>, now:Double=System.nanoTime()/1e9) {
@@ -113,18 +115,35 @@ class IslandBridgeHooks(
             val current = topology(window)
             if (current == baseline) return
             if(current.size<2 && baseline.size<2) return
-            val separating = current.size >= baseline.size && current.values.count { it == "SmallIsland" } >=
+            val splittingTopology = current.size >= baseline.size && current.values.count { it == "SmallIsland" } >=
                 baseline.values.count { it == "SmallIsland" }
+            val merging=(0 until window.childCount).mapNotNull {
+                val root=window.getChildAt(it) as? ViewGroup
+                if(root!=null && root.childCount>0 && SecondarySwipeHooks.isMerging(root.getChildAt(0))) System.identityHashCode(root.getChildAt(0)) else null
+            }.toSet()
+            val selected=BridgeMembers.select(baseline,current,merging) ?: return
+            val manualMerge=selected.side in merging
+            val separating=splittingTopology && !manualMerge
             scheduled[window] = now + .02
             if(settings.enabled && !NativeIslandSlots.awaitingLanding()) NativeIslandSlots.impact()
-            val manualMerge=!separating && (0 until window.childCount).any {
-                val root=window.getChildAt(it) as? ViewGroup
-                root!=null && root.childCount>0 && SecondarySwipeHooks.isMerging(root.getChildAt(0))
-            }
+            members[window]=selected
             phases.getOrPut(window) { LiquidPair() }.begin(now,separating,manualMerge)
             armedUntil[window] = now + LiquidPair.PAIR_WAIT_SECONDS
             window.invalidate()
-            onTrace("liquid scene begin split=$separating response=${LiquidPair.NECK_RESPONSE} roles=$baseline->$current")
+            onTrace("liquid scene begin split=$separating response=${LiquidPair.NECK_RESPONSE} members=$selected roles=$baseline->$current")
+        }
+        SecondarySwipeHooks.onCompactCommit={view ->
+            runCatching {
+                val window=if(windowType.isInstance(view)) view as ViewGroup else windowOf(view)
+                // A new compact swipe interrupts the previous card's settling tail. It is not a card return.
+                if(window!=null && !hasExpanded(window,true)) {
+                    compactCommits[window]=true
+                    val blocked=cardBlocks.remove(window)==true
+                    ordinaryCardCycles.remove(window)
+                    visibleTopologies[window]=topology(window,true)
+                    if(blocked) onTrace("liquid compact commit interrupted previous card settling")
+                }
+            }.onFailure {onError(it)}
         }
         module.hook(windowType.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java)).intercept { chain ->
             val window = chain.thisObject as ViewGroup
@@ -149,6 +168,7 @@ class IslandBridgeHooks(
             windowOf(view)?.let { window ->
                 if (from in listOf("Expanded", "AppExpanded", "MiniWindowExpanded") ||
                     to in listOf("Expanded", "AppExpanded", "MiniWindowExpanded")) {
+                    compactCommits.remove(window)
                     if(to=="Expanded") ordinaryCardCycles[window]=true
                     cardBlocks[window] = true
                     cancel(window)
@@ -390,10 +410,12 @@ class IslandBridgeHooks(
                         val style = styles[root] ?: Stroke(0f,Color.TRANSPARENT)
                         val alpha = min(root.alpha,SecondarySwipeHooks.bodyAlpha(child))*body.alpha/255f
                         val fill = body.color?.defaultColor ?: return@mapNotNull null
-                        Candidate(bounds,System.identityHashCode(root),alpha,fill,style,body,root)
+                        Candidate(bounds,System.identityHashCode(child),alpha,fill,style,body,root)
                     }.sortedBy { it.bounds.cx }
-                    if (candidates.size == 2) {
-                        val a=candidates[0];val b=candidates[1]
+                    val selected=members[window]
+                    val pair=candidates.filter {selected!=null && it.identity in selected}
+                    if (pair.size == 2) {
+                        val a=pair[0];val b=pair[1]
                         fun shape(c: Candidate) = LiquidSdf.Shape(c.bounds.cx,c.bounds.cy,c.bounds.width,c.bounds.height)
                         val phase=phases[window]
                         if (phase != null) {
@@ -409,7 +431,7 @@ class IslandBridgeHooks(
                                     it.top < location[1]+window.height && it.bottom > location[1]
                                 }?.let { cutout ->
                                     val cx=cutout.exactCenterX()-location[0]
-                                    val native=candidates.firstOrNull { cx in it.bounds.left..it.bounds.right }?.bounds
+                                    val native=pair.firstOrNull { cx in it.bounds.left..it.bounds.right }?.bounds
                                     if (native == null) null else {
                                         // DisplayCutout includes reserved margins, not just physical glass.
                                         // Preserve only the region already covered by Xiaomi, never add a camera bubble.
@@ -425,7 +447,7 @@ class IslandBridgeHooks(
                                 surface.draw(canvas,frame,commonFill ?: color(a),commonFill ?: color(b),a.stroke.color,min(a.stroke.width,b.stroke.width),camera)
                                 // Scope is restored in finally even if Xiaomi's children throw.
                                 // No second black body or internal stock outline underneath the union.
-                                for (c in candidates) {
+                                for (c in pair) {
                                     restore += c.background to c.background.alpha
                                     c.background.alpha=0; suppressed.add(c.root)
                                 }
@@ -437,12 +459,12 @@ class IslandBridgeHooks(
                             }
                             if (frame.active) window.postInvalidateOnAnimation()
                             else {
-                                phases.remove(window);armedUntil.remove(window)
+                                phases.remove(window);members.remove(window);armedUntil.remove(window)
                                 onTrace("liquid complete residual=${frame.residual}px phase=${frame.phase}")
                             }
                         }
                     } else if (now < (armedUntil[window] ?: 0.0)) window.postInvalidateOnAnimation()
-                    else { phases.remove(window);armedUntil.remove(window) }
+                    else { phases.remove(window);members.remove(window);armedUntil.remove(window) }
                 }
             }.onFailure { failures++;phases.remove(window);onError(it) }
             try { chain.proceed() } finally {

@@ -32,4 +32,8 @@ object NativeIslandSlots {
     fun endReturn(pkg:String) {returns.remove(pkg);landed.remove(pkg)}
     fun impact() {impactSerial++;primary?.root?.get()?.postInvalidateOnAnimation()}
     fun otherPrimary(pkg:String):Rect?=(returns[pkg]?.slot ?: primary?.takeIf {it.pkg!=pkg})?.let {Rect(it.bounds)}
+    // Compact activities from one app (timer + stopwatch) are distinct native views.
+    fun mergePrimary(content:View):Rect?=primary?.takeIf {
+        it.content.get()?.let {main -> main!==content}==true
+    }?.let {Rect(it.bounds)}
 }
