@@ -102,5 +102,5 @@
     <string name="window_return_summary" formatted="false">Равномерное уменьшение с пружиной после жеста «Домой»; требуется активный остров приложения</string>
     <string name="window_blur_summary" formatted="false">Размывать поверхность приложения при входе в остров</string>
     <string name="side_arrival_advance">Появление второй капсулы</string>
-    <string name="side_arrival_advance_summary">Больше — раньше при сворачивании окна. Действует со следующего сворачивания, не меняет скорость полёта.</string>
+    <string name="side_arrival_advance_summary">Больше — раньше при сворачивании окна. Действует со следующего сворачивания, не меняет скорость полёта. Выше 1,2 капсула может появляться до затухания окна.</string>
 </resources>

@@ -61,18 +61,23 @@ class WindowReturnMotionTest {
             fun configured(advance:Double,first:Boolean=false)=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,
                 40.0,-1500.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.635,.32),
                 waitForPosition=first,sideArrivalAdvance=advance)
-            val motions=listOf(configured(0.0),configured(.6),configured(1.0))
-            val arrival=IntArray(3){-1}
-            val firstLate=configured(0.0,true);val firstEarly=configured(1.0,true)
+            val motions=listOf(configured(0.0),configured(.6),configured(1.0),configured(2.0))
+            val arrival=IntArray(4){-1}
+            var earliestAlpha=0.0
+            val firstLate=configured(0.0,true);val firstEarly=configured(2.0,true)
             repeat(hz*2) { tick ->
                 val frames=motions.map {it.step(1.0/hz)}
-                assertEquals(frames[0],frames[1]);assertEquals(frames[0],frames[2])
-                motions.forEachIndexed { index,m -> if(arrival[index]<0 && m.readyForArrival(frames[index])) arrival[index]=tick }
+                assertEquals(frames[0],frames[1]);assertEquals(frames[0],frames[2]);assertEquals(frames[0],frames[3])
+                motions.forEachIndexed { index,m -> if(arrival[index]<0 && m.readyForArrival(frames[index])) {
+                    arrival[index]=tick
+                    if(index==3) earliestAlpha=frames[index].alpha
+                } }
                 val a=firstLate.step(1.0/hz);val b=firstEarly.step(1.0/hz)
                 assertEquals(a,b);assertEquals(firstLate.readyForArrival(a),firstEarly.readyForArrival(b))
             }
             assertTrue(arrival.all {it>=0})
-            assertTrue("Arrival order: ${arrival.toList()}",arrival[2]<arrival[1] && arrival[1]<arrival[0])
+            assertTrue("Arrival order: ${arrival.toList()}",arrival[3]<arrival[2] && arrival[2]<arrival[1] && arrival[1]<arrival[0])
+            assertEquals(1.0,earliestAlpha,0.0)
         }
     }
     private fun motion()=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,

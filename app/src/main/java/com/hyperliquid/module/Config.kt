@@ -13,7 +13,7 @@ data class Config(val enabled:Boolean=false, val stiffness:Double=250.0, val dam
    b.getFloat("pressExpansion",.04f).let { if (it.isFinite()) it.coerceIn(.02f,.08f) else .04f }, b.getBoolean("liquidBridge",true),
    LiquidSettings.read({ key, default -> b.getFloat(key,default) }, { key, default -> b.getBoolean(key,default) })).copy(
     windowReturn=b.getBoolean("windowReturn",true),windowBlur=b.getBoolean("windowBlur",true),
-    sideArrivalAdvance=b.getFloat("sideArrivalAdvance",.6f).let {if(it.isFinite()) it.coerceIn(0f,1f) else .6f})
+    sideArrivalAdvance=b.getFloat("sideArrivalAdvance",.6f).let {if(it.isFinite()) it.coerceIn(0f,2f) else .6f})
    if (!b.containsKey("duration")) return legacy
    val spring=SpringParameters.durationBounce(b.getFloat("duration",.42f).toDouble().coerceIn(.15,1.2),
     b.getFloat("bounce",.32f).toDouble().coerceIn(-1.0,.6))

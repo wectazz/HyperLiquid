@@ -1,5 +1,9 @@
 # Анализ предоставленных APK
 
+## Появление до fade 0.6.22
+
+sideArrivalAdvance теперь clamped в 0–2 и в Config, и в motion; UI использует тот же диапазон. Формулы прежние: alphaThreshold=0,10+0,75·a, scaleLimit=1,10+1,50·a. При a>1,2 alphaThreshold>1, поэтому arrival может начаться до fade; scale-барьер продолжает действовать (4,1·targetScale на максимуме). Spring/fade-параметры и ветка первого острова сохранены. Значения 0–1 не мигрируют и ведут себя как раньше.
+
 ## Настройка sideArrivalAdvance 0.6.21
 
 Float sideArrivalAdvance хранится вместе с остальными prefs, передаётся существующим SettingsProvider и читается Config.from с finite/clamp 0–1 (fallback 0,60). Применение профиля пишет default; общий custom snapshot уже сохраняет Float-значения. ContentObserver обновляет Config, следующий Scene фиксирует параметр на весь свой полёт.
