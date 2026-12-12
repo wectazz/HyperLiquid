@@ -162,6 +162,8 @@ class LiquidPair {
             unionSpring.step(dt);tip.step(dt);handoff.step(dt)
             radiusA?.step(dt);radiusB?.step(dt);lastTime=time
         }
+        // The first draw happens after the commit, not necessarily at t=0.
+        lastTime=time
         neckActive=neckActive && separating && neckWidth(time)>0
         start=time;this.separating=separating;manualMerge=connectMerge && !separating;broken=false;joined=manualMerge;started=false
         impulsePending=true;peakGap=0f;handoff.retarget(1.0)
@@ -208,7 +210,8 @@ class LiquidPair {
         }
         val deformedA=shape(left,1f,radiusA!!.x.toFloat());val deformedB=shape(right,-1f,radiusB!!.x.toFloat())
         val formationTarget=if(target<=0f || !joined) 0f else LiquidSdf.smoothing(deformedA,deformedB,target*unit)/unit
-        val formationResponse=(.035+.015*settings.viscosity)*(min(lifetime,.65f)/.65f)/sqrt(settings.tension.toDouble())
+        val formationResponse=(if(manualMerge) .010+.002*settings.viscosity else .035+.015*settings.viscosity)*
+            (min(lifetime,.65f)/.65f)/sqrt(settings.tension.toDouble())
         unionSpring.configure(SpringParameters.durationBounce(formationResponse,.04))
         unionSpring.retarget(formationTarget.toDouble());unionSpring.step(dt)
         val maximum=LiquidSdf.smoothing(deformedA,deformedB,settings.thickness*unit)
@@ -226,7 +229,9 @@ class LiquidPair {
             neckActive=true
             tip.impulse(unionSpring.velocity*settings.momentum*settings.impact)
         }
-        if(neckActive && active && joined) rawK=forNeckWidth(deformedA,deformedB,max(0f,neckWidth(time).toFloat()))
+        // Continue the same signed trajectory below zero: clamping here parked detached tips
+        // at the saddle until a separate critically damped handoff started moving.
+        if(neckActive && active && joined) rawK=forNeckWidth(deformedA,deformedB,neckWidth(time).toFloat())
         val rawWidth=neckThickness(deformedA,deformedB,rawK)
         val didPinch=separating && neckActive && !broken && neckWidth(time)<=.1 && rawWidth<=.1f
         if(didPinch) {broken=true;tip.impulse((-settings.recoil*settings.pinch*.7).toDouble())}
@@ -261,6 +266,7 @@ class LiquidPair {
 
     /** Invert the actual neck, including unequal capsule ends; midpoint k is insufficient. */
     private fun forNeckWidth(a: LiquidSdf.Shape,b: LiquidSdf.Shape,width: Float): Float {
+        if(width<0f) return forNeckWidth(a,b,0f)*exp(24f*width/min(a.height,b.height))
         if(abs(a.y-b.y)<.0001f) {
             var lo=a.x+a.width/2-min(a.width,a.height)/2
             var hi=b.x-b.width/2+min(b.width,b.height)/2

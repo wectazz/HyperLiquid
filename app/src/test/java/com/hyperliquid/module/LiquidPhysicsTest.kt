@@ -5,6 +5,34 @@ import org.junit.Test
 import kotlin.math.*
 
 class LiquidPhysicsTest {
+    @Test fun releasedMergeIsConnectedOnTheFirstDisplayFrameAcrossTheWiderGap() {
+        for(hz in listOf(60,90,120,144)) {
+            val pair=LiquidPair().apply {begin(0.0,false,true)}
+            val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+            val circle=LiquidSdf.Shape(882f,62f,106f,106f)
+            // First dispatchDraw can be the first sample; no synthetic t=0 frame is guaranteed.
+            val frame=pair.sample(1.0/hz,main,circle,LiquidSettings(),.65f,.35f)
+            assertTrue("merge still waits at $hz Hz: ${frame.thickness}",frame.thickness>1f)
+        }
+    }
+
+    @Test fun detachedNeckContinuesPastTheSaddleOnTheNextFrames() {
+        for(hz in listOf(60,90,120,144)) {
+            val pair=LiquidPair().apply {begin(0.0,true)}
+            val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+            val circle=LiquidSdf.Shape(882f,62f,106f,106f)
+            var brokenAt=-1;var atBreak=0f;var after=0f
+            for(i in 0..hz) {
+                val f=pair.sample(i.toDouble()/hz,main,circle,LiquidSettings(impact=0f,momentum=0f),.65f,.35f)
+                if(f.phase==LiquidPhase.PINCH_OFF && brokenAt<0) {brokenAt=i;atBreak=f.smoothing}
+                if(brokenAt>=0 && i==brokenAt+2) after=f.smoothing
+            }
+            assertTrue("must reach pinch at $hz Hz",brokenAt>=0)
+            val elapsed=2.0/hz
+            val rate=-ln((after/atBreak).toDouble())/elapsed
+            assertTrue("detached tips pause at $hz Hz: k=$atBreak->$after rate=$rate",rate>8.0)
+        }
+    }
     @Test fun rasterContourDoesNotLeaveAConnectedStrokeAfterPinchOff() {
         val pair=LiquidPair().apply {begin(0.0,true)}
         val left=LiquidSdf.Shape(200f,70f,100f,100f)

@@ -26,7 +26,7 @@ class IslandSpacingHooks(
             runCatching {
                 val original = originals.getOrPut(view) { space.getInt(view) }
                 val extra = if (configuration().enabled && view.resources.configuration.smallestScreenWidthDp < 600)
-                    (2f * view.resources.displayMetrics.density).roundToInt() else 0
+                    (4f * view.resources.displayMetrics.density).roundToInt() else 0
                 val target = original + extra
                 if (space.getInt(view) != target) {
                     space.setInt(view, target)
@@ -45,6 +45,6 @@ class IslandSpacingHooks(
                 chain.proceed()
             }
         } catch (t: Throwable) { constructor.unhook(); throw t }
-        onTrace("islandSpacing installed: native space +2dp while enabled")
+        onTrace("islandSpacing installed: native space +4dp while enabled")
     }
 }
