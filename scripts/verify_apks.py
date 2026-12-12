@@ -65,6 +65,7 @@ def main():
     assert state + '->changeToState(' + state + ')' + state in plugin
     delegate = 'Lmiui/systemui/dynamicisland/anim/DynamicIslandAnimationDelegate;'
     assert delegate + '->getHiddenAnimState()Lmiuix/animation/controller/AnimState;' in plugin
+    assert delegate + '->getSmallIslandAnimState()Lmiuix/animation/controller/AnimState;' in plugin
     assert delegate + '->smallIslandToHiddenAnimation(' + content + 'ZZ)V' in plugin
     handler_base = 'Lmiui/systemui/dynamicisland/event/handler/StateHandler;'
     assert handler_base + '->getCurrent()' + content in plugin

@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WindowReturnMotionTest {
+    @Test fun capsulesSwitchOnlyWhenTheWindowHasArrivedButBeforeHandoffEnds() {
+        for(hz in listOf(60,120)) {
+            val m=motion();var arrived=false;var remainingFrames=0
+            repeat(hz*3) {
+                val f=m.step(1.0/hz)
+                if(m.readyForArrival(f) && !arrived) {
+                    assertTrue(f.alpha<.15 && f.scale<=m.targetScale*1.35)
+                    assertFalse(m.complete())
+                    arrived=true
+                }
+                if(arrived && !m.complete()) remainingFrames++
+            }
+            assertTrue(arrived && remainingFrames>=4)
+        }
+    }
     private fun motion()=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,
         40.0,-1500.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.42,.32))
     @Test fun handoffPreservesGeometryAndVelocity() {

@@ -139,12 +139,20 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             chain.proceed()
         }
         val mergeStates=WeakHashMap<Any,Boolean>()
+        val fullSmall=delegate.getDeclaredMethod("getSmallIslandAnimState")
+        val getFloat=animState.getDeclaredMethod("getFloat",property)
+        val circleGeometry=listOf("CONTAINER_CLIP_START_PROGRESS","CONTAINER_CLIP_END_PROGRESS","CONTAINER_CLIP_TOP_PROGRESS",
+            "CONTAINER_CLIP_BOTTOM_PROGRESS","SMALL_ISLAND_SCALE")
+            .map {companion.javaClass.getMethod("get$it").invoke(companion)}
         module.hook(delegate.getDeclaredMethod("getHiddenAnimState")).intercept {chain ->
             val target=chain.proceed() ?: return@intercept null
             val view=viewField.get(chain.thisObject) as View
             if(!config().enabled || !config().windowReturn || !keepHidden(view,getState.invoke(view)?.javaClass?.simpleName)) return@intercept target
             val primary=(pkg.invoke(view) as? String)?.let {NativeIslandSlots.otherPrimary(it)} ?: return@intercept target
             val width=(smallWidth.invoke(view) as Number).toFloat()
+            val circle=fullSmall.invoke(chain.thisObject)
+            (background.invoke(view) as? View)?.z=0f
+            for(p in circleGeometry) add.invoke(target,p,getFloat.invoke(circle,p),LongArray(0))
             val center=SecondarySwipePolicy.mergeCenter(primary.left.toFloat(),primary.right.toFloat(),width)
             val x=center-view.resources.displayMetrics.widthPixels/2f
             for((name,value) in listOf("CONTAINER_X" to x,"CONTAINER_ALPHA" to 1f,"SMALL_ISLAND_ALPHA" to 1f,"SMALL_ISLAND_BLUR" to 0f))

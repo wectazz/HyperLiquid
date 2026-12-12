@@ -15,6 +15,8 @@ object NativeIslandSlots {
     @Volatile var secondaryPackage:String?=null
     private val promoteOnReturn=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val promoting=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val landed=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val pendingPromotions=java.util.concurrent.ConcurrentHashMap<String,()->Unit>()
     fun opening(pkg:String) {
         if(pkg==secondaryPackage) {promoteOnReturn.add(pkg);foregroundPrimaries.remove(pkg);return}
         promoteOnReturn.remove(pkg)
@@ -32,9 +34,13 @@ object NativeIslandSlots {
         if(System.nanoTime()-r.time>3_000_000_000L) {returns.remove(pkg,r);return null}
         return r.slot.content.get()
     }
-    fun promotes(pkg:String)=pkg in promoting
+    fun promotes(pkg:String)=pkg in promoting && pkg in landed
+    fun wantsPromotion(pkg:String)=pkg in promoting
+    fun whenLanded(pkg:String,action:()->Unit) {pendingPromotions[pkg]=action}
+    fun awaitingLanding()=returns.any {(pkg,r)->pkg !in landed && System.nanoTime()-r.time<3_000_000_000L}
+    fun landing(pkg:String) {landed.add(pkg);pendingPromotions.remove(pkg)?.invoke()}
     fun selectReturn(pkg:String) {promoting.add(pkg)}
-    fun endReturn(pkg:String) {returns.remove(pkg);promoting.remove(pkg)}
+    fun endReturn(pkg:String) {returns.remove(pkg);promoting.remove(pkg);landed.remove(pkg);pendingPromotions.remove(pkg)}
     fun impact() {impactSerial++;primary?.root?.get()?.postInvalidateOnAnimation()}
     fun otherPrimary(pkg:String):Rect?=(returns[pkg]?.slot ?: primary?.takeIf {it.pkg!=pkg})?.let {Rect(it.bounds)}
 }

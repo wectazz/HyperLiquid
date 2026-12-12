@@ -21,7 +21,7 @@ class IslandBridgeHooks(
     private val onTrace: (String) -> Unit,
     private val onError: (Throwable) -> Unit,
 ) {
-    private data class Pulse(val root:View,val sx:Float,val sy:Float,val px:Float,val py:Float,val spring:Spring,var time:Double)
+    private data class Pulse(val root:View,val sx:Float,val sy:Float,val px:Float,val py:Float,val spring:IslandFeedback,var time:Double)
     private data class Arrival(val root:View,val primary:View,val base:Float,val spring:Spring,var time:Double)
     private data class Stroke(val width: Float, val color: Int)
     private data class Candidate(val bounds: BridgeGeometry.Bounds, val identity: Int, val alpha: Float, val fill: Int, val stroke: Stroke, val background: Drawable, val root: View)
@@ -105,7 +105,7 @@ class IslandBridgeHooks(
             val separating = current.size >= baseline.size && current.values.count { it == "SmallIsland" } >=
                 baseline.values.count { it == "SmallIsland" }
             scheduled[window] = now + .02
-            if(settings.enabled) NativeIslandSlots.impact()
+            if(settings.enabled && !NativeIslandSlots.awaitingLanding()) NativeIslandSlots.impact()
             phases.getOrPut(window) { LiquidPair() }.begin(now, separating)
             armedUntil[window] = now + LiquidPair.PAIR_WAIT_SECONDS
             window.invalidate()
@@ -194,10 +194,12 @@ class IslandBridgeHooks(
             if (cardBlocks[window] == true && !hasExpanded(window)) {cardBlocks.remove(window);ordinaryCardCycles.remove(window)}
             val now = System.nanoTime() / 1e9
             pulses[window]?.let {p ->
+                val child=(p.root as? ViewGroup)?.let {if(it.childCount>0) it.getChildAt(0) else null}
+                val remainsPrimary=child!=null && baseType.isInstance(child) && getState.invoke(child)?.javaClass?.simpleName=="BigIsland"
                 p.spring.step((now-p.time).coerceAtLeast(0.0));p.time=now
-                val grow=1f+p.spring.x.toFloat().coerceIn(-.018f,.085f)
+                val grow=1f+p.spring.growth.toFloat()
                 p.root.scaleX=p.sx*grow;p.root.scaleY=p.sy*grow
-                if(p.spring.resting()) {p.root.scaleX=p.sx;p.root.scaleY=p.sy;p.root.pivotX=p.px;p.root.pivotY=p.py;pulses.remove(window)}
+                if(!remainsPrimary || p.spring.resting()) {p.root.scaleX=p.sx;p.root.scaleY=p.sy;p.root.pivotX=p.px;p.root.pivotY=p.py;pulses.remove(window)}
                 else window.postInvalidateOnAnimation()
             }
             arrivals[window]?.let {a ->
@@ -243,8 +245,9 @@ class IslandBridgeHooks(
                 observedImpact=NativeIslandSlots.impactSerial
                 val root=primaryRoot
                 val existing=pulses[window]
-                if(existing!=null) existing.spring.impulse(2.0) else {
-                    val spring=Spring(0.0,3.2).apply {configure(SpringParameters.durationBounce(.34,.25));retarget(0.0)}
+                if(existing!=null && existing.root===root) existing.spring.repeat() else {
+                    existing?.let {it.root.scaleX=it.sx;it.root.scaleY=it.sy;it.root.pivotX=it.px;it.root.pivotY=it.py}
+                    val spring=IslandFeedback()
                     val p=Pulse(root,root.scaleX,root.scaleY,root.pivotX,root.pivotY,spring,now)
                     root.pivotX=((edges[0].invoke(root) as Number).toFloat()+(edges[2].invoke(root) as Number).toFloat())/2
                     root.pivotY=((edges[1].invoke(root) as Number).toFloat()+(edges[3].invoke(root) as Number).toFloat())/2

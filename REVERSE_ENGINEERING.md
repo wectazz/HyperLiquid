@@ -1,5 +1,13 @@
 # Анализ предоставленных APK
 
+## Порядок смены и рост 0.6.12
+
+Рывок мог усиливаться несколькими независимыми сигналами: scene.begin и landing добавляли импульс root-пружине, а сохранённая Pulse продолжала менять scale старого root после Big → Small. Старый Spring.resting с abs(x-target)<0,05 также слишком груб для величины масштаба. IslandFeedback использует аналитические шаги oscillator и событие retarget на 85% цели; внутренних Euler/Bézier нет. Повторный запрос сохраняет x/velocity и меняет только target. На смене роли root пульс завершается с восстановлением scale/pivot.
+
+NativeIslandSlots отдельно хранит намерение promotion и факт landing. Пока окно летит, SideArrival удерживает выбранную активность справа и запоминает callback native обмена с оригинальными handler/hiddenList (View/handler через слабые ссылки). При alpha <0,15 и scale ≤1,35 targetScale callback вызывает native Big.handleReplacedState/stop, после чего отправляется close_app_end. BaseViewAction.handleCloseAnimEndForView сам только обновляет видимость, поэтому для поздней смены недостаточно одного close_app_end. После завершения/открытия pending callback удаляется.
+
+Для ручного Hidden getSmallIslandAnimState поставляет полный native clip и SMALL_ISLAND_SCALE вместо shrink-цели Hidden. Его побочный эффект Z=1 отменяется обратно на Z=0, чтобы круг уходил под основной контур. Конечный центр сохраняет внутри основной полный радиус круга. Штатные complete/cancel и очистка alpha сохранены. Поведение под пальцем остаётся без перемычки.
+
 ## Ручное скрытие 0.6.11
 
 Причина вида из записи: under-finger onSwipeSmallIslandToHiddenAnimation уменьшает обе оси и SMALL_ISLAND_ALPHA на прежнем месте; createHiddenProperties после отпускания также оставляет SmallIslandX и задаёт уменьшенный круг. Это штатное затухание, не поглощение основным островом.

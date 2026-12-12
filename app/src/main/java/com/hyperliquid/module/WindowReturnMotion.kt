@@ -33,5 +33,6 @@ class WindowReturnMotion(
         return Frame(cx.x,cy.x,scale,opacity.x.coerceIn(0.0,1.0),(32*progress).roundToInt(),cx.velocity,cy.velocity,scale*size.velocity)
     }
     // No invisible spring tail may hold the launcher's workspace in interruption mode.
+    fun readyForArrival(frame:Frame)=frame.alpha<.15 && frame.scale<=targetScale*1.35
     fun complete()=opacity.x<.002
 }

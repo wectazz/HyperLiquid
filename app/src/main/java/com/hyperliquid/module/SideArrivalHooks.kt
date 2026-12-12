@@ -54,8 +54,23 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
                 incoming?.let {state.invoke(it)?.javaClass?.simpleName},returning(incoming),false)) smallState.newInstance() else chain.proceed()
         }
         val replace=small.getDeclaredMethod("handleReplacedState",content,ArrayList::class.java,java.lang.Boolean::class.java)
-        module.hook(big.getDeclaredMethod("handleReplacedState",content,ArrayList::class.java,java.lang.Boolean::class.java)).intercept {chain ->
+        val replaceBig=big.getDeclaredMethod("handleReplacedState",content,ArrayList::class.java,java.lang.Boolean::class.java)
+        val stop=base.getDeclaredMethod("stop")
+        module.hook(replaceBig).intercept {chain ->
             val incoming=chain.getArg(0)
+            val name=incoming?.let {pkg.invoke(it) as? String}
+            if(name!=null && NativeIslandSlots.wantsPromotion(name) && !NativeIslandSlots.promotes(name)) {
+                val owner=java.lang.ref.WeakReference(chain.thisObject!!)
+                val selected=java.lang.ref.WeakReference(incoming)
+                val hidden=chain.getArg(1)
+                NativeIslandSlots.whenLanded(name) {
+                    val handler=owner.get();val view=selected.get()
+                    if(handler!=null && view!=null && state.invoke(view)?.javaClass?.simpleName !in listOf("Deleted","Empty")) {
+                        replaceBig.invoke(handler,view,hidden,false)
+                        stop.invoke(handler)
+                    }
+                }
+            }
             if(userHidden(incoming)) {
                 addState.invoke(chain.thisObject,incoming,changeState.invoke(state.invoke(incoming),hiddenState.newInstance()))
                 return@intercept null
@@ -84,7 +99,8 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
                 if(next!=null && small.isInstance(next)) {
                     if(isReturn) {
                         setCurrent.invoke(chain.thisObject,p)
-                        addState.invoke(chain.thisObject,p,changeState.invoke(state.invoke(p),bigState.newInstance()))
+                        if(state.invoke(p)?.javaClass?.simpleName!="BigIsland")
+                            addState.invoke(chain.thisObject,p,changeState.invoke(state.invoke(p),bigState.newInstance()))
                         if(smallCurrent.invoke(next)===p) setSmallCurrent.invoke(next,null)
                     }
                     if(smallCurrent.invoke(next)===incoming)

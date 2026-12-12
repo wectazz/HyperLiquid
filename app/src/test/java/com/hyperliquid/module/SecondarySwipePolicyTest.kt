@@ -6,8 +6,8 @@ import org.junit.Test
 class SecondarySwipePolicyTest {
     @Test fun hiddenCircleEndsInsideThePrimaryBeforeItDisappears() {
         val center=SecondarySwipePolicy.mergeCenter(361f,806f,106f)
-        assertTrue(center-106f*.3f>361f)
-        assertTrue(center+106f*.3f<806f)
+        assertTrue(center-106f*.5f>361f)
+        assertTrue(center+106f*.5f<806f)
     }
     @Test fun primaryLeftWithoutHiddenActivityOnlyGivesFeedback() {
         assertTrue(SecondarySwipePolicy.idlePrimaryLeft("SwipeLeft",true,false))

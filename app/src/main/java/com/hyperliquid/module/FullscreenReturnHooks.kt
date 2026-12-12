@@ -244,10 +244,11 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
                 value("widthVelocity",f.scaleVelocity*motion.sourceWidth);value("heightVelocity",f.scaleVelocity*motion.sourceHeight)
                 value("alpha",scene.initialAlpha*f.alpha)
                 syncAnimator(c,info)
-                if(!scene.arrivalSent && f.blur>=24) {
+                if(!scene.arrivalSent && motion.readyForArrival(f)) {
                     scene.arrivalSent=true
-                    NativeIslandSlots.impact()
+                    NativeIslandSlots.landing(read(c,"packageName") as String)
                     status.invoke(null,c,"close_app_end",false,true,null,"HyperLiquid early side arrival",false,42)
+                    NativeIslandSlots.impact()
                     trace("windowReturn early side arrival; native compact buffer can settle before release")
                 }
                 scene.frames++
