@@ -24,7 +24,7 @@ class WindowReturnMotionTest {
             repeat(hz*3) {
                 val f=m.step(1.0/hz)
                 if(m.readyForArrival(f) && !arrived) {
-                    assertTrue(f.alpha<.30 && f.scale<=m.targetScale*1.35)
+                    assertTrue(f.alpha<.55 && f.scale<=m.targetScale*2.0)
                     assertFalse(m.complete())
                     arrived=true
                 }
@@ -53,7 +53,7 @@ class WindowReturnMotionTest {
                 if(firstArrival==null && m.readyForArrival(f)) firstArrival=f
             }
             assertNotNull(firstArrival)
-            assertTrue(firstArrival!!.alpha in .15.. .30)
+            assertTrue("First arrival alpha=${firstArrival!!.alpha}",firstArrival!!.alpha in .30.. .55)
         }
     }
     private fun motion()=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,

@@ -1,5 +1,9 @@
 # Анализ предоставленных APK
 
+## Ограничение масштаба arrival 0.6.20
+
+Поднятие alpha-порога с 0,30 до 0,55 само по себе не сдвигало readyForArrival в тестовом полёте: scale<=1,35·targetScale оставался последним барьером. Для occupied-target он поднят до 2·targetScale; первый target сохраняет 1,35. Регрессионный тест теперь требует первого ready при alpha 0,30–0,55 на 60/120 Гц. x/y/scale springs и fade не изменены, сдвинут только native compact handoff.
+
 ## Сдвиг side arrival 0.6.19
 
 readyForArrival различает уже занятую основную (waitForPosition=false) и первое появление. Для занятого target порог alpha повышен с 0,15 до 0,30, scale<=targetScale*1,35 оставлен. Это запускает штатный close_app_end/native compact раньше внутри того же fade, не меняя аналитические x/y/scale, blur или время начала fade. Первый остров использует прежние 0,15. Delegate containerAlpha может отсутствовать до инициализации content; reader проверяет null и использует view.alpha.
