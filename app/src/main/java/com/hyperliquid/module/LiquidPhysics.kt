@@ -73,6 +73,11 @@ object LiquidSdf {
     fun surfaceGap(a: Shape, b: Shape) = hypot(
         max(0f, abs(b.x - a.x) - (a.width + b.width) / 2f),
         max(0f, abs(b.y - a.y) - (a.height + b.height) / 2f))
+    fun overlapSmoothing(a:Shape,b:Shape):Float {
+        val depth=((a.width+b.width)/2-abs(a.x-b.x))/min(a.width,b.width)
+        if(depth<=0f || depth>=1f) return 0f
+        return min(a.height,b.height)*.25f*sin(PI.toFloat()*depth)
+    }
 
     /** Bounded pressure with a nonzero derivative, instead of a flat min(k, maxK). */
     fun limitSmoothing(k: Float, saddle: Float, maximum: Float): Float {
@@ -126,6 +131,8 @@ class LiquidPair {
     private var start=Double.NEGATIVE_INFINITY
     private var previousGap=Float.NaN
     private var separating=true
+    private var manualMerge=false
+    val isManualMerge get()=manualMerge && !separating
     private var broken=false
     private var joined=false
     private var started=false
@@ -145,7 +152,7 @@ class LiquidPair {
             radiusA?.step(dt);radiusB?.step(dt);lastTime=time
         }
         neckActive=neckActive && separating && (neckSpring?.x ?: 0.0)>0
-        start=time;this.separating=separating;broken=false;joined=connectMerge && !separating;started=false
+        start=time;this.separating=separating;manualMerge=connectMerge && !separating;broken=false;joined=manualMerge;started=false
         impulsePending=true;peakGap=0f;handoff.retarget(1.0)
         phase=if(separating) LiquidPhase.STRETCHING else LiquidPhase.ATTRACTING
     }
@@ -197,6 +204,7 @@ class LiquidPair {
         val saddle=forNeckWidth(deformedA,deformedB,0f)
         var rawK=if(!active || !joined) 0f else LiquidSdf.limitSmoothing(
             unionSpring.x.toFloat().coerceIn(0f,4f)*unit,saddle,maximum)
+        if(active && manualMerge) rawK=max(rawK,LiquidSdf.overlapSmoothing(deformedA,deformedB))
         val formationWidth=neckThickness(deformedA,deformedB,rawK)
         val connectedDuration=neckResponse*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
         val tau=connectedDuration/crossing

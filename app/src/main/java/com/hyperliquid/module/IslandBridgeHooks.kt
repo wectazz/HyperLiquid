@@ -74,7 +74,7 @@ class IslandBridgeHooks(
         fun topology(window: ViewGroup,visibleOnly:Boolean=false): Map<Int, String> = (0 until window.childCount).mapNotNull {
             val root = window.getChildAt(it) as? ViewGroup
             val child = if (root != null && backgroundType.isInstance(root) && root.childCount > 0) root.getChildAt(0) else null
-            if (root == null || child == null || !baseType.isInstance(child) || (visibleOnly && (root.visibility!=View.VISIBLE || root.alpha<=.02f || child.alpha<=.02f))) null else {
+            if (root == null || child == null || !baseType.isInstance(child) || (visibleOnly && (root.visibility!=View.VISIBLE || root.alpha<=.02f || SecondarySwipeHooks.bodyAlpha(child)<=.02f))) null else {
                 val state = getState.invoke(child)?.javaClass?.simpleName
                 if (state in listOf("BigIsland", "SmallIsland")) System.identityHashCode(child) to state!! else null
             }
@@ -220,6 +220,7 @@ class IslandBridgeHooks(
             var primaryPackage:String?=null
             var primaryRoot:View?=null
             var primaryContent:View?=null
+            val windowLocation=IntArray(2);window.getLocationOnScreen(windowLocation)
             for(i in 0 until window.childCount) {
                 val root=window.getChildAt(i) as? ViewGroup ?: continue
                 if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue
@@ -227,8 +228,7 @@ class IslandBridgeHooks(
                 if(!contentType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="BigIsland") continue
                 val e=edges.map {(it.invoke(root) as Number).toFloat()}
                 val r=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(r)
-                val position=IntArray(2);root.getLocationOnScreen(position)
-                r.offset(position[0]-root.translationX,position[1]-root.translationY)
+                r.offset(root.left+windowLocation[0].toFloat(),root.top+windowLocation[1].toFloat())
                 if(r.width()>1 && r.height()>1) {
                     primary=android.graphics.Rect(r.left.toInt(),r.top.toInt(),r.right.toInt(),r.bottom.toInt())
                     primaryPackage=getPackage.invoke(child) as? String
@@ -237,6 +237,18 @@ class IslandBridgeHooks(
                 }
             }
             NativeIslandSlots.update(primary,primaryPackage,primaryRoot,primaryContent)
+            primary?.let {main ->
+                for(i in 0 until window.childCount) {
+                    val root=window.getChildAt(i) as? ViewGroup ?: continue
+                    if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.childCount==0) continue
+                    val child=root.getChildAt(0)
+                    if(!contentType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="SmallIsland") continue
+                    val e=edges.map {(it.invoke(root) as Number).toFloat()}
+                    val bounds=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(bounds)
+                    bounds.offset(root.left+windowLocation[0].toFloat(),root.top+windowLocation[1].toFloat())
+                    SecondarySwipeHooks.beforeDraw(child,main,bounds.left,bounds.right)
+                }
+            }
             if(NativeIslandSlots.impactSerial!=observedImpact && primaryRoot!=null && settings.enabled) {
                 observedImpact=NativeIslandSlots.impactSerial
                 val root=primaryRoot
@@ -263,7 +275,7 @@ class IslandBridgeHooks(
                         val root=window.getChildAt(i) as? ViewGroup ?: continue
                         if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue
                         val child=root.getChildAt(0)
-                        if(!baseType.isInstance(child) || child.alpha<=.02f) continue
+                        if(!baseType.isInstance(child) || SecondarySwipeHooks.bodyAlpha(child)<=.02f) continue
                         when(getState.invoke(child)?.javaClass?.simpleName) {
                             "BigIsland" -> {primaryRight=(edges[2].invoke(root) as Number).toFloat();mainRoot=root}
                             "SmallIsland" -> smallRoot=root
@@ -312,7 +324,7 @@ class IslandBridgeHooks(
                         val bounds = BridgeGeometry.Bounds(rect.left,rect.top,rect.right,rect.bottom)
                         if (!bounds.valid() || bounds.height > window.width*.15f || bounds.width < bounds.height*.6f) return@mapNotNull null
                         val style = styles[root] ?: Stroke(0f,Color.TRANSPARENT)
-                        val alpha = min(root.alpha,child.alpha)*body.alpha/255f
+                        val alpha = min(root.alpha,SecondarySwipeHooks.bodyAlpha(child))*body.alpha/255f
                         val fill = body.color?.defaultColor ?: return@mapNotNull null
                         Candidate(bounds,System.identityHashCode(root),alpha,fill,style,body,root)
                     }.sortedBy { it.bounds.cx }
@@ -345,7 +357,8 @@ class IslandBridgeHooks(
                                 fun color(c: Candidate) = (c.fill and 0x00ffffff) or
                                     ((Color.alpha(c.fill)*c.alpha).toInt().coerceIn(0,255) shl 24)
                                 val surface=surfaces.getOrPut(window) { LiquidSurface() }
-                                surface.draw(canvas,frame,color(a),color(b),a.stroke.color,min(a.stroke.width,b.stroke.width),camera)
+                                val commonFill=if(phase.isManualMerge) color(if(a.bounds.width>=b.bounds.width) a else b) else null
+                                surface.draw(canvas,frame,commonFill ?: color(a),commonFill ?: color(b),a.stroke.color,min(a.stroke.width,b.stroke.width),camera)
                                 // Scope is restored in finally even if Xiaomi's children throw.
                                 // No second black body or internal stock outline underneath the union.
                                 for (c in candidates) {

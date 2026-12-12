@@ -5,6 +5,12 @@ import org.junit.Test
 import kotlin.math.*
 
 class LiquidPhysicsTest {
+    @Test fun manualOverlapKeepsASmoothJunctionButDoesNotInflateAFullyAbsorbedCircle() {
+        val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+        assertEquals(0f,LiquidSdf.overlapSmoothing(main,LiquidSdf.Shape(877f,62f,106f,106f)),0f)
+        assertTrue(LiquidSdf.overlapSmoothing(main,LiquidSdf.Shape(820f,62f,106f,106f))>0f)
+        assertEquals(0f,LiquidSdf.overlapSmoothing(main,LiquidSdf.Shape(747f,62f,106f,106f)),0f)
+    }
     @Test fun releasedManualMergeFormsAConnectionAcrossTheExistingGap() {
         val pair=LiquidPair().apply {begin(0.0,false,true)}
         val main=LiquidSdf.Shape(583.5f,62f,445f,106f)

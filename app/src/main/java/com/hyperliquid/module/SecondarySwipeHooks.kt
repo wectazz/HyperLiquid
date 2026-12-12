@@ -15,6 +15,11 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         private val hiddenByUser=WeakHashMap<Any,Boolean>()
         private val merging=WeakHashMap<Any,Boolean>()
         fun isMerging(view:Any?)=merging[view]==true
+        private var occlude:((View,android.graphics.Rect,Float,Float)->Unit)?=null
+        private val masked=WeakHashMap<Any,Boolean>()
+        private var alphaReader:((View)->Float)?=null
+        fun bodyAlpha(view:View)=if(masked[view]==true || isMerging(view)) alphaReader?.invoke(view) ?: view.alpha else view.alpha
+        fun beforeDraw(view:View,primary:android.graphics.Rect,left:Float,right:Float) {occlude?.invoke(view,primary,left,right)}
         fun keepHidden(view:Any?,kind:String?):Boolean {
             if(view==null) return false
             if(kind!="Hidden") {hiddenByUser.remove(view);merging.remove(view);return false}
@@ -65,9 +70,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val big=handlers.getValue("BigIsland").invoke(owner)
             val small=handlers.getValue("SmallIsland").invoke(owner)
             val fx=(chain.getArg(0) as Number).toFloat()
-            val list=chain.getArg(3) as? List<*>
-            val hasHidden=list?.any {it!=null && getState.invoke(it)?.javaClass?.simpleName=="Hidden"}==true
-            if(target.big && fx<0 && !hasHidden) return@intercept null
+            if(target.big && fx<0) return@intercept null
             if(target.small && fx<0 && current.invoke(big)!=null) {
                 // The old native preview faded the circle before it reached the main body.
                 // Keep it intact until release; the Hidden transition owns the merge geometry.
@@ -89,9 +92,9 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             @Suppress("UNCHECKED_CAST") val list=chain.getArg(2) as? ArrayList<Any> ?: return@intercept chain.proceed()
             val secondary=current.invoke(small) as? View
             val saved=remembered[owner]?.get()
-            if(SecondarySwipePolicy.idlePrimaryLeft(name,target.big,list.any {getState.invoke(it)?.javaClass?.simpleName=="Hidden"})) {
+            if(SecondarySwipePolicy.idlePrimaryLeft(name,target.big)) {
                 NativeIslandSlots.impact()
-                trace("secondarySwipe primary left without hidden activity: feedback only")
+                trace("secondarySwipe primary left: feedback only; native slots unchanged")
                 return@intercept null
             }
             if(SecondarySwipePolicy.hide(name,target.small,secondary!=null)) {
@@ -134,11 +137,41 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         val smallWidth=base.getDeclaredMethod("getSmallIslandViewWidth")
         val background=base.getDeclaredMethod("getBackgroundView")
         val hiddenRoots=WeakHashMap<View,Float>()
+        val secondaryClips=WeakHashMap<View,android.graphics.Rect?>()
+        val alpha=delegate.getDeclaredField("containerAlpha").apply {isAccessible=true}
+        val getOwner=base.getDeclaredMethod("getAnimatorDelegate")
+        alphaReader={view -> alpha.getFloat(getOwner.invoke(view))}
+        occlude={view,primary,left,right ->
+            if(config().enabled && config().windowReturn && getState.invoke(view)?.javaClass?.simpleName=="SmallIsland") {
+                val location=IntArray(2);view.getLocationOnScreen(location)
+                val nativeAlpha=alpha.getFloat(getOwner.invoke(view))
+                val fraction=SecondarySwipePolicy.visibleFraction(left,right,primary.right.toFloat())
+                if(fraction<1f) {
+                    masked[view]=true
+                    if(!secondaryClips.containsKey(view)) secondaryClips[view]=view.clipBounds?.let {android.graphics.Rect(it)}
+                    val original=secondaryClips[view] ?: android.graphics.Rect(0,0,view.width,view.height)
+                    val cut=SecondarySwipePolicy.clipStart(primary.right-location[0].toFloat(),original.left,original.right)
+                    view.clipBounds=android.graphics.Rect(cut,original.top,original.right,original.bottom)
+                    view.alpha=nativeAlpha*fraction
+                } else {
+                    masked.remove(view)
+                    if(secondaryClips.containsKey(view)) view.clipBounds=secondaryClips.remove(view)
+                    view.alpha=nativeAlpha
+                }
+            } else if(masked.remove(view)==true) {
+                if(secondaryClips.containsKey(view)) view.clipBounds=secondaryClips.remove(view)
+                view.alpha=alpha.getFloat(getOwner.invoke(view))
+            }
+        }
         class Merge(val owner:WeakReference<Any>,val left:Float,val right:Float,val clip:android.graphics.Rect?) {
             var done=false
         }
         val merges=WeakHashMap<View,Merge>()
         module.hook(base.getDeclaredMethod("setState",state)).intercept {chain ->
+            val contentView=chain.thisObject as View
+            if(chain.getArg(0)?.javaClass?.simpleName!="SmallIsland" && secondaryClips.containsKey(contentView))
+                contentView.clipBounds=secondaryClips.remove(contentView)
+            if(chain.getArg(0)?.javaClass?.simpleName!="SmallIsland") masked.remove(contentView)
             if(chain.getArg(0)?.javaClass?.simpleName!="Hidden") {
                 val view=chain.thisObject as View
                 merges.remove(view)?.let {view.clipBounds=it.clip}
@@ -177,7 +210,6 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         val holder=updater.getDeclaredField("view").apply {isAccessible=true}
         val startClip=props.getDeclaredMethod("getContainerClipStart")
         val endClip=props.getDeclaredMethod("getContainerClipEnd")
-        val alpha=delegate.getDeclaredField("containerAlpha").apply {isAccessible=true}
         module.hook(updater.getDeclaredMethod("updateContainer",props)).intercept {chain ->
             val result=chain.proceed()
             val view=holder.get(chain.thisObject) as View
@@ -199,6 +231,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                 val original=merge.clip ?: android.graphics.Rect(0,0,view.width,view.height)
                 val cut=SecondarySwipePolicy.clipStart(merge.right-location[0],original.left,original.right)
                 view.clipBounds=android.graphics.Rect(cut,original.top,original.right,original.bottom)
+                view.alpha=(merge.owner.get()?.let {alpha.getFloat(it)} ?: view.alpha)*SecondarySwipePolicy.visibleFraction(left,right,merge.right)
             }
             result
         }
