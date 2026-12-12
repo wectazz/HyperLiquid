@@ -3,6 +3,7 @@ package com.hyperliquid.module
 import android.content.res.Configuration
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.abs
 import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
 import java.util.ArrayList
@@ -26,17 +27,23 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             return hiddenByUser[view]==true
         }
     }
-    private data class Touch(val small:Boolean,val big:Boolean)
+    private data class Touch(val small:Boolean,val big:Boolean,val window:View,val cancelled:Boolean,val default:Boolean)
     fun install() {
         val touch=loader.loadClass("miui.systemui.dynamicisland.touch.domain.interactor.DynamicIslandTouchInteractor")
         val smallDown=touch.getDeclaredField("downInSmallIsland").apply {isAccessible=true}
         val bigDown=touch.getDeclaredField("downInBigIsland").apply {isAccessible=true}
+        val defaultDown=touch.getDeclaredField("downInDefault").apply {isAccessible=true}
         val windowField=touch.getDeclaredField("windowView").apply {isAccessible=true}
         val active=ThreadLocal<Touch>()
         val content=loader.loadClass("miui.systemui.dynamicisland.window.content.DynamicIslandContentView")
         val baseContent=loader.loadClass("miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView")
         val state=loader.loadClass("miui.systemui.dynamicisland.event.DynamicIslandState")
         val getState=baseContent.getDeclaredMethod("getState")
+        val getBackground=baseContent.getDeclaredMethod("getBackgroundView")
+        val background=loader.loadClass("miui.systemui.dynamicisland.DynamicIslandBackgroundView")
+        val leftEdge=background.getDeclaredMethod("getActualLeft")
+        val rightEdge=background.getDeclaredMethod("getActualWidth")
+        val stretches=WeakHashMap<View,IslandStretch>()
         val change=state.getDeclaredMethod("changeToState",state)
         val bigState=loader.loadClass("${state.name}\$BigIsland").getDeclaredConstructor()
         val base=loader.loadClass("miui.systemui.dynamicisland.event.handler.StateHandler")
@@ -58,8 +65,12 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             if(!config().enabled || !config().windowReturn || c.orientation!=Configuration.ORIENTATION_PORTRAIT || c.smallestScreenWidthDp>=600)
                 return@intercept chain.proceed()
             val previous=active.get()
-            active.set(Touch(smallDown.getBoolean(chain.thisObject),bigDown.getBoolean(chain.thisObject)))
-            try {chain.proceed()} finally {if(previous==null) active.remove() else active.set(previous)}
+            val motion=chain.getArg(0) as MotionEvent
+            active.set(Touch(smallDown.getBoolean(chain.thisObject),bigDown.getBoolean(chain.thisObject),view,motion.actionMasked==MotionEvent.ACTION_CANCEL,defaultDown.getBoolean(chain.thisObject)))
+            try {chain.proceed()} finally {
+                if(motion.actionMasked==MotionEvent.ACTION_UP || motion.actionMasked==MotionEvent.ACTION_CANCEL) stretches[view]?.release()
+                if(previous==null) active.remove() else active.set(previous)
+            }
         }
         module.hook(swipe.getDeclaredMethod("handleSwipe",Float::class.javaPrimitiveType,Float::class.javaPrimitiveType,
             Boolean::class.javaPrimitiveType,ArrayList::class.java)).intercept {chain ->
@@ -70,13 +81,43 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val big=handlers.getValue("BigIsland").invoke(owner)
             val small=handlers.getValue("SmallIsland").invoke(owner)
             val fx=(chain.getArg(0) as Number).toFloat()
-            if(target.big && fx<0) return@intercept null
-            if(target.small && fx<0 && current.invoke(big)!=null) {
-                // The old native preview faded the circle before it reached the main body.
-                // Keep it intact until release; the Hidden transition owns the merge geometry.
-                null
-            } else if(target.big && fx>0 && current.invoke(small)==null && remembered[owner]?.get()!=null) null
-            else chain.proceed()
+            val fy=(chain.getArg(1) as Number).toFloat()
+            if(abs(fx)<=abs(fy)) {stretches[target.window]?.release();return@intercept chain.proceed()}
+            // Compact horizontal previews must not rotate Xiaomi's entire slot queue.
+            val hiddenList=chain.getArg(3) as? ArrayList<*>
+            val available=hiddenList?.any {it!=null && getState.invoke(it)?.javaClass?.simpleName=="Hidden"}==true
+            val preview=SecondarySwipePolicy.action(if(fx<0) "SwipeLeft" else "SwipeRight",target.big,target.small,
+                current.invoke(big)!=null,current.invoke(small)!=null,available)
+            val outward=preview==SecondarySwipePolicy.Action.STRETCH
+            if(target.default && current.invoke(big)==null) return@intercept null
+            val holder=(if(target.big) current.invoke(big) else if(target.small) current.invoke(small) else null) as? View
+            if(holder==null) return@intercept chain.proceed()
+            if(outward) {
+                val root=getBackground.invoke(holder) as? View
+                if(root!=null) {
+                    var stretch=stretches[target.window]
+                    if(stretch==null || stretch.root!==root || stretch.finished) {
+                        stretch?.close()
+                        val left=(leftEdge.invoke(root) as Number).toFloat()
+                        val right=(rightEdge.invoke(root) as Number).toFloat()
+                        if(right>left) {
+                            val expected=getState.invoke(holder)?.javaClass?.simpleName
+                            stretch=IslandStretch(root,right-left,if(fx<0) right else left,
+                                {config().enabled && config().windowReturn && getState.invoke(holder)?.javaClass?.simpleName==expected},trace,
+                                {closed -> if(stretches[target.window]===closed) stretches.remove(target.window)})
+                            stretches[target.window]=stretch
+                        } else stretch=null
+                    }
+                    stretch?.pull(abs(fx).toDouble())
+                }
+            } else stretches[target.window]?.release()
+            null
+        }
+        module.hook(swipe.getDeclaredMethod("resetSwipe",Float::class.javaPrimitiveType,Float::class.javaPrimitiveType,ArrayList::class.java)).intercept {chain ->
+            val target=active.get()
+            val fx=(chain.getArg(0) as Number).toFloat();val fy=(chain.getArg(1) as Number).toFloat()
+            if(target!=null && (target.big || target.small) && abs(fx)>abs(fy) &&
+                current.invoke(handlers.getValue("Expanded").invoke(chain.thisObject))==null) null else chain.proceed()
         }
         module.hook(swipe.getDeclaredMethod("handleAppEvent",loader.loadClass("miui.systemui.dynamicisland.event.DynamicIslandEvent"),
             content,ArrayList::class.java)).intercept {chain ->
@@ -86,42 +127,81 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val small=handlers.getValue("SmallIsland").invoke(owner)
             val hidden=handlers.getValue("Hidden").invoke(owner)
             val expanded=handlers.getValue("Expanded").invoke(owner)
-            val primary=current.invoke(big) ?: return@intercept chain.proceed()
+            val primary=current.invoke(big)
             if(current.invoke(expanded)!=null) return@intercept chain.proceed()
             val name=chain.getArg(0)?.javaClass?.simpleName
             @Suppress("UNCHECKED_CAST") val list=chain.getArg(2) as? ArrayList<Any> ?: return@intercept chain.proceed()
             val secondary=current.invoke(small) as? View
-            val saved=remembered[owner]?.get()
-            if(SecondarySwipePolicy.idlePrimaryLeft(name,target.big)) {
-                NativeIslandSlots.impact()
-                trace("secondarySwipe primary left: feedback only; native slots unchanged")
-                return@intercept null
+            fun validHidden(v:Any?)=v!=null && list.any {it===v} && getState.invoke(v)?.javaClass?.simpleName=="Hidden"
+            val saved=remembered[owner]?.get()?.takeIf {validHidden(it)} ?: list.firstOrNull {validHidden(it)}
+            if(target.cancelled && name in listOf("SwipeLeft","SwipeRight")) return@intercept null
+            if(primary==null) {
+                if(target.default && name=="SwipeLeft" && saved!=null) {
+                    list.removeAll {it===saved};hiddenByUser.remove(saved);remembered.remove(owner)
+                    fill.invoke(hidden,list)
+                    setCurrent.invoke(big,saved)
+                    add.invoke(big,saved,change.invoke(getState.invoke(saved),bigState.newInstance()))
+                    stop.invoke(handlers.getValue("").invoke(owner))
+                    trace("secondarySwipe restored last hidden activity from default camera area")
+                    return@intercept null
+                }
+                return@intercept chain.proceed()
             }
-            if(SecondarySwipePolicy.hide(name,target.small,secondary!=null)) {
-                merging[secondary!!]=true
-                setCurrent.invoke(small,null)
-                replace.invoke(hidden,secondary,list,true)
-                hiddenByUser[secondary!!]=true
-                remembered[owner]=WeakReference(secondary!!)
-                add.invoke(big,primary,change.invoke(getState.invoke(primary),bigState.newInstance()))
-                stop.invoke(handlers.getValue("").invoke(owner))
-                trace("secondarySwipe hidden secondary; primary retained; activity not stopped")
-                null
-            } else if(SecondarySwipePolicy.restore(name,target.big,secondary==null,
-                    saved!=null && list.any {it===saved} && getState.invoke(saved)?.javaClass?.simpleName=="Hidden")) {
-                list.removeAll {it===saved}
-                hiddenByUser.remove(saved)
-                fill.invoke(hidden,list)
-                replace.invoke(small,saved,list,true)
-                add.invoke(big,primary,change.invoke(getState.invoke(primary),bigState.newInstance()))
-                stop.invoke(handlers.getValue("").invoke(owner))
-                remembered.remove(owner)
-                trace("secondarySwipe restored hidden activity to secondary; primary retained")
-                null
-            } else chain.proceed()
+            fun keepPrimary() {
+                if(getState.invoke(primary)?.javaClass?.simpleName!="BigIsland")
+                    add.invoke(big,primary,change.invoke(getState.invoke(primary),bigState.newInstance()))
+            }
+            when(SecondarySwipePolicy.action(name,target.big,target.small,true,secondary!=null,saved!=null)) {
+                SecondarySwipePolicy.Action.HIDE_PRIMARY -> {
+                    stretches.remove(target.window)?.close()
+                    setCurrent.invoke(big,null)
+                    if(secondary!=null) setCurrent.invoke(small,null)
+                    replace.invoke(hidden,primary,list,true)
+                    hiddenByUser[primary]=true
+                    remembered[owner]=WeakReference(primary as View)
+                    if(secondary!=null) {
+                        setCurrent.invoke(big,secondary)
+                        add.invoke(big,secondary,change.invoke(getState.invoke(secondary),bigState.newInstance()))
+                    }
+                    stop.invoke(handlers.getValue("").invoke(owner))
+                    trace("secondarySwipe primary right: hidden primary, secondary promoted")
+                    null
+                }
+                SecondarySwipePolicy.Action.HIDE_SECONDARY -> {
+                    merging[secondary!!]=true
+                    setCurrent.invoke(small,null)
+                    replace.invoke(hidden,secondary,list,true)
+                    hiddenByUser[secondary]=true
+                    remembered[owner]=WeakReference(secondary)
+                    keepPrimary()
+                    stop.invoke(handlers.getValue("").invoke(owner))
+                    trace("secondarySwipe secondary left: hidden with primary retained")
+                    null
+                }
+                SecondarySwipePolicy.Action.RESTORE -> {
+                    stretches.remove(target.window)?.close()
+                    list.removeAll {it===saved}
+                    hiddenByUser.remove(saved)
+                    if(secondary!=null) {
+                        setCurrent.invoke(small,null)
+                        merging[secondary]=true
+                        replace.invoke(hidden,secondary,list,true)
+                        hiddenByUser[secondary]=true
+                        remembered[owner]=WeakReference(secondary)
+                    } else remembered.remove(owner)
+                    fill.invoke(hidden,list)
+                    replace.invoke(small,saved,list,true)
+                    keepPrimary()
+                    stop.invoke(handlers.getValue("").invoke(owner))
+                    trace("secondarySwipe outward: restored hidden activity to secondary")
+                    null
+                }
+                SecondarySwipePolicy.Action.STRETCH -> {stretches[target.window]?.release();null}
+                SecondarySwipePolicy.Action.NATIVE -> chain.proceed()
+            }
         }
         installHideMotion(baseContent,content,state,getState)
-        trace("secondarySwipe installed: secondary left hides, primary right restores")
+        trace("secondarySwipe installed: inward hides, outward restores, finger-driven stretch")
     }
 
     private fun installHideMotion(base:Class<*>,content:Class<*>,state:Class<*>,getState:java.lang.reflect.Method) {
@@ -190,7 +270,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val target=chain.proceed() ?: return@intercept null
             val view=viewField.get(chain.thisObject) as View
             if(merges[view]?.done==true) return@intercept target
-            if(!config().enabled || !config().windowReturn || !keepHidden(view,getState.invoke(view)?.javaClass?.simpleName)) return@intercept target
+            if(!config().enabled || !config().windowReturn || !isMerging(view) || !keepHidden(view,getState.invoke(view)?.javaClass?.simpleName)) return@intercept target
             val primary=(pkg.invoke(view) as? String)?.let {NativeIslandSlots.otherPrimary(it)} ?: return@intercept target
             val width=(smallWidth.invoke(view) as Number).toFloat()
             val circle=fullSmall.invoke(chain.thisObject)

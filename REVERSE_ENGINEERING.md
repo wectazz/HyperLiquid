@@ -1,5 +1,15 @@
 # Анализ предоставленных APK
 
+## Направленные compact-жесты 0.6.23
+
+Touch-context берётся из известных downInBigIsland/downInSmallIsland/downInDefault и ограничен вызовом DynamicIslandTouchInteractor.onTouchEvent. В SwipeEventCoordinator.handleSwipe горизонтальные compact previews больше не отправляются всем native handlers сразу: это меняло общую очередь, хотя пользователь трогал конкретную капсулу. Направление физического движения и touched slot определяют shared policy. На release handleAppEvent вызывает original Hidden/Small handlers, а продвижение Small→Big использует точный setCurrent/addState, обходя auto-arrival-routing.
+
+Скрытая выбирается сначала из remembered user-hidden, затем из настоящих Hidden в hiddenList; Empty не берётся. Основная вправо: clear Big/Small current, Hidden.handleReplacedState(primary,true), promote secondary через Big setCurrent/addState. Правая влево сохраняет прежний custom merge. Основная влево восстанавливает только при свободном правом слоте; правая вправо меняет себя на Hidden-activity, сохраняя старую правую в Hidden. Повторный Big→Big при keepPrimary не отправляется. Если последняя основная скрыта, default-camera left возвращает сохранённую активность в Big.
+
+getHiddenAnimState manual-merge override теперь ограничен isMerging: скрытая основная не превращается в малый круг только из-за общего userHidden-флага. Правила перемычки/fixed tempo не изменены.
+
+IslandRubber использует exact Spring: follow duration 0,20/bounce 0, release 0,28/0,18, target=rubber(abs(dx),0,12·width). При retarget не сбрасываются x/v. IslandStretch меняет scaleX исходного background-root с pivot на противоположном крае; контур, текст и иконки двигаются единым блоком. Это не inverse-компенсация детей, не новый фон и не системный overlay. Callback проверяет состояние/attached/config, восстанавливает scale/pivot и удаляет себя при завершении. ACTION_CANCEL не коммитит новый compact swap/hide.
+
 ## Появление до fade 0.6.22
 
 sideArrivalAdvance теперь clamped в 0–2 и в Config, и в motion; UI использует тот же диапазон. Формулы прежние: alphaThreshold=0,10+0,75·a, scaleLimit=1,10+1,50·a. При a>1,2 alphaThreshold>1, поэтому arrival может начаться до fade; scale-барьер продолжает действовать (4,1·targetScale на максимуме). Spring/fade-параметры и ветка первого острова сохранены. Значения 0–1 не мигрируют и ведут себя как раньше.

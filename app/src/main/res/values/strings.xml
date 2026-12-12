@@ -37,7 +37,7 @@
     <string name="motion" formatted="false">Motion</string>
     <string name="swipe_sensitivity" formatted="false">Swipe sensitivity</string>
     <string name="swipe_summary" formatted="false">How quickly the card shrinks during an upward swipe</string>
-    <string name="native_rendering" formatted="false">Native Xiaomi content and gestures; liquid background during compact transitions.</string>
+    <string name="native_rendering" formatted="false">Swipe toward the centre to hide, away from it to restore. If restoration is unavailable, the capsule stretches and springs back. Xiaomi content is preserved.</string>
     <string name="appearance" formatted="false">Appearance</string>
     <string name="theme" formatted="false">Theme</string>
     <string name="theme_system" formatted="false">System</string>

@@ -22,23 +22,22 @@ class SecondarySwipePolicyTest {
         assertTrue(center-106f*.5f>361f)
         assertTrue(center+106f*.5f<806f)
     }
-    @Test fun primaryLeftAlwaysOnlyGivesFeedback() {
-        assertTrue(SecondarySwipePolicy.idlePrimaryLeft("SwipeLeft",true))
-        assertFalse(SecondarySwipePolicy.idlePrimaryLeft("SwipeLeft",false))
-        assertFalse(SecondarySwipePolicy.idlePrimaryLeft("SwipeRight",true))
+    @Test fun inwardSwipesHideOnlyTheTouchedActivity() {
+        assertEquals(SecondarySwipePolicy.Action.HIDE_PRIMARY,SecondarySwipePolicy.action("SwipeRight",true,false,true,true,false))
+        assertEquals(SecondarySwipePolicy.Action.HIDE_SECONDARY,SecondarySwipePolicy.action("SwipeLeft",false,true,true,true,false))
+        assertEquals(SecondarySwipePolicy.Action.HIDE_PRIMARY,SecondarySwipePolicy.action("SwipeRight",true,false,true,false,true))
     }
-    @Test fun onlySecondaryLeftHides() {
-        assertTrue(SecondarySwipePolicy.hide("SwipeLeft",true,true))
-        assertFalse(SecondarySwipePolicy.hide("SwipeLeft",false,true))
-        assertFalse(SecondarySwipePolicy.hide("SwipeRight",true,true))
-        assertFalse(SecondarySwipePolicy.hide("SwipeLeft",true,false))
+    @Test fun outwardSwipesRestoreWithoutReplacingAnOccupiedPrimary() {
+        assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeLeft",true,false,true,false,true))
+        assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeRight",false,true,true,true,true))
+        assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeLeft",true,false,true,true,true))
     }
-    @Test fun primaryRightRestoresOnlyAnExistingHiddenActivityIntoAnEmptySlot() {
-        assertTrue(SecondarySwipePolicy.restore("SwipeRight",true,true,true))
-        assertFalse(SecondarySwipePolicy.restore("SwipeRight",false,true,true))
-        assertFalse(SecondarySwipePolicy.restore("SwipeRight",true,false,true))
-        assertFalse(SecondarySwipePolicy.restore("SwipeRight",true,true,false))
-        assertFalse(SecondarySwipePolicy.restore("SwipeLeft",true,true,true))
+    @Test fun nothingHiddenMeansStretchWithoutSlotChanges() {
+        for(small in listOf(false,true))
+            assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeLeft",true,false,true,small,false))
+        assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",false,true,true,true,false))
+        assertEquals(SecondarySwipePolicy.Action.NATIVE,SecondarySwipePolicy.action("Other",true,false,true,true,false))
+        assertEquals(SecondarySwipePolicy.Action.NATIVE,SecondarySwipePolicy.action("SwipeLeft",false,false,true,true,true))
     }
     @Test fun nativeHiddenTransitionsCanStartABridge() {
         assertTrue(BridgeGeometry.isCommittedTransition("SmallIsland","Hidden"))
