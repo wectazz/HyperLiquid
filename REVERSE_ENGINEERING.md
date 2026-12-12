@@ -1,5 +1,15 @@
 # Анализ предоставленных APK
 
+## Сдвиг side arrival 0.6.19
+
+readyForArrival различает уже занятую основную (waitForPosition=false) и первое появление. Для занятого target порог alpha повышен с 0,15 до 0,30, scale<=targetScale*1,35 оставлен. Это запускает штатный close_app_end/native compact раньше внутри того же fade, не меняя аналитические x/y/scale, blur или время начала fade. Первый остров использует прежние 0,15. Delegate containerAlpha может отсутствовать до инициализации content; reader проверяет null и использует view.alpha.
+
+## Порядок arrival и маски 0.6.18
+
+В dispatchDraw 0.6.17 beforeDraw/occlusion исполнялся до обнаружения второй видимой compact-капсулы. Затем Arrival устанавливал root.translationX внутрь основной. В первом кадре использовалась маска от старого положения, а в следующем — уже от нового. Дополнительный nativeAlpha*visibleFraction менял alpha целого content-view, включая его штатную заливку; при переходе между scoped SDF и native фоном это могло дать прозрачность. Теперь occlusion расположен после инициализации/шага Arrival. Для Small emergence оставлен spatial clip и native containerAlpha, bodyAlpha всегда читает delegate containerAlpha.
+
+0.6.17 также принудительно подняла positional damping до critical и ожидала область ±25% targetWidth/Height как до fade, так и при readyForArrival. На реальном журнале второй compact подготавливается лишь через ≈0,54 с. 0.6.18 возвращает выбранные параметры cx/cy/scale. Pending.existingPrimary отключает позиционный барьер для занятой основной; при первом острове барьер остаётся только до начала fade, затем готовность не теряется при отскоке центра. Входящие скорости сохраняются.
+
 ## Видимость merge и посадка первого острова 0.6.17
 
 LiquidPair может переиспользоваться до завершения предыдущего split. begin сохраняет x/velocity handoff и ретаргетит его в 1; при недавнем split фактический вес остаётся близким к нулю. Пока он восстанавливается, Small уже входит внутрь Big, поэтому новый connectMerge визуально почти не заметен. У активного ручного merge до retiring visibility-weight равен 1; union/neck/tip/radius-пружины не сбрасываются. В остальных состояниях остаётся штатное сглаженное handoff-завершение.

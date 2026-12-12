@@ -18,7 +18,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         private var occlude:((View,android.graphics.Rect,Float,Float)->Unit)?=null
         private val masked=WeakHashMap<Any,Boolean>()
         private var alphaReader:((View)->Float)?=null
-        fun bodyAlpha(view:View)=if(masked[view]==true || isMerging(view)) alphaReader?.invoke(view) ?: view.alpha else view.alpha
+        fun bodyAlpha(view:View)=alphaReader?.invoke(view) ?: view.alpha
         fun beforeDraw(view:View,primary:android.graphics.Rect,left:Float,right:Float) {occlude?.invoke(view,primary,left,right)}
         fun keepHidden(view:Any?,kind:String?):Boolean {
             if(view==null) return false
@@ -140,11 +140,11 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         val secondaryClips=WeakHashMap<View,android.graphics.Rect?>()
         val alpha=delegate.getDeclaredField("containerAlpha").apply {isAccessible=true}
         val getOwner=base.getDeclaredMethod("getAnimatorDelegate")
-        alphaReader={view -> alpha.getFloat(getOwner.invoke(view))}
+        alphaReader={view -> getOwner.invoke(view)?.let {alpha.getFloat(it)} ?: view.alpha}
         occlude={view,primary,left,right ->
             if(config().enabled && config().windowReturn && getState.invoke(view)?.javaClass?.simpleName=="SmallIsland") {
                 val location=IntArray(2);view.getLocationOnScreen(location)
-                val nativeAlpha=alpha.getFloat(getOwner.invoke(view))
+                val nativeAlpha=alphaReader!!.invoke(view)
                 val fraction=SecondarySwipePolicy.visibleFraction(left,right,primary.right.toFloat())
                 if(fraction<1f) {
                     masked[view]=true
@@ -152,7 +152,8 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                     val original=secondaryClips[view] ?: android.graphics.Rect(0,0,view.width,view.height)
                     val cut=SecondarySwipePolicy.clipStart(primary.right-location[0].toFloat(),original.left,original.right)
                     view.clipBounds=android.graphics.Rect(cut,original.top,original.right,original.bottom)
-                    view.alpha=nativeAlpha*fraction
+                    // Spatial clipping owns emergence; do not also fade the whole native body.
+                    view.alpha=nativeAlpha
                 } else {
                     masked.remove(view)
                     if(secondaryClips.containsKey(view)) view.clipBounds=secondaryClips.remove(view)
@@ -160,7 +161,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                 }
             } else if(masked.remove(view)==true) {
                 if(secondaryClips.containsKey(view)) view.clipBounds=secondaryClips.remove(view)
-                view.alpha=alpha.getFloat(getOwner.invoke(view))
+                view.alpha=alphaReader!!.invoke(view)
             }
         }
         class Merge(val owner:WeakReference<Any>,val left:Float,val right:Float,val clip:android.graphics.Rect?) {

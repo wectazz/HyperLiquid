@@ -238,18 +238,6 @@ class IslandBridgeHooks(
                 }
             }
             NativeIslandSlots.update(primary,primaryPackage,primaryRoot,primaryContent)
-            primary?.let {main ->
-                for(i in 0 until window.childCount) {
-                    val root=window.getChildAt(i) as? ViewGroup ?: continue
-                    if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.childCount==0) continue
-                    val child=root.getChildAt(0)
-                    if(!contentType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="SmallIsland") continue
-                    val e=edges.map {(it.invoke(root) as Number).toFloat()}
-                    val bounds=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(bounds)
-                    bounds.offset(root.left+windowLocation[0].toFloat(),root.top+windowLocation[1].toFloat())
-                    SecondarySwipeHooks.beforeDraw(child,main,bounds.left,bounds.right)
-                }
-            }
             if(NativeIslandSlots.impactSerial!=observedImpact && primaryRoot!=null && settings.enabled) {
                 observedImpact=NativeIslandSlots.impactSerial
                 val root=primaryRoot
@@ -301,6 +289,18 @@ class IslandBridgeHooks(
                 if(!phases.containsKey(window)) {
                     schedule(window,previousVisible,now)
                     onTrace("liquid appearance: second visible compact capsule")
+                }
+            }
+            primary?.let {main ->
+                for(i in 0 until window.childCount) {
+                    val root=window.getChildAt(i) as? ViewGroup ?: continue
+                    if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.childCount==0) continue
+                    val child=root.getChildAt(0)
+                    if(!contentType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="SmallIsland") continue
+                    val e=edges.map {(it.invoke(root) as Number).toFloat()}
+                    val bounds=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(bounds)
+                    bounds.offset(root.left+windowLocation[0].toFloat(),root.top+windowLocation[1].toFloat())
+                    SecondarySwipeHooks.beforeDraw(child,main,bounds.left,bounds.right)
                 }
             }
             if (!settings.enabled || !settings.liquidBridge || failures >= 3 || touching[window] == true ||

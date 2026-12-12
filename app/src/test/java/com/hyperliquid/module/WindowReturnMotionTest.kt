@@ -6,7 +6,7 @@ import org.junit.Test
 class WindowReturnMotionTest {
     @Test fun shrinkingAloneCannotFadeAWindowThatHasNotReachedTheIsland() {
         val m=WindowReturnMotion(1220.0,2712.0,610.0,2000.0,.8,
-            0.0,20000.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.42,.32))
+            0.0,20000.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.42,.32),waitForPosition=true)
         var sawSmallButDistant=false
         repeat(30) {
             val f=m.step(1.0/120)
@@ -24,13 +24,36 @@ class WindowReturnMotionTest {
             repeat(hz*3) {
                 val f=m.step(1.0/hz)
                 if(m.readyForArrival(f) && !arrived) {
-                    assertTrue(f.alpha<.15 && f.scale<=m.targetScale*1.35)
+                    assertTrue(f.alpha<.30 && f.scale<=m.targetScale*1.35)
                     assertFalse(m.complete())
                     arrived=true
                 }
                 if(arrived && !m.complete()) remainingFrames++
             }
             assertTrue(arrived && remainingFrames>=4)
+        }
+    }
+    @Test fun occupiedTargetDoesNotWaitForPositionSettlingBeforePreparingTheCapsule() {
+        for(hz in listOf(60,120)) {
+            val m=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,
+                40.0,-1500.0,-.7,610.0,62.0,392.0,106.0,SpringParameters.durationBounce(.635,.32))
+            var arrivalAt=Double.POSITIVE_INFINITY
+            repeat(hz) { i ->
+                val f=m.step(1.0/hz)
+                if(m.readyForArrival(f)) arrivalAt=minOf(arrivalAt,(i+1).toDouble()/hz)
+            }
+            assertTrue("Arrival delayed: $arrivalAt s at $hz Hz",arrivalAt<.45)
+        }
+    }
+    @Test fun sideCapsulePreparesDuringTheWindowFadeWithoutChangingTheFlight() {
+        for(hz in listOf(60,120)) {
+            val m=motion();var firstArrival:WindowReturnMotion.Frame?=null
+            repeat(hz) {
+                val f=m.step(1.0/hz)
+                if(firstArrival==null && m.readyForArrival(f)) firstArrival=f
+            }
+            assertNotNull(firstArrival)
+            assertTrue(firstArrival!!.alpha in .15.. .30)
         }
     }
     private fun motion()=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,
