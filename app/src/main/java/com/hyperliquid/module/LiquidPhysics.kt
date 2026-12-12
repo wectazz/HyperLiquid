@@ -91,6 +91,25 @@ object LiquidSdf {
         return min(a.height,b.height)*.25f*sin(PI.toFloat()*depth)
     }
 
+    /** Invert visible detached-tip reach, rather than fading pressure through its saddle. */
+    fun detachedSmoothing(a:Shape,b:Shape,remaining:Float):Float {
+        if(remaining<=.0001f) return 0f
+        val y=(a.y+b.y)/2f
+        var lo=a.x;var hi=a.x+a.width/2+abs(a.tip)+2f
+        repeat(20) {val x=(lo+hi)/2;if(distance(a,x,y)<0f) lo=x else hi=x}
+        val endA=(lo+hi)/2
+        lo=b.x-b.width/2-abs(b.tip)-2f;hi=b.x
+        repeat(20) {val x=(lo+hi)/2;if(distance(b,x,y)>0f) lo=x else hi=x}
+        val endB=(lo+hi)/2
+        if(endB<=endA) return 0f
+        val reach=(endB-endA)*.5f*remaining.coerceIn(0f,1f)
+        fun required(x:Float):Float {
+            val da=distance(a,x,y).coerceAtLeast(0f);val db=distance(b,x,y).coerceAtLeast(0f)
+            return da+db+2*sqrt(da*db)
+        }
+        return min(required(endA+reach),required(endB-reach))
+    }
+
     /** Bounded pressure with a nonzero derivative, instead of a flat min(k, maxK). */
     fun limitSmoothing(k: Float, saddle: Float, maximum: Float): Float {
         if(k<=0f) return 0f
@@ -132,7 +151,7 @@ class LiquidPair {
         const val PAIR_WAIT_SECONDS=2.6
     }
     private val unionSpring=Spring()
-    private val mergeFormation=Spring()
+    private val tipRetraction=Spring(1.0)
     private var neckOrigin=0.0
     private var neckStarted=0.0
     private var neckVelocity=0.0
@@ -154,20 +173,20 @@ class LiquidPair {
     private var impulsePending=false
     private var peakGap=0f
 
-    fun motionTrace()="pressure=${unionSpring.x} pressureVelocity=${unionSpring.velocity} width=${if(neckActive) neckWidth(lastTime) else null} widthVelocity=$neckVelocity neckActive=$neckActive broken=$broken handoff=${handoff.x}"
+    fun motionTrace()="pressure=${unionSpring.x} pressureVelocity=${unionSpring.velocity} width=${if(neckActive) neckWidth(lastTime) else null} widthVelocity=$neckVelocity neckActive=$neckActive broken=$broken handoff=${handoff.x} tipRemaining=${tipRetraction.x}"
 
     fun begin(time: Double,separating: Boolean,connectMerge:Boolean=false) {
         require(time.isFinite())
         if(!lastTime.isNaN()) {
             val dt=(time-lastTime).coerceAtLeast(0.0)
-            unionSpring.step(dt);mergeFormation.step(dt);tip.step(dt);handoff.step(dt)
+            unionSpring.step(dt);tipRetraction.step(dt);tip.step(dt);handoff.step(dt)
             radiusA?.step(dt);radiusB?.step(dt);lastTime=time
         }
         // The first draw happens after the commit, not necessarily at t=0.
         lastTime=time
         neckActive=neckActive && separating && neckWidth(time)>0
         start=time;this.separating=separating;manualMerge=connectMerge && !separating;broken=false;joined=manualMerge;started=false
-        impulsePending=true;peakGap=0f;handoff.retarget(1.0)
+        impulsePending=true;peakGap=0f;handoff.retarget(1.0);tipRetraction.retarget(1.0)
         phase=if(separating) LiquidPhase.STRETCHING else LiquidPhase.ATTRACTING
     }
 
@@ -211,20 +230,14 @@ class LiquidPair {
         }
         val deformedA=shape(left,1f,radiusA!!.x.toFloat());val deformedB=shape(right,-1f,radiusB!!.x.toFloat())
         val formationTarget=if(target<=0f || !joined) 0f else LiquidSdf.smoothing(deformedA,deformedB,target*unit)/unit
-        val formationResponse=(if(manualMerge) .010+.002*settings.viscosity else .035+.015*settings.viscosity)*
-            (min(lifetime,.65f)/.65f)/sqrt(settings.tension.toDouble())
+        val formationResponse=(.035+.015*settings.viscosity)*(min(lifetime,.65f)/.65f)/sqrt(settings.tension.toDouble())
         unionSpring.configure(SpringParameters.durationBounce(formationResponse,.04))
         unionSpring.retarget(formationTarget.toDouble());unionSpring.step(dt)
-        // Fast pressure readiness must not turn into a one-frame jump in visible neck width.
-        mergeFormation.configure(SpringParameters.durationBounce(.12,0.0))
-        mergeFormation.retarget(if(manualMerge && active) target.toDouble() else 0.0);mergeFormation.step(dt)
         val maximum=LiquidSdf.smoothing(deformedA,deformedB,settings.thickness*unit)
         val saddle=forNeckWidth(deformedA,deformedB,0f)
         var rawK=if(!active || !joined) 0f else LiquidSdf.limitSmoothing(
             unionSpring.x.toFloat().coerceIn(0f,4f)*unit,saddle,maximum)
         if(active && manualMerge) rawK=max(rawK,LiquidSdf.overlapSmoothing(deformedA,deformedB))
-        if(active && manualMerge && gap>0f) rawK=min(rawK,
-            forNeckWidth(deformedA,deformedB,(mergeFormation.x.toFloat()*unit).coerceAtLeast(0f)))
         val formationWidth=neckThickness(deformedA,deformedB,rawK)
         val connectedDuration=neckResponse*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
         if(separating && active && !neckActive && gap>0f && target>0f && formationWidth>=max(1f,target*unit*.6f)) {
@@ -241,6 +254,8 @@ class LiquidPair {
         val rawWidth=neckThickness(deformedA,deformedB,rawK)
         val didPinch=separating && neckActive && !broken && neckWidth(time)<=.1 && rawWidth<=.1f
         if(didPinch) {broken=true;tip.impulse((-settings.recoil*settings.pinch*.7).toDouble())}
+        tipRetraction.configure(SpringParameters.durationBounce(.20*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble()),0.0))
+        tipRetraction.retarget(if(broken) 0.0 else 1.0);tipRetraction.step(dt)
         phase=when {
             didPinch -> LiquidPhase.PINCH_OFF
             broken -> if(tip.resting()) LiquidPhase.SEPARATED else LiquidPhase.SETTLING
@@ -259,8 +274,10 @@ class LiquidPair {
                 radius=native.radius+(liquid.radius-native.radius)*weight,tip=liquid.tip*weight)
         }
         val a=restore(left,deformedA);val b=restore(right,deformedB)
-        val cappedK=if(broken) min(rawK,forNeckWidth(a,b,0f)*.999f) else rawK
-        val k=cappedK*weight
+        // After pinch-off, control the visible endpoint itself. Multiplying signed pressure
+        // by handoff again made the tips vanish within a few frames despite a live scene.
+        val k=if(broken) min(LiquidSdf.detachedSmoothing(a,b,tipRetraction.x.toFloat()),forNeckWidth(a,b,0f)*.999f)
+            else rawK*weight
         val thickness=if(broken || !active) 0f else neckThickness(a,b,k)
         fun error(native: LiquidSdf.Shape,liquid: LiquidSdf.Shape)=
             max(abs(native.width-liquid.width),abs(native.height-liquid.height))/2f+abs(native.radius-liquid.radius)+abs(liquid.tip)

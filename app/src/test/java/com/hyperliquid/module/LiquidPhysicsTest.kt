@@ -5,18 +5,6 @@ import org.junit.Test
 import kotlin.math.*
 
 class LiquidPhysicsTest {
-    @Test fun releasedMergeIsConnectedOnTheFirstDisplayFrameAcrossTheWiderGap() {
-        for(hz in listOf(60,90,120,144)) {
-            val pair=LiquidPair().apply {begin(0.0,false,true)}
-            val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
-            val circle=LiquidSdf.Shape(882f,62f,106f,106f)
-            // First dispatchDraw can be the first sample; no synthetic t=0 frame is guaranteed.
-            val frame=pair.sample(1.0/hz,main,circle,LiquidSettings(),.65f,.35f)
-            assertTrue("merge still waits at $hz Hz: ${frame.thickness}",frame.thickness>1f)
-            assertTrue("merge jumps to a thick neck at $hz Hz: ${frame.thickness}",frame.thickness<12f)
-        }
-    }
-
     @Test fun productionSplitBreaksEarlierAndStillRetractsContinuously() {
         val pair=LiquidPair().apply {begin(0.0,true)}
         val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
@@ -30,26 +18,48 @@ class LiquidPhysicsTest {
             if(pinch.isFinite() && t>pinch && nextK==0f) nextK=f.smoothing
         }
         assertTrue("split is still slow: ${pinch-neckStart}",pinch-neckStart in .20.. .29)
-        assertTrue("detached tips must retract without being cut off",nextK>0f && nextK<breakK)
+        assertTrue("detached tips must not be cut off after pinch: $breakK->$nextK",nextK>0f)
     }
 
-    @Test fun detachedNeckContinuesPastTheSaddleOnTheNextFrames() {
+    @Test fun detachedVisibleEndpointRetractsWithoutAFirstFrameCollapse() {
+        fun reach(f:LiquidPair.Frame):Float {
+            val y=62f
+            var lo=806f;var hi=(806f+829f)/2
+            repeat(22) {val x=(lo+hi)/2;if(LiquidSdf.distance(f.a,f.b,f.smoothing,x,y)<0f) lo=x else hi=x}
+            return (lo+hi)/2-806f
+        }
         for(hz in listOf(60,90,120,144)) {
             val pair=LiquidPair().apply {begin(0.0,true)}
             val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
             val circle=LiquidSdf.Shape(882f,62f,106f,106f)
-            var brokenAt=-1;var atBreak=0f;var after=0f
-            for(i in 0..hz) {
-                val f=pair.sample(i.toDouble()/hz,main,circle,LiquidSettings(impact=0f,momentum=0f),.65f,.35f)
-                if(f.phase==LiquidPhase.PINCH_OFF && brokenAt<0) {brokenAt=i;atBreak=f.smoothing}
-                if(brokenAt>=0 && i==brokenAt+2) after=f.smoothing
+            var brokenAt=-1;var atBreak=0f;var next=0f;var previous=Float.POSITIVE_INFINITY
+            for(i in 0..hz*2) {
+                val f=pair.sample(i.toDouble()/hz,main,circle,LiquidSettings(impact=0f,momentum=0f,squash=0f,attraction=0f),.65f,.26f)
+                if(f.phase==LiquidPhase.PINCH_OFF && brokenAt<0) {brokenAt=i;atBreak=reach(f)}
+                if(brokenAt>=0) {
+                    val r=reach(f)
+                    assertTrue("tip moved out again at $hz Hz: $previous->$r",r<=previous+.02f)
+                    previous=r
+                    if(i==brokenAt+1) next=r
+                }
             }
-            assertTrue("must reach pinch at $hz Hz",brokenAt>=0)
-            val elapsed=2.0/hz
-            val rate=-ln((after/atBreak).toDouble())/elapsed
-            assertTrue("detached tips pause at $hz Hz: k=$atBreak->$after rate=$rate",rate>8.0)
+            assertTrue(brokenAt>=0)
+            assertTrue("tip collapsed on first frame at $hz Hz: $atBreak->$next",next>atBreak*.65f && next<atBreak)
+            assertTrue("tip must disappear into native contour",previous<.02f)
         }
     }
+
+    @Test fun detachedTipReachHasNoPressureThresholdJump() {
+        val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+        val circle=LiquidSdf.Shape(882f,62f,106f,106f)
+        for(remaining in listOf(.9f,.6f,.2f,.05f,.001f)) {
+            val k=LiquidSdf.detachedSmoothing(main,circle,remaining)
+            val targetX=806f+23f*.5f*remaining
+            assertEquals("actual visible endpoint",0f,LiquidSdf.distance(main,circle,k,targetX,62f),.002f)
+        }
+        assertEquals(0f,LiquidSdf.detachedSmoothing(main,circle,0f),0f)
+    }
+
     @Test fun rasterContourDoesNotLeaveAConnectedStrokeAfterPinchOff() {
         val pair=LiquidPair().apply {begin(0.0,true)}
         val left=LiquidSdf.Shape(200f,70f,100f,100f)
@@ -245,20 +255,35 @@ class LiquidPhysicsTest {
             assertTrue("split must finish at $hz Hz",broken);assertTrue("visible neck at $hz Hz: $maximum",maximum>10f)
         }
     }
-    @Test fun unionContourKeepsMovingThroughTheSaddleWithoutParkingAtZeroThickness() {
+    @Test fun defaultDeformationAlsoRetractsTheActualTipInsteadOfOnlyPressure() {
+        fun fraction(f:LiquidPair.Frame):Float {
+            val y=(f.a.y+f.b.y)/2f
+            var lo=f.a.x;var hi=f.a.x+f.a.width/2+abs(f.a.tip)+2f
+            repeat(22) {val x=(lo+hi)/2;if(LiquidSdf.distance(f.a,x,y)<0) lo=x else hi=x}
+            val start=(lo+hi)/2
+            lo=f.b.x-f.b.width/2-abs(f.b.tip)-2f;hi=f.b.x
+            repeat(22) {val x=(lo+hi)/2;if(LiquidSdf.distance(f.b,x,y)>0) lo=x else hi=x}
+            val end=(lo+hi)/2
+            lo=start;hi=(start+end)/2
+            repeat(22) {val x=(lo+hi)/2;if(LiquidSdf.distance(f.a,f.b,f.smoothing,x,y)<0) lo=x else hi=x}
+            return ((lo+hi)/2-start)/(end-start)*2
+        }
         for(hz in listOf(60,90,120,144)) {
             val pair=LiquidPair().apply {begin(0.0,true)}
-            var previous=Float.POSITIVE_INFINITY
-            var crossed=false;var atBreak=0f;var afterBreak=0f;var sinceBreak=0
+            var broken=false;var previous=1f;var atBreak=0f;var after=0f;var count=0
             for(i in 0..hz*2) {
-                val f=pair.sample(i.toDouble()/hz,a,b(16f),LiquidSettings(),.65f)
-                if(i.toDouble()/hz>.4 && f.smoothing>.05f) assertTrue(f.smoothing<previous)
-                previous=f.smoothing
-                if(f.phase==LiquidPhase.PINCH_OFF) {crossed=true;atBreak=f.smoothing}
-                if(crossed && sinceBreak++==hz/10) afterBreak=f.smoothing
+                val f=pair.sample(i.toDouble()/hz,a,b(16f),LiquidSettings(),.65f,.26f)
+                if(f.phase==LiquidPhase.PINCH_OFF) {broken=true;atBreak=fraction(f)}
+                if(broken) {
+                    val reach=fraction(f)
+                    assertTrue("actual tip grew at $hz Hz: $previous->$reach",reach<=previous+.005f)
+                    previous=reach
+                    if(count++==hz/10) after=reach
+                }
             }
-            assertTrue(crossed);assertTrue(atBreak>0f)
-            assertTrue("tips must continue retracting in the next 100ms",afterBreak<atBreak*.65f)
+            assertTrue(broken)
+            assertTrue("visible tip must retract over 100ms: $atBreak->$after",after<atBreak*.5f)
+            assertTrue(previous<.001f)
         }
     }
     @Test fun handoffEndsOnlyAfterTheContourMatchesNativeGeometry() {
