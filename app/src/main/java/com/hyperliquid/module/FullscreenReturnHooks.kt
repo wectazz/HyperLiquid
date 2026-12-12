@@ -218,14 +218,14 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
                     corner.invoke(t,app,scene.radius,scene.radius)
                     scene.blurSurface?.let {layer ->
                         val progress=f.blur/32f
-                        val outerPad=(96*progress/f.scale).roundToInt().coerceIn(0,2400)
+                        val outerPad=(56*progress/f.scale).roundToInt().coerceIn(0,1400)
                         t.setCrop(app,Rect(scene.crop).apply {inset(-outerPad,-outerPad)})
                         scene.blurHalo.forEachIndexed {i,haloLayer ->
                             val pad=(outerPad*(1f-i*.25f)).roundToInt()
                             t.setCrop(haloLayer,Rect(scene.crop).apply {inset(-pad,-pad)})
-                                .setLayer(haloLayer,Int.MAX_VALUE-3+i).setAlpha(haloLayer,.22f+i*.22f)
+                                .setLayer(haloLayer,Int.MAX_VALUE-3+i).setAlpha(haloLayer,.12f+i*.14f)
                             corner.invoke(t,haloLayer,scene.radius+pad,scene.radius+pad)
-                            backgroundBlur.invoke(t,haloLayer,(96*progress).roundToInt())
+                            backgroundBlur.invoke(t,haloLayer,(56*progress).roundToInt())
                         }
                         t.setCrop(layer,scene.crop).setLayer(layer,Int.MAX_VALUE).setAlpha(layer,1f)
                         corner.invoke(t,layer,scene.radius,scene.radius)

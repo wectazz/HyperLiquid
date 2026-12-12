@@ -1,5 +1,13 @@
 # Анализ предоставленных APK
 
+## Ручное скрытие 0.6.11
+
+Причина вида из записи: under-finger onSwipeSmallIslandToHiddenAnimation уменьшает обе оси и SMALL_ISLAND_ALPHA на прежнем месте; createHiddenProperties после отпускания также оставляет SmallIslandX и задаёт уменьшенный круг. Это штатное затухание, не поглощение основным островом.
+
+Для ручного hide preview подавлен. Только для пользовательского Hidden перехватывается getHiddenAnimState: CONTAINER_X направляется к primary.right − 0,55 × smallWidth относительно центра экрана; исходный Hidden clip шириной 0,6 × smallWidth оказывается внутри основной. CONTAINER_ALPHA/SMALL_ISLAND_ALPHA сохранены равными 1, SMALL_ISLAND_BLUR=0; spring-конфигурацию и callbacks обрабатывает штатный executor. При complete/cancel, если состояние всё ещё Hidden, alpha delegate/content/background-root обнуляется; исходный callback затем вызывается. При переходе из Hidden исходная alpha root восстанавливается. Это не отдельный слой острова и не компенсация содержимого.
+
+Основной свайп влево с отсутствующим Hidden подавляется и в preview, и при commit. Порог/распознавание остаются Xiaomi; на release посылается только существующий impact-сигнал. Пустые Empty в hiddenList исключены. Поведение при реальном Hidden оставлено прежним.
+
 ## Внешнее окружение и Hidden 0.6.10
 
 Прежней Xiaomi setShadowSettings пользователю было недостаточно. Дополнительно к внутреннему effect-child создаются три NO_COLOR_FILL child appSc с расширенными границами и alpha 0,22/0,44/0,66. Максимальный внешний отступ 96 screen px пересчитывается в локальные координаты масштаба (с пределом 2400 local px); native crop appSc расширяется, чтобы эффект не отсекался родителем. BackgroundBlurRadius до 96 воздействует на фон под прозрачными слоями. Это backdrop blur вокруг окна; оно не является копией размытого содержимого за краями карточки. Непрозрачный фон/новое окно не добавляются.

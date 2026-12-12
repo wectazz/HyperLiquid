@@ -6,10 +6,11 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, gestures, layout and activity logic.
 
-## Current behavior — 0.6.10
+## Current behavior — 0.6.11
 
-- Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content; three wider effect children and a soft shadow blur/soften its surroundings. Both effects are removed at handoff.
+- Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content; three wider effect children and a soft shadow blur/soften its surroundings. Effects are removed at handoff. Outer blur reach/radius is 56 screen px, reduced after the 0.6.10 device recording.
 - A newly arriving activity uses the existing right slot when the main slot is occupied. Explicitly opening an existing secondary activity or expanding its card promotes it to the main slot on return. Second-capsule appearance, including Recents, can start the fixed-tempo bridge; its native root emerges from the primary edge, with content moving as one block. The primary capsule receives a small spring impact.
+- Swiping the main capsule left with no hidden activity only gives spring feedback. It does not hide or replace the main activity.
 - Swipe the right capsule left to hide it without stopping the activity; swipe right on the main capsule to restore it to the side. The primary activity stays in place. This uses native Hidden state and only commits on the recognized release gesture.
 - Stronger spring enlargement accompanies window arrival and completed compact merge/split transitions.
 - Three profiles: **Stock**, **iOS Reference**, and **Custom**. Custom values are saved separately.
@@ -26,7 +27,7 @@ The module changes the real SystemUI island. It does not create an overlay windo
 - English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
 - Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
-**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. Build, 57 unit tests, Lint and native-signature/package checks pass. The user accepted the fixed-tempo behavior in 0.5.18 after rejecting the adjustable-duration experiments. AGSL execution and completion have been observed in the real SystemUI. Device logs confirm the new surface handoff and blur-layer execution. Version 0.6.10 adds outer backdrop blur, secondary hide/restore gestures and stronger transition feedback; its visual result still needs user confirmation. This does not certify every HyperOS template or exact matching of all reference videos.
+**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. Build, 59 unit tests, Lint and native-signature/package checks pass. The user accepted the fixed-tempo behavior in 0.5.18 after rejecting the adjustable-duration experiments. AGSL execution and completion have been observed in the real SystemUI. Device logs confirm the new surface handoff and blur-layer execution. Version 0.6.11 corrects the secondary hide target, reduces outer blur and adds feedback-only primary-left behavior; its visual result still needs user confirmation. This does not certify every HyperOS template or exact matching of all reference videos.
 
 ## Requirements and installation
 
