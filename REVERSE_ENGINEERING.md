@@ -1,5 +1,13 @@
 # Анализ предоставленных APK
 
+## Внешнее окружение и Hidden 0.6.10
+
+Прежней Xiaomi setShadowSettings пользователю было недостаточно. Дополнительно к внутреннему effect-child создаются три NO_COLOR_FILL child appSc с расширенными границами и alpha 0,22/0,44/0,66. Максимальный внешний отступ 96 screen px пересчитывается в локальные координаты масштаба (с пределом 2400 local px); native crop appSc расширяется, чтобы эффект не отсекался родителем. BackgroundBlurRadius до 96 воздействует на фон под прозрачными слоями. Это backdrop blur вокруг окна; оно не является копией размытого содержимого за краями карточки. Непрозрачный фон/новое окно не добавляются.
+
+DynamicIslandTouchInteractor хранит downInSmallIsland/downInBigIsland и на ACTION_UP после native проверки порога отправляет SwipeLeft/SwipeRight. ThreadLocal ограничивает перехват SwipeEventCoordinator текущим native touch-dispatch. Для вторичной влево Small.current очищается и HiddenStateHandler.handleReplacedState(view, hiddenList, true) сохраняет активность. Big остаётся тем же. Вправо по основной возвращается сохранённый слабой ссылкой Hidden view, если он ещё находится в native списке, а Small свободен. Используются native addState/changeToState/stop для применения; пакет и таймер не останавливаются. Состояние manual-hidden блокирует автоматическую маршрутизацию в Small от обновления данных до явного восстановления/открытия.
+
+Под пальцем не создаётся перемычка: меняется только native preview-target Small → Hidden. Новая геометрическая сцена разрешена после native commit Small ↔ Hidden. SDF может использовать настоящий анимирующийся Hidden root до его native исчезновения. Возврат hidden-preview под пальцем подавлен до отпускания, чтобы основная не менялась местами. Правильность compositor clipping/касания остаётся предметом проверки на телефоне.
+
 ## Реализация возврата 0.6.9 — 12 декабря
 
 Историческое исследование ниже относится к состоянию 0.5.18. Теперь хук DynamicIslandController$onAppToRecent$2 передаёт управление appSc/elementSc через DynamicIslandWindowAnimController и LauncherProxyServiceDelegate. Сохраняется первая штатная request_close_position: повторный запрос во время close мог возвращать прямоугольник камеры. Dagger Lazy читается через get(), не Kotlin getValue().

@@ -1,5 +1,11 @@
 # Отчёт о проверках
 
+## 0.6.10 — 12 декабря 2026
+
+Сборка assembleDebug/testDebugUnitTest/lintDebug успешна: 57 тестов, 0 failures/errors/skipped. Добавлены проверки направления/целевой капсулы для hide/restore, отсутствия скрытой активности, занятого secondary-слота и разрешённых SmallIsland ↔ Hidden переходов. Старый тест, запрещавший Hidden → SmallIsland, обновлён под новый явный запрос пользователя.
+
+DEX-проверка дополнена точными сигнатурами SwipeEventCoordinator.handleSwipe/handleAppEvent, DynamicIslandTouchInteractor.onTouchEvent, StateHandler и EventCoordinator. 0.6.10 code65 установлена через ADB с сохранением настроек, SystemUI перезапущен. dumpsys подтверждает версию; журнал LSPosed PID17104 подтверждает secondarySwipe installed и остальные host/plugin хуки без ошибок загрузки. Эмулятор не запускался. JVM-тесты не проверяют реальную маршрутизацию касаний, appearance перемычки, clipping effect-child и визуальную силу внешнего blur: эти пункты требуют телефона.
+
 ## 0.6.9 — 12 декабря 2026
 
 assembleDebug/testDebugUnitTest/lintDebug: успешны, 54 теста, 0 failures/errors/skipped. Проверка scripts/verify_apks.py включает DEX SystemUI/plugin/модуля и framework SurfaceControl APIs, API102 compileOnly и отсутствие overlay/Legacy. Эмулятор не запускался.

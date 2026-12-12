@@ -52,6 +52,7 @@ class HyperLiquidModule:XposedModule() {
   }
   try {
    runCatching {SideArrivalHooks(this,loader,{config},{log(4,"HyperLiquid",it)}).install()}.onFailure {error(it)}
+   runCatching {SecondarySwipeHooks(this,loader,{config},{log(4,"HyperLiquid",it)}).install()}.onFailure {error(it)}
    IslandSpacingHooks(this,loader,{config},{status -> log(4,"HyperLiquid",status) },{error(it)}).install()
    IslandBridgeHooks(this,loader,{config},{status -> log(4,"HyperLiquid",status) },{error(it)}).install()
    val contentSync=CollapseContentSyncHooks(this,loader,{config},{status ->

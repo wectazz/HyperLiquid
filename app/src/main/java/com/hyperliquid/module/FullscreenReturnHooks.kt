@@ -71,6 +71,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
         var finishing=false
         var arrivalSent=false
         var blurSurface:SurfaceControl?=null
+        val blurHalo=ArrayList<SurfaceControl>(3)
     }
     private val animatorFields=listOf("animCenterX","animCenterY","animWidth","animHeight","animAlpha","animRadiusRatio")
         .associateWith {field(loader.loadClass("com.android.systemui.statusbar.notification.DynamicWindowAnimator"),it)}
@@ -195,6 +196,10 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
             val builder=SurfaceControl.Builder().setName("HyperLiquid window blur").setParent(app).setHidden(false)
             effectLayer.invoke(builder)
             scene.blurSurface=builder.build()
+            repeat(3) {i ->
+                val halo=SurfaceControl.Builder().setName("HyperLiquid window halo $i").setParent(app).setHidden(false)
+                effectLayer.invoke(halo);scene.blurHalo+=halo.build()
+            }
         }
         write(c,"interruptInfo",info);write(c,"currentInterruptInfo",info)
         write(c,"mAnimState",compactState);removeHome.invoke(c);syncAnimator(c,info)
@@ -212,6 +217,16 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
                     t.setPosition(app,x,y).setScale(app,f.scale.toFloat(),f.scale.toFloat()).setCrop(app,scene.crop).setAlpha(app,(scene.initialAlpha*f.alpha).toFloat())
                     corner.invoke(t,app,scene.radius,scene.radius)
                     scene.blurSurface?.let {layer ->
+                        val progress=f.blur/32f
+                        val outerPad=(96*progress/f.scale).roundToInt().coerceIn(0,2400)
+                        t.setCrop(app,Rect(scene.crop).apply {inset(-outerPad,-outerPad)})
+                        scene.blurHalo.forEachIndexed {i,haloLayer ->
+                            val pad=(outerPad*(1f-i*.25f)).roundToInt()
+                            t.setCrop(haloLayer,Rect(scene.crop).apply {inset(-pad,-pad)})
+                                .setLayer(haloLayer,Int.MAX_VALUE-3+i).setAlpha(haloLayer,.22f+i*.22f)
+                            corner.invoke(t,haloLayer,scene.radius+pad,scene.radius+pad)
+                            backgroundBlur.invoke(t,haloLayer,(96*progress).roundToInt())
+                        }
                         t.setCrop(layer,scene.crop).setLayer(layer,Int.MAX_VALUE).setAlpha(layer,1f)
                         corner.invoke(t,layer,scene.radius,scene.radius)
                         backgroundBlur.invoke(t,layer,f.blur)
@@ -264,6 +279,13 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
             }.onFailure(error)
             layer.release()
         }
+        scene?.blurHalo?.forEach {layer ->
+            runCatching {if(layer.isValid) SurfaceControl.Transaction().use {t ->
+                backgroundBlur.invoke(t,layer,0);t.setVisibility(layer,false).reparent(layer,null).apply()
+            }}.onFailure(error)
+            layer.release()
+        }
+        scene?.blurHalo?.clear()
         fun finishHandoff() {
             if(pending.remove(c)!==p) return
             runCatching {

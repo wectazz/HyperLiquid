@@ -63,6 +63,19 @@ def main():
     state = 'Lmiui/systemui/dynamicisland/event/DynamicIslandState;'
     content = 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandContentView;'
     assert state + '->changeToState(' + state + ')' + state in plugin
+    handler_base = 'Lmiui/systemui/dynamicisland/event/handler/StateHandler;'
+    assert handler_base + '->getCurrent()' + content in plugin
+    assert handler_base + '->setCurrent(' + content + ')V' in plugin
+    assert handler_base + '->stop()V' in plugin
+    assert handler_base + '->handleFillInState(Ljava/util/ArrayList;)' + content in plugin
+    assert handler_base + '->handleReplacedState(' + content + 'Ljava/util/ArrayList;Ljava/lang/Boolean;)V' in plugin
+    event_base = 'Lmiui/systemui/dynamicisland/event/EventCoordinator;'
+    for kind in ('BigIsland', 'SmallIsland', 'Hidden', 'Expanded', ''):
+        assert event_base + '->get' + kind + 'StateHandler()' + handler_base in plugin
+    swipe = 'Lmiui/systemui/dynamicisland/event/SwipeEventCoordinator;'
+    assert swipe + '->handleSwipe(FFZLjava/util/ArrayList;)V' in plugin
+    assert swipe + '->handleAppEvent(Lmiui/systemui/dynamicisland/event/DynamicIslandEvent;' + content + 'Ljava/util/ArrayList;)V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/touch/domain/interactor/DynamicIslandTouchInteractor;->onTouchEvent(Landroid/view/MotionEvent;Ljava/lang/String;)Ljava/lang/Boolean;' in plugin
     for handler in ('BigIslandStateHandler', 'SmallIslandStateHandler'):
         prefix = 'Lmiui/systemui/dynamicisland/event/handler/' + handler + ';'
         assert prefix + '->getCurrent()' + content in plugin

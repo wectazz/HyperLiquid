@@ -6,10 +6,12 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, gestures, layout and activity logic.
 
-## Current behavior — 0.6.9
+## Current behavior — 0.6.10
 
-- Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content, and a soft outer shadow follows the window. Both effects are removed at handoff.
+- Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content; three wider effect children and a soft shadow blur/soften its surroundings. Both effects are removed at handoff.
 - A newly arriving activity uses the existing right slot when the main slot is occupied. Explicitly opening an existing secondary activity or expanding its card promotes it to the main slot on return. Second-capsule appearance, including Recents, can start the fixed-tempo bridge; its native root emerges from the primary edge, with content moving as one block. The primary capsule receives a small spring impact.
+- Swipe the right capsule left to hide it without stopping the activity; swipe right on the main capsule to restore it to the side. The primary activity stays in place. This uses native Hidden state and only commits on the recognized release gesture.
+- Stronger spring enlargement accompanies window arrival and completed compact merge/split transitions.
 - Three profiles: **Stock**, **iOS Reference**, and **Custom**. Custom values are saved separately.
 - The main **Duration / Bounce** controls also govern capsule switches after release. Liquid-local duration/bounce controls only tune local deformation. The liquid connection uses a fixed tempo independent of both duration settings; its separate duration slider has been removed. Movement while held follows the native finger gesture.
 - Physical springs configured with duration and bounce. Kotlin math uses analytical damped-oscillator solutions and preserves velocity when retargeted; native geometry uses Xiaomi Folme.
@@ -24,7 +26,7 @@ The module changes the real SystemUI island. It does not create an overlay windo
 - English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
 - Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
-**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. Build, 54 unit tests, Lint and native-signature/package checks pass. The user accepted the fixed-tempo behavior in 0.5.18 after rejecting the adjustable-duration experiments. AGSL execution and completion have been observed in the real SystemUI. Device logs confirm the new surface handoff and blur-layer execution. Version 0.6.9 strengthens the outer shadow and revises slot selection; its visual result still needs user confirmation. This does not certify every HyperOS template or exact matching of all reference videos.
+**Status:** ongoing device-driven development, not a finished reproduction of Apple's Dynamic Island. Build, 57 unit tests, Lint and native-signature/package checks pass. The user accepted the fixed-tempo behavior in 0.5.18 after rejecting the adjustable-duration experiments. AGSL execution and completion have been observed in the real SystemUI. Device logs confirm the new surface handoff and blur-layer execution. Version 0.6.10 adds outer backdrop blur, secondary hide/restore gestures and stronger transition feedback; its visual result still needs user confirmation. This does not certify every HyperOS template or exact matching of all reference videos.
 
 ## Requirements and installation
 
@@ -38,7 +40,7 @@ Root is needed for the in-app SystemUI restart button. Android briefly recreates
 
 ## Limits
 
-- Full-screen return is experimental and requires Xiaomi’s existing app-to-island handoff. Apps without that native protocol are not supported. The Rust/Flutter launcher itself is not patched. Outer softness currently uses a blurred shadow, not a reconstruction of image pixels beyond the window boundary.
+- Full-screen return is experimental and requires Xiaomi’s existing app-to-island handoff. Apps without that native protocol are not supported. The Rust/Flutter launcher itself is not patched. Three transparent effect children blur the backdrop around the flying window, in addition to its content blur and soft shadow. The outside effect blurs what is behind the card; it does not reconstruct app pixels beyond its bounds.
 - The expanded card keeps its native vertical position; the camera-level experiment was reverted.
 - The liquid renderer currently supports two nearby compact capsules on phones in portrait orientation. It does not invent a missing capsule or keep a native hidden capsule visible.
 - Exact reference-video matching, all activity templates, landscape, tablets, and future HyperOS builds are not verified.

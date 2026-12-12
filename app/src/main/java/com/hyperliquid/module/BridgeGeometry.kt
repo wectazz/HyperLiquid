@@ -7,6 +7,7 @@ object BridgeGeometry {
     fun isCommittedTransition(from: String?, to: String?): Boolean {
         val compact = setOf("BigIsland", "SmallIsland")
         return from != to && ((from in compact && to in compact) ||
+            (from=="SmallIsland" && to=="Hidden") || (from=="Hidden" && to=="SmallIsland") ||
             (from in setOf("Init", "Empty") && to in compact) ||
             (from in compact && to in setOf("Deleted", "Empty")))
     }

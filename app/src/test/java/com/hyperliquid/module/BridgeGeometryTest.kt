@@ -7,9 +7,9 @@ import kotlin.math.*
 
 class BridgeGeometryTest {
     @Test fun onlyCommittedCompactChangesStartConnections() {
-        for ((from,to) in listOf("BigIsland" to "SmallIsland", "SmallIsland" to "BigIsland", "Init" to "SmallIsland", "BigIsland" to "Deleted"))
+        for ((from,to) in listOf("BigIsland" to "SmallIsland", "SmallIsland" to "BigIsland", "Init" to "SmallIsland", "BigIsland" to "Deleted", "SmallIsland" to "Hidden", "Hidden" to "SmallIsland"))
             assertTrue(BridgeGeometry.isCommittedTransition(from,to))
-        for ((from,to) in listOf("BigIsland" to "BigIsland", "SmallIsland" to "Expanded", "Expanded" to "BigIsland", "Hidden" to "SmallIsland", "BigIsland" to "Hidden"))
+        for ((from,to) in listOf("BigIsland" to "BigIsland", "SmallIsland" to "Expanded", "Expanded" to "BigIsland", "BigIsland" to "Hidden"))
             assertFalse(BridgeGeometry.isCommittedTransition(from,to))
     }
 

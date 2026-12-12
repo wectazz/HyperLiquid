@@ -25,6 +25,9 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
         val addState=base.getDeclaredMethod("addState",content,stateType)
         val changeState=stateType.getDeclaredMethod("changeToState",stateType)
         val bigState=loader.loadClass("miui.systemui.dynamicisland.event.DynamicIslandState\$BigIsland").getDeclaredConstructor()
+        val hiddenState=loader.loadClass("miui.systemui.dynamicisland.event.DynamicIslandState\$Hidden").getDeclaredConstructor()
+        fun userHidden(incoming:Any?)=config().enabled && config().windowReturn &&
+            SecondarySwipeHooks.keepHidden(incoming,incoming?.let {state.invoke(it)?.javaClass?.simpleName})
         fun primary(handler:Any,incoming:Any?):Any? {
             if(!config().enabled || !config().windowReturn || incoming !is View) return null
             val c=incoming.resources.configuration
@@ -44,6 +47,7 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
         }
         module.hook(big.getDeclaredMethod("calculateCollapse",content)).intercept {chain ->
             val incoming=chain.getArg(0)
+            if(userHidden(incoming)) return@intercept hiddenState.newInstance()
             if(promote(incoming)) return@intercept bigState.newInstance()
             val p=primary(chain.thisObject!!,incoming)
             if(p!=null && SideArrivalPolicy.routeToSmall(state.invoke(p)?.javaClass?.simpleName,
@@ -52,6 +56,10 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
         val replace=small.getDeclaredMethod("handleReplacedState",content,ArrayList::class.java,java.lang.Boolean::class.java)
         module.hook(big.getDeclaredMethod("handleReplacedState",content,ArrayList::class.java,java.lang.Boolean::class.java)).intercept {chain ->
             val incoming=chain.getArg(0)
+            if(userHidden(incoming)) {
+                addState.invoke(chain.thisObject,incoming,changeState.invoke(state.invoke(incoming),hiddenState.newInstance()))
+                return@intercept null
+            }
             if(promote(incoming)) {
                 val next=getNext.invoke(chain.thisObject)
                 if(next!=null && small.isInstance(next)) {
@@ -91,7 +99,8 @@ class SideArrivalHooks(private val module:XposedModule,private val loader:ClassL
         val wc=loader.loadClass("miui.systemui.dynamicisland.window.DynamicIslandWindowViewController")
         val resolve=wc.getDeclaredMethod("resolveCollapseState",content,Boolean::class.javaPrimitiveType)
         module.hook(resolve).intercept {chain ->
-            if(chain.getArg(1)!=true && promote(chain.getArg(0))) bigState.newInstance()
+            if(chain.getArg(1)!=true && userHidden(chain.getArg(0))) hiddenState.newInstance()
+            else if(chain.getArg(1)!=true && promote(chain.getArg(0))) bigState.newInstance()
             else if(chain.getArg(1)!=true && returning(chain.getArg(0)) && config().enabled && config().windowReturn)
                 smallState.newInstance() else chain.proceed()
         }
