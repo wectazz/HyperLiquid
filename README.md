@@ -30,7 +30,7 @@ The module changes the real SystemUI island. It does not create an overlay windo
 
 ## Next compatibility work
 
-Version 0.6.33 fixes compact merge targeting for activities from the same app (timer and stopwatch), clears a previous card-settling block on a new compact gesture, and binds each bridge to its native pair even when extra hidden roots exist. Device verification of this fix is pending. Full queue and gesture compatibility with **three or more concurrent activities** remains experimental; see [compatibility notes](COMPATIBILITY.md).
+Version 0.6.33 fixes compact merge targeting for activities from the same app (timer and stopwatch), clears a previous card-settling block on a new compact gesture, and binds each bridge to its native pair even when extra hidden roots exist. The user confirmed the bridge in both tested cases: hiding immediately after a card return, and merging timer/stopwatch from the same app. Full queue and gesture compatibility with **three or more concurrent activities** remains experimental; see [compatibility notes](COMPATIBILITY.md).
 
 ## Requirements and installation
 
