@@ -38,8 +38,8 @@
 - Glass-панели не должны записывать себя в собственный backdrop. Отдельно записывать непрозрачный фон для панелей и содержимое страницы для баров/всплывающих окон.
 - Не добавлять пустые настройки или элементы управления без поведения.
 
-- С 0.6.36 дополнительный native space +4 dp сохранён. Эксперименты ускоренного/отдельного manual merge из 0.6.34/35 отменены пользователем: прежний pressure formation response, без mergeFormation spring. Учёт времени от commit оставлен.
-- Connected split сохраняет constant-speed width и фиксированный NECK_RESPONSE=0,26 с. После pinch-off отдельная аналитическая tipRetraction управляет видимой длиной кончиков через инверсию SDF; не умножать detached k повторно на handoff. Сохранить запрет повторной шейки и handoff по contour residual. Не выдавать визуальные варианты 0.6.34/35 за принятые пользователем.
+- С 0.6.37 native space +4 dp сохранён. Ускоренная/отдельная mergeFormation из 0.6.34/35 отменена. По новому уточнению manual merge ждёт age≥25 мс и gap≤mergeThreshold; без принудительного joined при begin. Прежняя pressure formation spring и elapsed commit time сохранены.
+- Connected split сохраняет constant-speed width и фиксированный NECK_RESPONSE=0,26 с. После pinch-off отдельная аналитическая tipRetraction управляет видимой длиной кончиков через инверсию SDF; не умножать detached k повторно на handoff. Сохранить запрет повторной шейки и handoff по contour residual. В последних 20% tipRetraction с 0.6.37 target=-0,08 внутрь fill с сохранением velocity, чтобы убрать асимптотический остаток; наружный reach ограничен нулём. Не выдавать визуальные варианты 0.6.34–36 за принятые пользователем.
 
 ## Проверки и артефакты
 

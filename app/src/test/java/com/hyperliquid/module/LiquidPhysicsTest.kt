@@ -82,7 +82,7 @@ class LiquidPhysicsTest {
         for(i in 0..96) pair.sample(i/120.0,main,circle,LiquidSettings(),.65f,.35f)
         pair.begin(.8,false,true)
         var neck=0f
-        for(i in 0..6) neck=maxOf(neck,pair.sample(.8+i/120.0,main,circle,LiquidSettings(),.65f,.35f).thickness)
+        for(i in 0..6) neck=maxOf(neck,pair.sample(.8+i/120.0,main,circle.copy(x=circle.x-240f*i/120f),LiquidSettings(),.65f,.35f).thickness)
         assertTrue("merge must not wait for the previous handoff fade to recover",neck>8f)
     }
     @Test fun manualOverlapKeepsASmoothJunctionButDoesNotInflateAFullyAbsorbedCircle() {
@@ -91,13 +91,40 @@ class LiquidPhysicsTest {
         assertTrue(LiquidSdf.overlapSmoothing(main,LiquidSdf.Shape(820f,62f,106f,106f))>0f)
         assertEquals(0f,LiquidSdf.overlapSmoothing(main,LiquidSdf.Shape(747f,62f,106f,106f)),0f)
     }
-    @Test fun releasedManualMergeFormsAConnectionAcrossTheExistingGap() {
+    @Test fun releasedManualMergeWaitsForApproachInsteadOfPoppingAcrossIdleGap() {
         val pair=LiquidPair().apply {begin(0.0,false,true)}
         val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
-        val circle=LiquidSdf.Shape(877f,62f,106f,106f)
-        var neck=0f
-        for(i in 0..12) neck=maxOf(neck,pair.sample(i/120.0,main,circle,LiquidSettings(),.65f,.35f).thickness)
-        assertTrue("manual merge must connect before the native bodies overlap",neck>1f)
+        var maximum=0f
+        for(i in 0..15) {
+            val t=i/120.0
+            val circle=LiquidSdf.Shape(881f-240f*t.toFloat(),62f,106f,106f)
+            val f=pair.sample(t,main,circle,LiquidSettings(),.65f,.26f)
+            if(t<.025) assertEquals("no early pressure pop",0f,f.smoothing,0f)
+            if(t<.05) assertEquals("do not connect across idle gap",0f,f.thickness,0f)
+            maximum=max(maximum,f.thickness)
+        }
+        assertTrue("merge must still join during native approach",maximum>8f)
+    }
+
+    @Test fun lastRetractionReachesTheNativeFillWithoutAnAsymptoticWait() {
+        for(hz in listOf(60,90,120,144)) {
+            val pair=LiquidPair().apply {begin(0.0,true)}
+            val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+            val circle=LiquidSdf.Shape(881f,62f,106f,106f)
+            var pinch=Double.NaN;var ended=Double.NaN;var before:LiquidPair.Frame?=null
+            for(i in 0..hz*2) {
+                val t=i.toDouble()/hz
+                val f=pair.sample(t,main,circle,LiquidSettings(),.65f,.26f)
+                if(f.phase==LiquidPhase.PINCH_OFF) pinch=t
+                if(pinch.isFinite() && f.smoothing==0f && ended.isNaN()) ended=t
+                if(pinch.isFinite() && ended.isNaN()) before=f
+            }
+            assertTrue("tip tail must finish within 230 ms at $hz Hz: ${ended-pinch}",ended-pinch in .08.. .23)
+            // k may drop from native gap to zero, but there must be no visible tip at that handoff.
+            val last=before!!
+            assertTrue("last visible tip must be below 0.6 px before handoff",
+                LiquidSdf.distance(last.a,last.b,last.smoothing,last.a.x+last.a.width/2+.6f,last.a.y)>=0f)
+        }
     }
     private val a=LiquidSdf.Shape(200f,70f,300f,100f)
     private fun b(gap: Float)=LiquidSdf.Shape(400f+gap,70f,100f,100f)

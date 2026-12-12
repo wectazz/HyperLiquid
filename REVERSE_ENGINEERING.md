@@ -1,5 +1,13 @@
 # Анализ предоставленных APK
 
+## Позднее сближение и конечное втягивание — 0.6.37
+
+Свежий PID22513 показал remaining 0,3798→0,0779→0,0135→0,00214→0,000328→0,0000489; до нуля spring приближалась асимптотически. Пользователь просил быстрее закончить этот остаток, сохранив втягивание, и немного отложить merge.
+
+Manual begin больше не устанавливает joined=true. Joined разрешён при age≥25 мс и gap≤mergeThreshold; только после этого включается также overlapSmoothing. Дальше работает обычная formation pressure spring без специального ускорения или mergeFormation. Это geometric proximity gate, а не мгновенная готовая перемычка через весь idle gap.
+
+После pinch-off target tipRetraction остаётся 0 до remaining<0,2; затем становится -0,08 и удерживается до следующего begin. Retarget не сбрасывает velocity. detachedSmoothing ограничивает наружный reach нулём: ниже контура движение продолжается внутрь native fill и ничего наружного не отсекается. Connected linear governor, фиксированный tempo и прежний underlap не изменены.
+
 ## Фактическая длина кончиков вместо pressure fade — 0.6.36
 
 Пользователь отклонил merge-эксперимент 0.6.35 и попросил откатить его; отдельная mergeFormation удалена, pressure response снова (0,035+0,015·viscosity)/sqrt(tension). Более широкий зазор и учёт времени от commit сохранены.

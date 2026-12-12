@@ -185,7 +185,7 @@ class LiquidPair {
         // The first draw happens after the commit, not necessarily at t=0.
         lastTime=time
         neckActive=neckActive && separating && neckWidth(time)>0
-        start=time;this.separating=separating;manualMerge=connectMerge && !separating;broken=false;joined=manualMerge;started=false
+        start=time;this.separating=separating;manualMerge=connectMerge && !separating;broken=false;joined=false;started=false
         impulsePending=true;peakGap=0f;handoff.retarget(1.0);tipRetraction.retarget(1.0)
         phase=if(separating) LiquidPhase.STRETCHING else LiquidPhase.ATTRACTING
     }
@@ -211,7 +211,8 @@ class LiquidPair {
         val smooth=u*u*(3f-2f*u)
         var target=settings.thickness*(1f-smooth).pow(settings.curvature*settings.pinch)
         if(!separating) {
-            if(gap<=settings.mergeThreshold) joined=true
+            // Released merge should join approaching ends, not pop across the idle slot gap.
+            if(gap<=settings.mergeThreshold && (!manualMerge || age>=.025)) joined=true
             target*=if(joined) 1f+settings.attraction*(1f-u)*.25f else 0f
         } else if(neckActive || !joined || age>lifetime) target=0f
         if(!active || broken) target=0f
@@ -237,7 +238,7 @@ class LiquidPair {
         val saddle=forNeckWidth(deformedA,deformedB,0f)
         var rawK=if(!active || !joined) 0f else LiquidSdf.limitSmoothing(
             unionSpring.x.toFloat().coerceIn(0f,4f)*unit,saddle,maximum)
-        if(active && manualMerge) rawK=max(rawK,LiquidSdf.overlapSmoothing(deformedA,deformedB))
+        if(active && manualMerge && joined) rawK=max(rawK,LiquidSdf.overlapSmoothing(deformedA,deformedB))
         val formationWidth=neckThickness(deformedA,deformedB,rawK)
         val connectedDuration=neckResponse*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
         if(separating && active && !neckActive && gap>0f && target>0f && formationWidth>=max(1f,target*unit*.6f)) {
@@ -255,7 +256,9 @@ class LiquidPair {
         val didPinch=separating && neckActive && !broken && neckWidth(time)<=.1 && rawWidth<=.1f
         if(didPinch) {broken=true;tip.impulse((-settings.recoil*settings.pinch*.7).toDouble())}
         tipRetraction.configure(SpringParameters.durationBounce(.20*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble()),0.0))
-        tipRetraction.retarget(if(broken) 0.0 else 1.0);tipRetraction.step(dt)
+        val retireTarget=if(!broken) 1.0 else if(tipRetraction.x<.2 || tipRetraction.target<0.0) -.08 else 0.0
+        // Continue just inside the original fill instead of asymptotically parking on its edge.
+        tipRetraction.retarget(retireTarget);tipRetraction.step(dt)
         phase=when {
             didPinch -> LiquidPhase.PINCH_OFF
             broken -> if(tip.resting()) LiquidPhase.SEPARATED else LiquidPhase.SETTLING

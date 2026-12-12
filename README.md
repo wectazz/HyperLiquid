@@ -6,9 +6,9 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, layout and activity logic; supported compact horizontal gestures follow the user-selected rules below.
 
-## Current behavior — 0.6.36
+## Current behavior — 0.6.37
 
-The experimental early-merge formation has been reverted at the user’s request. Split narrowing retains its fixed 0.26-second response. After pinch-off, an analytical spring controls the visible tip reach directly through SDF inversion, without a second pressure fade. The extra native gap remains 4 dp. Device visual confirmation of this revised retraction is pending.
+Manual merges wait for approaching capsule ends and at least 25 ms after release before forming the connection. Split narrowing keeps its fixed 0.26-second response; the final tip-retraction stage retargets slightly inside the native fill, preserving velocity and reaching the contour without an asymptotic wait. The extra native gap remains 4 dp. Device visual confirmation is pending.
 
 - Experimental full-screen return transfers the real app surface through the existing SystemUI/launcher protocol. The whole window scales uniformly with analytical position/scale springs; incoming geometry velocities are retained. A transparent effect child blurs content; three wider effect children and a soft shadow blur/soften its surroundings. Effects are removed at handoff. Outer blur reach/radius is 56 screen px, reduced after the 0.6.10 device recording.
 - A newly arriving activity uses the existing right slot when the main slot is occupied. Returning from a full-screen app always keeps an occupied main slot and uses the existing right slot, including apps opened from a secondary capsule. Expanding an island card is a separate native path. Second-capsule appearance, including Recents, can start the fixed-tempo bridge; its native root emerges from the primary edge, with content moving as one block. The primary capsule receives a small spring impact. Ordinary expanded-card return uses the native rightward movement without an extra bridge, side-entry or content reveal delay.
@@ -28,7 +28,7 @@ The experimental early-merge formation has been reverted at the user’s request
 - English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
 - Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
-**Status:** experimental development for the tested HyperOS 4 phone. Build, 85 unit tests, Lint and native-signature/package checks pass. Native surface handoff and AGSL execution have been observed. The user accepted the primary-layout/rim/clearance fixes in 0.6.27. Version 0.6.30 adds hide-all and preserves continuous native card-return movement without a second entrance or reveal wait; The user confirmed card-return and hide-all. In 0.6.32 the returning secondary uses native alpha from the start and passes behind the rounded primary contour via an owned effect on its existing render node; the user confirmed the result. This does not certify every HyperOS template or exact matching of Apple reference videos.
+**Status:** experimental development for the tested HyperOS 4 phone. Build, 86 unit tests, Lint and native-signature/package checks pass. Native surface handoff and AGSL execution have been observed. The user accepted the primary-layout/rim/clearance fixes in 0.6.27. Version 0.6.30 adds hide-all and preserves continuous native card-return movement without a second entrance or reveal wait; The user confirmed card-return and hide-all. In 0.6.32 the returning secondary uses native alpha from the start and passes behind the rounded primary contour via an owned effect on its existing render node; the user confirmed the result. This does not certify every HyperOS template or exact matching of Apple reference videos.
 
 ## Next compatibility work
 
