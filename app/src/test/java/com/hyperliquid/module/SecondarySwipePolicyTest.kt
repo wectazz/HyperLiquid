@@ -29,8 +29,8 @@ class SecondarySwipePolicyTest {
             assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",true,false,true,small,false))
         assertEquals(SecondarySwipePolicy.Action.HIDE_SECONDARY,SecondarySwipePolicy.action("SwipeLeft",false,true,true,true,false))
     }
-    @Test fun outwardSwipesRestoreWithoutReplacingAnOccupiedPrimary() {
-        assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeLeft",true,false,true,false,true))
+    @Test fun leftHidesTheRemainingPrimaryOnlyAfterSecondaryIsHidden() {
+        assertEquals(SecondarySwipePolicy.Action.HIDE_PRIMARY,SecondarySwipePolicy.action("SwipeLeft",true,false,true,false,true))
         assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeRight",false,true,true,true,true))
         assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeLeft",true,false,true,true,true))
     }
@@ -50,6 +50,14 @@ class SecondarySwipePolicyTest {
         assertFalse(SecondarySwipePolicy.primaryTarget(true,true,true))
         assertFalse(SecondarySwipePolicy.primaryTarget(false,false,false))
         assertEquals(SecondarySwipePolicy.Action.HIDE_SECONDARY,SecondarySwipePolicy.action("SwipeLeft",false,true,true,true,false))
+    }
+    @Test fun underlapRunsOnlyWhereTheNativeCapsuleBoundsIntersect() {
+        val main=BridgeGeometry.Bounds(414f,9f,806f,115f)
+        assertTrue(BridgeGeometry.overlaps(main,BridgeGeometry.Bounds(700f,9f,806f,115f)))
+        assertTrue(BridgeGeometry.overlaps(main,BridgeGeometry.Bounds(780f,9f,886f,115f)))
+        assertFalse(BridgeGeometry.overlaps(main,BridgeGeometry.Bounds(806f,9f,912f,115f)))
+        assertFalse(BridgeGeometry.overlaps(main,BridgeGeometry.Bounds(824f,9f,930f,115f)))
+        assertFalse(BridgeGeometry.overlaps(main,BridgeGeometry.Bounds(780f,115f,886f,221f)))
     }
     @Test fun nativeHiddenTransitionsCanStartABridge() {
         assertTrue(BridgeGeometry.isCommittedTransition("SmallIsland","Hidden"))

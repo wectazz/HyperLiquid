@@ -11,6 +11,8 @@ object BridgeGeometry {
             (from in setOf("Init", "Empty") && to in compact) ||
             (from in compact && to in setOf("Deleted", "Empty")))
     }
+    fun overlaps(a:Bounds,b:Bounds)=a.valid() && b.valid() &&
+        a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom
     data class Bounds(val left: Float, val top: Float, val right: Float, val bottom: Float) {
         val width get() = right - left
         val height get() = bottom - top

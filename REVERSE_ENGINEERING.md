@@ -1,5 +1,27 @@
 # Анализ предоставленных APK
 
+## Выход Small под основной — 0.6.32
+
+Пользователь подтвердил непрерывное смещение карточки и hide-all в 0.6.30. Позднее появление затрагивало также explicit restore/fullscreen, поэтому в 0.6.31 весь CapsuleReveal/его callback-path удалён. Native container alpha больше не умножается на дополнительную reveal spring. Пользователь отметил нормальную скорость, но перекрытие основной.
+
+Одна только перестановка Z недостаточна при active SDF: общий силуэт рисуется до детей, а штатная заливка основной подавлена. Поэтому Small имеет Z=Main.z−1 и owned RuntimeShader RenderEffect на исходном BackgroundView. Shader переводит p из координат render node в window-space через текущую 2×2 matrix/offset и считает signed distance до скруглённого Main rect. content.eval(p) умножается на smoothstep(-0,7;0,7;distance): внутри основной Small скрыта, снаружи сохраняется без alpha-задержки. Маска движется вместе с actual Main, включая pulse, и не сдвигает содержимое отдельно от контура.
+
+Эффект включён только при пересечении valid AABB (BridgeGeometry.overlaps) и отключён для ordinary card-cycle/expanded/landscape/tablet/config off. При неизменных uniforms RenderEffect не пересоздаётся. После выхода mask снимается; прежний Z возвращается, только если native переход ещё не изменил forced Z. Ошибка shader приводит к cleanup и штатному поведению, после трёх ошибок повторов нет. Поддержанный native BackgroundView не использует RenderEffect сам; объект маски не переносится на другие View.
+
+Проверены сигнатуры setRenderEffect/createRuntimeShaderEffect в android-37.2 SDK и исходный BackgroundView. Журнал LSPosed оказался ротирован после 4 MiB: актуальный modules_2026-12-12T21:18:29.864747.log содержит PID32698, прежний файл оставлен как исторический. В актуальном журнале есть restore/hide-all, ошибок компиляции маски в просмотренном PID-фрагменте нет. Пользователь подтвердил итоговый underlap.
+
+## Card return без повторного входа — 0.6.30
+
+Видео 20-51-58-255.mp4 просмотрено целиком через Video Understanding; дополнительно изучен верхний срез 1,15–1,70 с с шагом 1/30 с. Обрезанную обложку в Small при ≈1,3 с пользователь подтвердил как проблему. Затем целиком просмотрено видео 20-59-53-506.mp4: после hide видна карточка таймера, а при возврате около 3 с обложка заходит на цифры и Small повторно выходит наружу.
+
+Ранее cardBlocks/ordinaryCardCycles снимались сразу при исчезновении Expanded. Frozen visibleTopologies ещё содержал одну компактную активность; native 1→2 во время возврата запускал лишний custom Arrival/bridge. Теперь обычный цикл сохраняется до !hasExpanded && ни один живой Big/Small delegate не isAnimating. Пока он активен, visible baseline обновляется каждый кадр и extra scene не запускается. Hidden/deleted roots не удерживают ожидание. Fullscreen AppExpanded — отдельный сценарий, его side-arrival не отключён.
+
+В 0.6.28 whole-cover reveal убрал вертикальный clip основной: alpha вводился после выхода круга. В 0.6.29 ожидалось также bigTemplate.alpha<0,02 и smallTemplate.alpha>0,02; пользователь описал исчезновение. По последнему запросу 0.6.30 during cardReturn обходит reveal, сохраняет delegate.containerAlpha и native Big→Small motion. Plain-Small режим привязан к этой entry и не сбрасывается на окончании card-cycle; иначе после settled снова возникало бы позднее затемнение. Cleanup проверяется и в setState, и при draw других ролей, чтобы cached Small reveal не переживал Big.
+
+Layout sync пропускается во время ordinary card-cycle; после него original bigIslandChangedAnimation вызывается только при несовпадении actual edges или Big content width с getBigIslandRect(null). Это избегает лишнего перезапуска уже правильного native перехода.
+
+Новый main-left hide-all выполняется только при отсутствии Small и наличии Hidden. Big.current=null, Hidden.handleReplacedState(primary,true), remembered=user-hidden primary, state queue stop. Primary не помечается merging: Small-only override getHiddenAnimState не превращает её в круг. Default-camera restore допускает SwipeRight (и прежний SwipeLeft), возвращая saved primary в Big, оставляя прежнюю вторичную в Hidden.
+
 ## Layout и ложная rim-шейка 0.6.27
 
 Журнал PID9456 показывает равномерное падение измеренной толщины 29,85→23,69→17,16→10,68→4,21 px при постоянной скорости ≈−98,10 px/s. Поэтому повторное изменение governor само по себе не отвечало на визуальную претензию. Shader применял AA/rim к ненормализованному implicit union-field и расширял coverage до +rim/2. У седловой точки малый градиент позволял положительному rim-offset визуально соединять уже разделённый нулевой контур.

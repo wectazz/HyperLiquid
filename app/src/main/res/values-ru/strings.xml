@@ -37,7 +37,7 @@
     <string name="motion" formatted="false">Движение</string>
     <string name="swipe_sensitivity" formatted="false">Чувствительность свайпа</string>
     <string name="swipe_summary" formatted="false">Как быстро карточка сужается при движении вверх</string>
-    <string name="native_rendering" formatted="false">Свайп основной возвращает скрытую активность в свободный правый слот. Правая влево — скрыть, вправо — восстановить. Если восстановление недоступно, затронутая капсула упруго растягивается и возвращается.</string>
+    <string name="native_rendering" formatted="false">Основная вправо — вернуть скрытую. Если правая уже скрыта, основная влево скрывает всё. Свайп вправо по области камеры возвращает основную. Правая капсула: влево — скрыть, вправо — восстановить.</string>
     <string name="appearance" formatted="false">Оформление</string>
     <string name="theme" formatted="false">Тема</string>
     <string name="theme_system" formatted="false">Системная</string>

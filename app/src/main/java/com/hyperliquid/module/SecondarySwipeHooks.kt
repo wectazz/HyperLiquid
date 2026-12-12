@@ -9,18 +9,15 @@ import java.lang.ref.WeakReference
 import java.util.ArrayList
 import java.util.WeakHashMap
 
-/** Use Xiaomi's Hidden state, keeping its activity and the primary slot alive. */
+/** Use Xiaomi's Hidden state while keeping activities alive. */
 class SecondarySwipeHooks(private val module:XposedModule,private val loader:ClassLoader,
     private val config:()->Config,private val trace:(String)->Unit) {
     companion object {
         private val hiddenByUser=WeakHashMap<Any,Boolean>()
         private val merging=WeakHashMap<Any,Boolean>()
         fun isMerging(view:Any?)=merging[view]==true
-        private var occlude:((View,android.graphics.Rect,Float,Float)->Unit)?=null
-        private val masked=WeakHashMap<Any,Boolean>()
         private var alphaReader:((View)->Float)?=null
         fun bodyAlpha(view:View)=alphaReader?.invoke(view) ?: view.alpha
-        fun beforeDraw(view:View,primary:android.graphics.Rect,left:Float,right:Float) {occlude?.invoke(view,primary,left,right)}
         fun keepHidden(view:Any?,kind:String?):Boolean {
             if(view==null) return false
             if(kind!="Hidden") {hiddenByUser.remove(view);merging.remove(view);return false}
@@ -141,7 +138,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val saved=remembered[owner]?.get()?.takeIf {validHidden(it)} ?: list.firstOrNull {validHidden(it)}
             if(target.cancelled && name in listOf("SwipeLeft","SwipeRight")) return@intercept null
             if(primary==null) {
-                if(target.default && name=="SwipeLeft" && saved!=null) {
+                if(target.default && name in listOf("SwipeLeft","SwipeRight") && saved!=null) {
                     list.removeAll {it===saved};hiddenByUser.remove(saved);remembered.remove(owner)
                     fill.invoke(hidden,list)
                     setCurrent.invoke(big,saved)
@@ -159,6 +156,16 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val decision=SecondarySwipePolicy.action(name,target.primary,target.small,true,secondary!=null,saved!=null)
             if(name in listOf("SwipeLeft","SwipeRight")) trace("secondarySwipe decision=$decision event=$name big=${target.big} small=${target.small} default=${target.default} primaryState=${getState.invoke(primary)?.javaClass?.simpleName} secondaryState=${secondary?.let {getState.invoke(it)?.javaClass?.simpleName}} hidden=${saved!=null}")
             when(decision) {
+                SecondarySwipePolicy.Action.HIDE_PRIMARY -> {
+                    stretches.remove(target.window)?.close()
+                    setCurrent.invoke(big,null)
+                    replace.invoke(hidden,primary,list,true)
+                    hiddenByUser[primary]=true
+                    remembered[owner]=WeakReference(primary as View)
+                    stop.invoke(handlers.getValue("").invoke(owner))
+                    trace("secondarySwipe primary left: all activities hidden and still running")
+                    null
+                }
                 SecondarySwipePolicy.Action.HIDE_SECONDARY -> {
                     merging[secondary!!]=true
                     setCurrent.invoke(small,null)
@@ -193,7 +200,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             }
         }
         installHideMotion(baseContent,content,state,getState)
-        trace("secondarySwipe installed: primary swipes restore, secondary left hides, finger-driven stretch")
+        trace("secondarySwipe installed: right restores; left hides all after secondary; native content alpha")
     }
 
     private fun installHideMotion(base:Class<*>,content:Class<*>,state:Class<*>,getState:java.lang.reflect.Method) {
@@ -209,42 +216,14 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         val smallWidth=base.getDeclaredMethod("getSmallIslandViewWidth")
         val background=base.getDeclaredMethod("getBackgroundView")
         val hiddenRoots=WeakHashMap<View,Float>()
-        val secondaryClips=WeakHashMap<View,android.graphics.Rect?>()
         val alpha=delegate.getDeclaredField("containerAlpha").apply {isAccessible=true}
         val getOwner=base.getDeclaredMethod("getAnimatorDelegate")
         alphaReader={view -> getOwner.invoke(view)?.let {alpha.getFloat(it)} ?: view.alpha}
-        occlude={view,primary,left,right ->
-            if(config().enabled && config().windowReturn && getState.invoke(view)?.javaClass?.simpleName=="SmallIsland") {
-                val location=IntArray(2);view.getLocationOnScreen(location)
-                val nativeAlpha=alphaReader!!.invoke(view)
-                val fraction=SecondarySwipePolicy.visibleFraction(left,right,primary.right.toFloat())
-                if(fraction<1f) {
-                    masked[view]=true
-                    if(!secondaryClips.containsKey(view)) secondaryClips[view]=view.clipBounds?.let {android.graphics.Rect(it)}
-                    val original=secondaryClips[view] ?: android.graphics.Rect(0,0,view.width,view.height)
-                    val cut=SecondarySwipePolicy.clipStart(primary.right-location[0].toFloat(),original.left,original.right)
-                    view.clipBounds=android.graphics.Rect(cut,original.top,original.right,original.bottom)
-                    // Spatial clipping owns emergence; do not also fade the whole native body.
-                    view.alpha=nativeAlpha
-                } else {
-                    masked.remove(view)
-                    if(secondaryClips.containsKey(view)) view.clipBounds=secondaryClips.remove(view)
-                    view.alpha=nativeAlpha
-                }
-            } else if(masked.remove(view)==true) {
-                if(secondaryClips.containsKey(view)) view.clipBounds=secondaryClips.remove(view)
-                view.alpha=alphaReader!!.invoke(view)
-            }
-        }
         class Merge(val owner:WeakReference<Any>,val left:Float,val right:Float,val clip:android.graphics.Rect?) {
             var done=false
         }
         val merges=WeakHashMap<View,Merge>()
         module.hook(base.getDeclaredMethod("setState",state)).intercept {chain ->
-            val contentView=chain.thisObject as View
-            if(chain.getArg(0)?.javaClass?.simpleName!="SmallIsland" && secondaryClips.containsKey(contentView))
-                contentView.clipBounds=secondaryClips.remove(contentView)
-            if(chain.getArg(0)?.javaClass?.simpleName!="SmallIsland") masked.remove(contentView)
             if(chain.getArg(0)?.javaClass?.simpleName!="Hidden") {
                 val view=chain.thisObject as View
                 merges.remove(view)?.let {view.clipBounds=it.clip}

@@ -42,6 +42,7 @@ class IslandBridgeHooks(
         val strokeColorId = loader.loadClass("miui.systemui.dynamicisland.R\$color").getDeclaredField("stroke_color").getInt(null)
         val phases = WeakHashMap<ViewGroup, LiquidPair>()
         val surfaces = WeakHashMap<ViewGroup, LiquidSurface>()
+        val underlaps=WeakHashMap<ViewGroup,IslandUnderlap>()
         val suppressed = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<View, Boolean>())
         val getContainer = baseType.getDeclaredMethod("getContainer")
         val armedUntil = WeakHashMap<ViewGroup, Double>()
@@ -74,6 +75,7 @@ class IslandBridgeHooks(
         val layoutStates=WeakHashMap<ViewGroup,Pair<Int,Boolean>>()
         val layoutPending=WeakHashMap<ViewGroup,Runnable>()
         val getAnimator=baseType.getDeclaredMethod("getAnimatorDelegate")
+        val isNativeAnimating=getAnimator.returnType.getDeclaredMethod("isAnimating")
         val getNativeRect=baseType.getDeclaredMethod("getBigIslandRect",java.lang.Boolean::class.java)
         val getBigContent=baseType.getDeclaredMethod("getBigIslandView")
         val layoutAnimation=loader.loadClass("miui.systemui.dynamicisland.anim.DynamicIslandAnimationDelegate")
@@ -204,7 +206,17 @@ class IslandBridgeHooks(
             val window = chain.thisObject as ViewGroup
             val canvas = chain.getArg(0) as Canvas
             val restore = ArrayList<Pair<Drawable,Int>>(2)
-            if (cardBlocks[window] == true && !hasExpanded(window)) {cardBlocks.remove(window);ordinaryCardCycles.remove(window)}
+            if (cardBlocks[window] == true && !hasExpanded(window)) {
+                val ordinary=ordinaryCardCycles[window]==true
+                val moving=ordinary && (0 until window.childCount).any {index ->
+                    val root=window.getChildAt(index) as? ViewGroup
+                    val child=if(root!=null && backgroundType.isInstance(root) && root.childCount>0) root.getChildAt(0) else null
+                    child!=null && baseType.isInstance(child) && getState.invoke(child)?.javaClass?.simpleName in listOf("BigIsland","SmallIsland") &&
+                        getAnimator.invoke(child)?.let {isNativeAnimating.invoke(it) as Boolean}==true
+                }
+                if(ordinary) visibleTopologies[window]=topology(window,true)
+                if(!moving) {cardBlocks.remove(window);ordinaryCardCycles.remove(window)} else window.postInvalidateOnAnimation()
+            }
             val now = System.nanoTime() / 1e9
             pulses[window]?.let {p ->
                 val child=(p.root as? ViewGroup)?.let {if(it.childCount>0) it.getChildAt(0) else null}
@@ -246,7 +258,7 @@ class IslandBridgeHooks(
                 }
             }
             NativeIslandSlots.update(primary,primaryPackage,primaryRoot,primaryContent)
-            if(settings.enabled && settings.windowReturn && primaryContent!=null && !hasExpanded(window) && touching[window]!=true &&
+            if(settings.enabled && settings.windowReturn && primaryContent!=null && !hasExpanded(window) && cardBlocks[window]!=true && touching[window]!=true &&
                 window.resources.configuration.orientation==Configuration.ORIENTATION_PORTRAIT && window.resources.configuration.smallestScreenWidthDp<600) {
                 val main=primaryContent
                 val hasSmall=topology(window).values.any {it=="SmallIsland"}
@@ -264,12 +276,17 @@ class IslandBridgeHooks(
                             if(!configuration().enabled || !configuration().windowReturn || !window.isAttachedToWindow ||
                                 window.resources.configuration.orientation!=Configuration.ORIENTATION_PORTRAIT || window.resources.configuration.smallestScreenWidthDp>=600 ||
                                 getState.invoke(main)?.javaClass?.simpleName!="BigIsland" || hasExpanded(window)) return
+                            if(cardBlocks[window]==true) {layoutStates.remove(window);return}
                             runCatching {
                                 getAnimator.invoke(main)?.let {
                                     val before=(getBackground.invoke(main) as? View)?.let {root -> edges.map {edge -> edge.invoke(root)}}
-                                    layoutAnimation.invoke(it,main)
+                                    val target=getNativeRect.invoke(main,null) as android.graphics.Rect
                                     val width=(getBigContent.invoke(main) as? View)?.width
-                                    onTrace("layoutSync native primary refreshed small=$hasSmall before=$before target=${getNativeRect.invoke(main,null)} contentWidth=$width")
+                                    val expected=listOf(target.left,target.top,target.right,target.bottom)
+                                    if(width!=target.width() || before?.map {v -> (v as Number).toInt()}!=expected) {
+                                        layoutAnimation.invoke(it,main)
+                                        onTrace("layoutSync native primary refreshed small=$hasSmall before=$before target=$target contentWidth=$width")
+                                    }
                                 }
                             }.onFailure {onError(it)}
                         }
@@ -331,18 +348,24 @@ class IslandBridgeHooks(
                     onTrace("liquid appearance: second visible compact capsule")
                 }
             }
-            primary?.let {main ->
-                for(i in 0 until window.childCount) {
-                    val root=window.getChildAt(i) as? ViewGroup ?: continue
-                    if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.childCount==0) continue
+            val underlap=underlaps.getOrPut(window) {IslandUnderlap(onError)}
+            val main=primary
+            if(settings.enabled && settings.windowReturn && main!=null && primaryRoot!=null &&
+                ordinaryCardCycles[window]!=true && !hasExpanded(window) &&
+                window.resources.configuration.orientation==Configuration.ORIENTATION_PORTRAIT && window.resources.configuration.smallestScreenWidthDp<600) {
+                val body=BridgeGeometry.Bounds(main.left-windowLocation[0].toFloat(),main.top-windowLocation[1].toFloat(),
+                    main.right-windowLocation[0].toFloat(),main.bottom-windowLocation[1].toFloat())
+                val small=(0 until window.childCount).mapNotNull {index ->
+                    val root=window.getChildAt(index) as? ViewGroup ?: return@mapNotNull null
+                    if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.childCount==0) return@mapNotNull null
                     val child=root.getChildAt(0)
-                    if(!contentType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="SmallIsland") continue
+                    if(!baseType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="SmallIsland") return@mapNotNull null
                     val e=edges.map {(it.invoke(root) as Number).toFloat()}
-                    val bounds=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(bounds)
-                    bounds.offset(root.left+windowLocation[0].toFloat(),root.top+windowLocation[1].toFloat())
-                    SecondarySwipeHooks.beforeDraw(child,main,bounds.left,bounds.right)
+                    val r=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(r);r.offset(root.left.toFloat(),root.top.toFloat())
+                    root to BridgeGeometry.Bounds(r.left,r.top,r.right,r.bottom)
                 }
-            }
+                underlap.update(primaryRoot,body,small)
+            } else underlap.update(null,null,emptyList())
             if (!settings.enabled || !settings.liquidBridge || failures >= 3 || touching[window] == true ||
                 cardBlocks[window] == true || !phases.containsKey(window)) phases.remove(window)
             else runCatching {

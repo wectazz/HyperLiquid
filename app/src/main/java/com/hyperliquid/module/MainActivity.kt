@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = getString(R.string.restore_stock), summary = getString(R.string.restore_summary), onClick = { showReset = true })
                                     }
                                     Section(getString(R.string.about), panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.6.27 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.6.32 • Experimental")
                                         BasicComponent(title = getString(R.string.compatibility), summary = getString(R.string.compatibility_summary))
                                         BasicComponent(title = getString(R.string.ui_library_label), summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -416,7 +416,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.6.27 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.6.32 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), getString(R.string.diagnostics)))
     }
 
