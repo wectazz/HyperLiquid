@@ -22,10 +22,12 @@ class SecondarySwipePolicyTest {
         assertTrue(center-106f*.5f>361f)
         assertTrue(center+106f*.5f<806f)
     }
-    @Test fun inwardSwipesHideOnlyTheTouchedActivity() {
-        assertEquals(SecondarySwipePolicy.Action.HIDE_PRIMARY,SecondarySwipePolicy.action("SwipeRight",true,false,true,true,false))
+    @Test fun primaryRightRestoresAndNeverHidesThePrimary() {
+        assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeRight",true,false,true,false,true))
+        assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",true,false,true,true,true))
+        for(small in listOf(false,true))
+            assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",true,false,true,small,false))
         assertEquals(SecondarySwipePolicy.Action.HIDE_SECONDARY,SecondarySwipePolicy.action("SwipeLeft",false,true,true,true,false))
-        assertEquals(SecondarySwipePolicy.Action.HIDE_PRIMARY,SecondarySwipePolicy.action("SwipeRight",true,false,true,false,true))
     }
     @Test fun outwardSwipesRestoreWithoutReplacingAnOccupiedPrimary() {
         assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeLeft",true,false,true,false,true))

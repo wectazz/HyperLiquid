@@ -1,5 +1,9 @@
 # Анализ предоставленных APK
 
+## Исправление main-right 0.6.24
+
+SecondarySwipePolicy больше не имеет HIDE_PRIMARY; соответствующая ветка с clear Big/Small и продвижением удалена. Оба направления основной выбирают RESTORE при Hidden и свободном Small, иначе STRETCH. Они используют прежний единый restore-путь через Hidden list и Small handler; Big остаётся на месте. Preview использует ту же policy, поэтому основной вправо не запускает native скрытие. Подсказка UI уточняет отличие от принятого ранее скриншота.
+
 ## Направленные compact-жесты 0.6.23
 
 Touch-context берётся из известных downInBigIsland/downInSmallIsland/downInDefault и ограничен вызовом DynamicIslandTouchInteractor.onTouchEvent. В SwipeEventCoordinator.handleSwipe горизонтальные compact previews больше не отправляются всем native handlers сразу: это меняло общую очередь, хотя пользователь трогал конкретную капсулу. Направление физического движения и touched slot определяют shared policy. На release handleAppEvent вызывает original Hidden/Small handlers, а продвижение Small→Big использует точный setCurrent/addState, обходя auto-arrival-routing.

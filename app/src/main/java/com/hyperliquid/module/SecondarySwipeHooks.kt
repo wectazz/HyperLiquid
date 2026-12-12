@@ -152,21 +152,6 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                     add.invoke(big,primary,change.invoke(getState.invoke(primary),bigState.newInstance()))
             }
             when(SecondarySwipePolicy.action(name,target.big,target.small,true,secondary!=null,saved!=null)) {
-                SecondarySwipePolicy.Action.HIDE_PRIMARY -> {
-                    stretches.remove(target.window)?.close()
-                    setCurrent.invoke(big,null)
-                    if(secondary!=null) setCurrent.invoke(small,null)
-                    replace.invoke(hidden,primary,list,true)
-                    hiddenByUser[primary]=true
-                    remembered[owner]=WeakReference(primary as View)
-                    if(secondary!=null) {
-                        setCurrent.invoke(big,secondary)
-                        add.invoke(big,secondary,change.invoke(getState.invoke(secondary),bigState.newInstance()))
-                    }
-                    stop.invoke(handlers.getValue("").invoke(owner))
-                    trace("secondarySwipe primary right: hidden primary, secondary promoted")
-                    null
-                }
                 SecondarySwipePolicy.Action.HIDE_SECONDARY -> {
                     merging[secondary!!]=true
                     setCurrent.invoke(small,null)
@@ -201,7 +186,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             }
         }
         installHideMotion(baseContent,content,state,getState)
-        trace("secondarySwipe installed: inward hides, outward restores, finger-driven stretch")
+        trace("secondarySwipe installed: primary swipes restore, secondary left hides, finger-driven stretch")
     }
 
     private fun installHideMotion(base:Class<*>,content:Class<*>,state:Class<*>,getState:java.lang.reflect.Method) {
