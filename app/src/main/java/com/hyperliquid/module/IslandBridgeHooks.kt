@@ -21,6 +21,8 @@ class IslandBridgeHooks(
     private val onTrace: (String) -> Unit,
     private val onError: (Throwable) -> Unit,
 ) {
+    private data class Pulse(val root:View,val sx:Float,val sy:Float,val px:Float,val py:Float,val spring:Spring,var time:Double)
+    private data class Arrival(val root:View,val primary:View,val base:Float,val spring:Spring,var time:Double)
     private data class Stroke(val width: Float, val color: Int)
     private data class Candidate(val bounds: BridgeGeometry.Bounds, val identity: Int, val alpha: Float, val fill: Int, val stroke: Stroke, val background: Drawable, val root: View)
 
@@ -35,6 +37,7 @@ class IslandBridgeHooks(
         val contentType = loader.loadClass("miui.systemui.dynamicisland.window.content.DynamicIslandContentView")
         val stateType = loader.loadClass("miui.systemui.dynamicisland.event.DynamicIslandState")
         val getState = baseType.getDeclaredMethod("getState")
+        val getPackage = baseType.getDeclaredMethod("getPkgName")
         val getBackground = baseType.getDeclaredMethod("getBackgroundView")
         val strokeColorId = loader.loadClass("miui.systemui.dynamicisland.R\$color").getDeclaredField("stroke_color").getInt(null)
         val phases = WeakHashMap<ViewGroup, LiquidPair>()
@@ -63,10 +66,15 @@ class IslandBridgeHooks(
         var detailedSamples=0
         var detailedAt=0.0
         val getExpanded = baseType.getDeclaredMethod("getExpandedView")
-        fun topology(window: ViewGroup): Map<Int, String> = (0 until window.childCount).mapNotNull {
+        val pulses=WeakHashMap<ViewGroup,Pulse>()
+        var observedImpact=NativeIslandSlots.impactSerial
+        val arrivals=WeakHashMap<ViewGroup,Arrival>()
+        val visibleTopologies=WeakHashMap<ViewGroup,Map<Int,String>>()
+        val ordinaryCardCycles=WeakHashMap<ViewGroup,Boolean>()
+        fun topology(window: ViewGroup,visibleOnly:Boolean=false): Map<Int, String> = (0 until window.childCount).mapNotNull {
             val root = window.getChildAt(it) as? ViewGroup
             val child = if (root != null && backgroundType.isInstance(root) && root.childCount > 0) root.getChildAt(0) else null
-            if (child == null || !baseType.isInstance(child)) null else {
+            if (root == null || child == null || !baseType.isInstance(child) || (visibleOnly && (root.visibility!=View.VISIBLE || root.alpha<=.02f || child.alpha<=.02f))) null else {
                 val state = getState.invoke(child)?.javaClass?.simpleName
                 if (state in listOf("BigIsland", "SmallIsland")) System.identityHashCode(child) to state!! else null
             }
@@ -81,14 +89,15 @@ class IslandBridgeHooks(
             }
         }
         fun cancel(window: ViewGroup) {
+            arrivals.remove(window)?.let {it.root.translationX=it.base}
+            pulses.remove(window)?.let {it.root.scaleX=it.sx;it.root.scaleY=it.sy;it.root.pivotX=it.px;it.root.pivotY=it.py}
             phases.remove(window); armedUntil.remove(window)
             scheduled.remove(window); pendingCommit.remove(window); transitionBaselines.remove(window);window.invalidate()
         }
-        fun schedule(window: ViewGroup, baseline: Map<Int, String>) {
+        fun schedule(window: ViewGroup, baseline: Map<Int, String>, now:Double=System.nanoTime()/1e9) {
             val settings = configuration()
             if (!settings.enabled || !settings.liquidBridge || touching[window] == true ||
                 cardBlocks[window] == true || hasExpanded(window)) return
-            val now = System.nanoTime() / 1e9
             // Several native states in the same dispatch form one transition.
             if (now < (scheduled[window] ?: Double.NEGATIVE_INFINITY)) return
             val current = topology(window)
@@ -124,6 +133,7 @@ class IslandBridgeHooks(
             windowOf(view)?.let { window ->
                 if (from in listOf("Expanded", "AppExpanded", "MiniWindowExpanded") ||
                     to in listOf("Expanded", "AppExpanded", "MiniWindowExpanded")) {
+                    if(to=="Expanded") ordinaryCardCycles[window]=true
                     cardBlocks[window] = true
                     cancel(window)
                 } else if (BridgeGeometry.isCommittedTransition(from, to) && cardBlocks[window] != true) {
@@ -180,8 +190,106 @@ class IslandBridgeHooks(
             val window = chain.thisObject as ViewGroup
             val canvas = chain.getArg(0) as Canvas
             val restore = ArrayList<Pair<Drawable,Int>>(2)
-            if (cardBlocks[window] == true && !hasExpanded(window)) cardBlocks.remove(window)
+            if (cardBlocks[window] == true && !hasExpanded(window)) {cardBlocks.remove(window);ordinaryCardCycles.remove(window)}
             val now = System.nanoTime() / 1e9
+            pulses[window]?.let {p ->
+                p.spring.step((now-p.time).coerceAtLeast(0.0));p.time=now
+                val grow=1f+p.spring.x.toFloat().coerceIn(-.012f,.05f)
+                p.root.scaleX=p.sx*grow;p.root.scaleY=p.sy*grow
+                if(p.spring.resting()) {p.root.scaleX=p.sx;p.root.scaleY=p.sy;p.root.pivotX=p.px;p.root.pivotY=p.py;pulses.remove(window)}
+                else window.postInvalidateOnAnimation()
+            }
+            arrivals[window]?.let {a ->
+                a.spring.step((now-a.time).coerceAtLeast(0.0));a.time=now
+                val edge=(edges[2].invoke(a.primary) as Number).toFloat()
+                val left=(edges[0].invoke(a.root) as Number).toFloat()
+                val right=(edges[2].invoke(a.root) as Number).toFloat()
+                val height=(edges[3].invoke(a.root) as Number).toFloat()-(edges[1].invoke(a.root) as Number).toFloat()
+                val offset=min(0f,edge-min(right-left,height)/2-(left+right)/2)
+                a.root.translationX=a.base+offset*a.spring.x.toFloat()
+                if(a.spring.resting()) {a.root.translationX=a.base;arrivals.remove(window)} else window.postInvalidateOnAnimation()
+            }
+            var primary:android.graphics.Rect?=null
+            var primaryPackage:String?=null
+            var primaryRoot:View?=null
+            var primaryContent:View?=null
+            NativeIslandSlots.secondaryPackage=null
+            for(i in 0 until window.childCount) {
+                val root=window.getChildAt(i) as? ViewGroup ?: continue
+                if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue
+                val child=root.getChildAt(0)
+                if(contentType.isInstance(child) && child.alpha>.02f && getState.invoke(child)?.javaClass?.simpleName=="SmallIsland")
+                    NativeIslandSlots.secondaryPackage=getPackage.invoke(child) as? String
+            }
+            for(i in 0 until window.childCount) {
+                val root=window.getChildAt(i) as? ViewGroup ?: continue
+                if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue
+                val child=root.getChildAt(0)
+                if(!contentType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="BigIsland") continue
+                val e=edges.map {(it.invoke(root) as Number).toFloat()}
+                val r=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(r)
+                val position=IntArray(2);root.getLocationOnScreen(position)
+                r.offset(position[0]-root.translationX,position[1]-root.translationY)
+                if(r.width()>1 && r.height()>1) {
+                    primary=android.graphics.Rect(r.left.toInt(),r.top.toInt(),r.right.toInt(),r.bottom.toInt())
+                    primaryPackage=getPackage.invoke(child) as? String
+                    primaryRoot=root;primaryContent=child
+                    break
+                }
+            }
+            NativeIslandSlots.update(primary,primaryPackage,primaryRoot,primaryContent)
+            if(NativeIslandSlots.impactSerial!=observedImpact && primaryRoot!=null && settings.enabled) {
+                observedImpact=NativeIslandSlots.impactSerial
+                val root=primaryRoot
+                val existing=pulses[window]
+                if(existing!=null) existing.spring.impulse(1.2) else {
+                    val spring=Spring(0.0,1.8).apply {configure(SpringParameters.durationBounce(.30,.25));retarget(0.0)}
+                    val p=Pulse(root,root.scaleX,root.scaleY,root.pivotX,root.pivotY,spring,now)
+                    root.pivotX=((edges[0].invoke(root) as Number).toFloat()+(edges[2].invoke(root) as Number).toFloat())/2
+                    root.pivotY=((edges[1].invoke(root) as Number).toFloat()+(edges[3].invoke(root) as Number).toFloat())/2
+                    pulses[window]=p;window.postInvalidateOnAnimation()
+                }
+                onTrace("windowReturn primary impact pulse")
+            }
+            val visible=topology(window,true)
+            val previousVisible=if(ordinaryCardCycles[window]==true) visibleTopologies[window] else visibleTopologies.put(window,visible)
+            if(visible.size==2 && previousVisible!=null && previousVisible.size<2 &&
+                cardBlocks[window]!=true && touching[window]!=true) {
+                if(settings.enabled && settings.windowReturn && !arrivals.containsKey(window)) {
+                    var smallRoot:ViewGroup?=null
+                    var primaryRight:Float?=null
+                    var mainRoot:ViewGroup?=null
+                    for(i in 0 until window.childCount) {
+                        val root=window.getChildAt(i) as? ViewGroup ?: continue
+                        if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue
+                        val child=root.getChildAt(0)
+                        if(!baseType.isInstance(child) || child.alpha<=.02f) continue
+                        when(getState.invoke(child)?.javaClass?.simpleName) {
+                            "BigIsland" -> {primaryRight=(edges[2].invoke(root) as Number).toFloat();mainRoot=root}
+                            "SmallIsland" -> smallRoot=root
+                        }
+                    }
+                    val root=smallRoot;val edge=primaryRight
+                    if(root!=null && edge!=null && mainRoot!=null) {
+                        val left=(edges[0].invoke(root) as Number).toFloat()
+                        val right=(edges[2].invoke(root) as Number).toFloat()
+                        val top=(edges[1].invoke(root) as Number).toFloat()
+                        val bottom=(edges[3].invoke(root) as Number).toFloat()
+                        val offset=min(0f,edge-kotlin.math.min(right-left,bottom-top)/2-(left+right)/2)
+                        val spring=Spring(1.0).apply {
+                            configure(SpringParameters(settings.mass,settings.stiffness,2*settings.damping*kotlin.math.sqrt(settings.stiffness*settings.mass)))
+                            retarget(0.0)
+                        }
+                        val a=Arrival(root,mainRoot,root.translationX,spring,now);arrivals[window]=a
+                        root.translationX=a.base+offset;window.postInvalidateOnAnimation()
+                        onTrace("sideArrival slide from primary edge offset=$offset")
+                    }
+                }
+                if(!phases.containsKey(window)) {
+                    schedule(window,previousVisible,now)
+                    onTrace("liquid appearance: second visible compact capsule")
+                }
+            }
             if (!settings.enabled || !settings.liquidBridge || failures >= 3 || touching[window] == true ||
                 cardBlocks[window] == true || !phases.containsKey(window)) phases.remove(window)
             else runCatching {

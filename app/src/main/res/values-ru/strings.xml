@@ -98,4 +98,7 @@
     <string name="liquid_split" formatted="false">Жидкое разделение</string>
     <string name="liquid_merge" formatted="false">Жидкое соединение</string>
     <string name="liquid_physics" formatted="false">Жидкая физика</string>
+    <string name="window_return" formatted="false">Окно в остров</string>
+    <string name="window_return_summary" formatted="false">Равномерное уменьшение с пружиной после жеста «Домой»; требуется активный остров приложения</string>
+    <string name="window_blur_summary" formatted="false">Размывать поверхность приложения при входе в остров</string>
 </resources>

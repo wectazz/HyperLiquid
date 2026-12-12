@@ -1,0 +1,29 @@
+package com.hyperliquid.module
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class WindowReturnMotionTest {
+    private fun motion()=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,
+        40.0,-1500.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.42,.32))
+    @Test fun handoffPreservesGeometryAndVelocity() {
+        val m=motion();val first=m.step(0.0);val next=m.step(.00001)
+        assertEquals(.8,first.scale,1e-10)
+        assertEquals(40.0,(next.x-first.x)/.00001,2.0)
+        assertEquals(-1500.0,(next.y-first.y)/.00001,2.0)
+        assertEquals(-.7,(next.scale-first.scale)/.00001,.02)
+    }
+    @Test fun wholeWindowShrinksUniformlyAndFinishesInsideTheIsland() {
+        for(hz in listOf(60,90,120,144)) {
+            val m=motion();var f=m.step(0.0)
+            repeat(hz*3) {
+                f=m.step(1.0/hz)
+                assertTrue(f.scale>0 && f.scale.isFinite())
+                assertEquals(1220.0/2712,1220*f.scale/(2712*f.scale),1e-9)
+            }
+            assertTrue(m.complete())
+            assertTrue(1220*f.scale<=445.1 && 2712*f.scale<=106.1)
+            assertTrue(f.alpha<.002 && f.blur>0)
+        }
+    }
+}

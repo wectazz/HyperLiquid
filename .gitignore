@@ -12,3 +12,5 @@ build.log
 build-final.log
 dist/
 ui-build.log
+
+__pycache__/

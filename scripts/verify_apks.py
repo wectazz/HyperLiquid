@@ -47,11 +47,35 @@ def main():
     parser.add_argument('systemui')
     parser.add_argument('plugin')
     parser.add_argument('module')
+    parser.add_argument('--framework', help='Optional framework.jar pulled from the test device')
     args = parser.parse_args()
     from pathlib import Path
+    if args.framework:
+        framework, _ = apk_tables(args.framework)
+        assert 'Landroid/view/SurfaceControl$Builder;->setEffectLayer()Landroid/view/SurfaceControl$Builder;' in framework
+        assert 'Landroid/view/SurfaceControl$Transaction;->setShadowSettings(Landroid/view/SurfaceControl;F[FFFFI)Landroid/view/SurfaceControl$Transaction;' in framework
+        for name, signature in (
+            ('setBackgroundBlurRadius', 'I'), ('setCornerRadius', 'FF')):
+            assert 'Landroid/view/SurfaceControl$Transaction;->' + name + '(Landroid/view/SurfaceControl;' + signature + ')Landroid/view/SurfaceControl$Transaction;' in framework
     system, _ = apk_tables(args.systemui)
     plugin, _ = apk_tables(args.plugin)
     assert 'Lcom/android/systemui/statusbar/notification/DynamicIslandPluginController;->onPluginLoaded(Lcom/android/systemui/plugins/Plugin;Landroid/content/Context;Lcom/android/systemui/plugins/PluginLifecycleManager;)V' in system
+    state = 'Lmiui/systemui/dynamicisland/event/DynamicIslandState;'
+    content = 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandContentView;'
+    assert state + '->changeToState(' + state + ')' + state in plugin
+    for handler in ('BigIslandStateHandler', 'SmallIslandStateHandler'):
+        prefix = 'Lmiui/systemui/dynamicisland/event/handler/' + handler + ';'
+        assert prefix + '->getCurrent()' + content in plugin
+        assert prefix + '->setCurrent(' + content + ')V' in plugin
+    assert 'Lmiui/systemui/dynamicisland/window/DynamicIslandWindowViewController;->resolveCollapseState(' + content + 'Z)' + state in plugin
+    window = 'Lcom/android/systemui/statusbar/notification/DynamicIslandWindowAnimController;'
+    assert 'Lcom/android/systemui/statusbar/notification/DynamicIslandController$onAppToRecent$2;->run()V' in system
+    assert window + '->sendWindowAnimStatusToPlugin$default(' + window + 'Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;I)Landroid/os/Bundle;' in system
+    assert window + '->onAnimComplete()V' in system
+    assert window + '->updateElementSurface(IZ)V' in system
+    assert window + '->executeHomeInterruptToExpandAnim(Landroid/graphics/Rect;)V' in system
+    for name in ('onDynamicAnimInterruptBySystemUI', 'finishDynamicIslandInterruptAnim'):
+        assert 'Lcom/miui/systemui/recents/LauncherProxyServiceDelegate;->' + name + '()V' in system
     assert 'Lmiui/systemui/dynamicisland/window/DynamicIslandWindowView;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z' in plugin
     assert 'Lmiui/systemui/dynamicisland/window/DynamicIslandWindowView;->dispatchDraw(Landroid/graphics/Canvas;)V' in plugin
     assert 'Lmiui/systemui/dynamicisland/window/content/DynamicIslandBaseContentView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V' in plugin

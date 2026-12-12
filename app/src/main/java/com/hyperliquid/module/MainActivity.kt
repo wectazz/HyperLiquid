@@ -197,6 +197,10 @@ class MainActivity : ComponentActivity() {
                                         Toggle("collapse", getString(R.string.collapse_card), getString(R.string.collapse_summary), true, custom)
                                         Toggle("collapseBlur", getString(R.string.content_blur), getString(R.string.blur_summary), true, custom)
                                     }
+                                    Section(getString(R.string.window_return), panelBackdrop) {
+                                        Toggle("windowReturn",getString(R.string.window_return),getString(R.string.window_return_summary),true,custom)
+                                        Toggle("windowBlur",getString(R.string.content_blur),getString(R.string.window_blur_summary),true,custom)
+                                    }
                                     Section(getString(R.string.motion), panelBackdrop) {
                                         Range("elasticity", getString(R.string.swipe_sensitivity), getString(R.string.swipe_summary), 0f, 1f, .35f, custom)
                                     }
@@ -233,7 +237,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = getString(R.string.restore_stock), summary = getString(R.string.restore_summary), onClick = { showReset = true })
                                     }
                                     Section(getString(R.string.about), panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.5.18 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "0.6.9 • Experimental")
                                         BasicComponent(title = getString(R.string.compatibility), summary = getString(R.string.compatibility_summary))
                                         BasicComponent(title = getString(R.string.ui_library_label), summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -393,6 +397,7 @@ class MainActivity : ComponentActivity() {
             .putFloat("stiffness", c.stiffness.toFloat()).putFloat("damping", c.damping.toFloat())
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
             .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur)
+            .putBoolean("windowReturn",c.windowReturn).putBoolean("windowBlur",c.windowBlur)
             .putBoolean("pressSpring", c.pressSpring).putFloat("pressExpansion", c.pressExpansion)
             .putBoolean("liquidBridge", c.liquidBridge)
             .putBoolean("liquid_split",true).putBoolean("liquid_merge",true).also { editor ->
@@ -409,7 +414,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.5.18 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid 0.6.9 experimental\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), getString(R.string.diagnostics)))
     }
 

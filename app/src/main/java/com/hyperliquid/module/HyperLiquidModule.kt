@@ -15,6 +15,8 @@ class HyperLiquidModule:XposedModule() {
  private val uri=Uri.parse("content://com.hyperliquid.module.settings")
  override fun onPackageReady(param:PackageReadyParam) {
   if(param.packageName!="com.android.systemui")return
+  runCatching { FullscreenReturnHooks(this,param.classLoader,{config},
+   {log(4,"HyperLiquid",it)},{error(it)}).install() }.onFailure {error(it)}
    runCatching {
     val c=param.classLoader.loadClass("com.android.systemui.statusbar.notification.DynamicIslandPluginController")
     val plugin=param.classLoader.loadClass("com.android.systemui.plugins.Plugin")
@@ -49,6 +51,7 @@ class HyperLiquidModule:XposedModule() {
    chain.proceed()
   }
   try {
+   runCatching {SideArrivalHooks(this,loader,{config},{log(4,"HyperLiquid",it)}).install()}.onFailure {error(it)}
    IslandSpacingHooks(this,loader,{config},{status -> log(4,"HyperLiquid",status) },{error(it)}).install()
    IslandBridgeHooks(this,loader,{config},{status -> log(4,"HyperLiquid",status) },{error(it)}).install()
    val contentSync=CollapseContentSyncHooks(this,loader,{config},{status ->

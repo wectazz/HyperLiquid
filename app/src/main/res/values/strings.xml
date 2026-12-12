@@ -98,4 +98,7 @@
     <string name="liquid_split" formatted="false">Liquid split</string>
     <string name="liquid_merge" formatted="false">Liquid merge</string>
     <string name="liquid_physics" formatted="false">Liquid Physics</string>
+    <string name="window_return" formatted="false">Window into island</string>
+    <string name="window_return_summary" formatted="false">Uniform shrinking with a spring after the Home gesture; requires an active island for the app</string>
+    <string name="window_blur_summary" formatted="false">Blur the real app surface while entering the island</string>
 </resources>
