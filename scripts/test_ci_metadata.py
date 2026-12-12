@@ -25,6 +25,15 @@ class MetadataTests(unittest.TestCase):
     def test_regular_release(self):
         self.assertEqual("false", metadata("1.2.3", "", "false", True, self.defaults)["prerelease"])
 
+    def test_short_version_names_are_preserved(self):
+        for value in ["1", "1.0", "v1", "1-beta.1", "v1.0-beta"]:
+            with self.subTest(value=value):
+                result = metadata(value, "1", "false", True, self.defaults)
+                self.assertEqual(value.removeprefix("v"), result["version"])
+                self.assertEqual("v" + value.removeprefix("v"), result["tag"])
+                self.assertEqual("1", result["version_code"])
+                self.assertEqual("true", result["publish"])
+
     def test_shell_and_output_injection_are_rejected(self):
         for value in ["1.2.3\npublish=true", "$(id)", "1.2.3;exit", "../1.2.3", "--draft"]:
             with self.subTest(value=value), self.assertRaises(ValueError):

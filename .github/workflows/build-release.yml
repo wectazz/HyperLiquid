@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (empty = build only, e.g. 0.6.39)'
+        description: 'Release version (empty = build only; e.g. 1, 1.0 or 0.6.39)'
         required: false
         default: ''
         type: string

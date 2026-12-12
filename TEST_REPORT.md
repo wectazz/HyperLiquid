@@ -1,5 +1,7 @@
 # Отчёт о проверках
 
+Исправление version input: по журналу run49042348043 были введены version=1 и version_code=1; прежний regex отклонил version. Добавлены регрессии коротких имён, 7 Python tests и actionlint проходят. Четыре signing Secrets уже присутствуют (проверены только имена). Повторный запуск с теми же полями выполняется отдельно, его успех заранее не заявляется.
+
 ## 0.6.39 — иконка и CI, 13 декабря 2026
 
 Локальные assembleDebug/testDebugUnitTest/lintDebug: PASS; 86 тестов, 0 failures/errors/skipped. DEX-проверка: PASS. Шесть Python tests CI metadata: PASS; проверены пустая версия с Pre-release, заполненная версия, push без публикации, code и инъекции. actionlint workflow: PASS.
