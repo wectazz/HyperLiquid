@@ -5,6 +5,16 @@ import org.junit.Test
 import kotlin.math.*
 
 class LiquidPhysicsTest {
+    @Test fun mergeAfterARecentSplitIsVisibleBeforeTheCircleOverlaps() {
+        val pair=LiquidPair().apply {begin(0.0,true)}
+        val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+        val circle=LiquidSdf.Shape(877f,62f,106f,106f)
+        for(i in 0..96) pair.sample(i/120.0,main,circle,LiquidSettings(),.65f,.35f)
+        pair.begin(.8,false,true)
+        var neck=0f
+        for(i in 0..6) neck=maxOf(neck,pair.sample(.8+i/120.0,main,circle,LiquidSettings(),.65f,.35f).thickness)
+        assertTrue("merge must not wait for the previous handoff fade to recover",neck>8f)
+    }
     @Test fun manualOverlapKeepsASmoothJunctionButDoesNotInflateAFullyAbsorbedCircle() {
         val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
         assertEquals(0f,LiquidSdf.overlapSmoothing(main,LiquidSdf.Shape(877f,62f,106f,106f)),0f)

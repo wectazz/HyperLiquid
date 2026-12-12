@@ -102,6 +102,7 @@ class IslandBridgeHooks(
             if (now < (scheduled[window] ?: Double.NEGATIVE_INFINITY)) return
             val current = topology(window)
             if (current == baseline) return
+            if(current.size<2 && baseline.size<2) return
             val separating = current.size >= baseline.size && current.values.count { it == "SmallIsland" } >=
                 baseline.values.count { it == "SmallIsland" }
             scheduled[window] = now + .02

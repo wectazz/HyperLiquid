@@ -60,7 +60,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
     private val surfaceMap=field(surfaceUtils,"mElementMap")
     private val hostContainer=field(loader.loadClass("com.android.systemui.statusbar.notification.utils.ElementSurfaceModel"),"mViewHostContainer")
     private val pending=IdentityHashMap<Any,Pending>()
-    private class Pending(val target:Rect,val handler:Handler,val delegate:Any) {
+    private class Pending(val target:Rect,val handler:Handler,val delegate:Any,val existingPrimary:Boolean) {
         var scene:Scene?=null
     }
     private class Scene(val app:SurfaceControl,val element:SurfaceControl,val info:Any,val motion:WindowReturnMotion,
@@ -158,10 +158,11 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
             context.resources.configuration.smallestScreenWidthDp>=600) return
         val cached=targets.remove(c) ?: return
         if((System.nanoTime()-cached.second)/1e9>2.0) return
-        val target=NativeIslandSlots.otherPrimary(read(c,"packageName") as String) ?: cached.first
+        val primary=NativeIslandSlots.otherPrimary(read(c,"packageName") as String)
+        val target=primary ?: cached.first
         if(target.isEmpty || target.height()>context.resources.displayMetrics.heightPixels*.15) return
         val h=read(c,"mMainHandler") as Handler
-        val p=Pending(Rect(target),h,delegate(c));pending[c]=p
+        val p=Pending(Rect(target),h,delegate(c),primary!=null);pending[c]=p
         write(c,"mIsDynamicAnimInterruptBySystemUI",true)
         write(c,"mIsHomeInterruptAnimRunning",true)
         try {request.invoke(p.delegate)} catch(t:Throwable) {pending.remove(c);write(c,"mIsDynamicAnimInterruptBySystemUI",false);write(c,"mIsHomeInterruptAnimRunning",false);throw t}
@@ -244,7 +245,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
                     scene.arrivalSent=true
                     NativeIslandSlots.landing(read(c,"packageName") as String)
                     status.invoke(null,c,"close_app_end",false,true,null,"HyperLiquid early side arrival",false,42)
-                    NativeIslandSlots.impact()
+                    if(p.existingPrimary) NativeIslandSlots.impact()
                     trace("windowReturn early side arrival; native compact buffer can settle before release")
                 }
                 scene.frames++

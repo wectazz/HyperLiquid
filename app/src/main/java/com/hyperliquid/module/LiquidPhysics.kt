@@ -238,7 +238,8 @@ class LiquidPair {
         val retiring=broken || !active || (!separating && age>lifetime*.85) || (!neckActive && age>lifetime)
         handoff.configure(SpringParameters.durationBounce(.30*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble()),0.0))
         handoff.retarget(if(retiring) 0.0 else 1.0);handoff.step(dt)
-        val weight=handoff.x.toFloat().coerceIn(0f,1f)
+        // A new released merge must not inherit the previous split's invisible handoff tail.
+        val weight=if(manualMerge && active && !retiring) 1f else handoff.x.toFloat().coerceIn(0f,1f)
         fun restore(native: LiquidSdf.Shape,liquid: LiquidSdf.Shape): LiquidSdf.Shape {
             val width=native.width+(liquid.width-native.width)*weight
             return liquid.copy(width=width,height=native.width*native.height/width,

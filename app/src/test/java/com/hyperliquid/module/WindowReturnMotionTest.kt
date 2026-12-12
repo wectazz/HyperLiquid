@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WindowReturnMotionTest {
+    @Test fun shrinkingAloneCannotFadeAWindowThatHasNotReachedTheIsland() {
+        val m=WindowReturnMotion(1220.0,2712.0,610.0,2000.0,.8,
+            0.0,20000.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.42,.32))
+        var sawSmallButDistant=false
+        repeat(30) {
+            val f=m.step(1.0/120)
+            if(f.scale<m.targetScale*2 && f.y>62+106*.25) {
+                sawSmallButDistant=true
+                assertEquals(1.0,f.alpha,1e-9)
+                assertFalse(m.readyForArrival(f))
+            }
+        }
+        assertTrue(sawSmallButDistant)
+    }
     @Test fun capsulesSwitchOnlyWhenTheWindowHasArrivedButBeforeHandoffEnds() {
         for(hz in listOf(60,120)) {
             val m=motion();var arrived=false;var remainingFrames=0
