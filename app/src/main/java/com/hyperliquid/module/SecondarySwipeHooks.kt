@@ -13,9 +13,11 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
     private val config:()->Config,private val trace:(String)->Unit) {
     companion object {
         private val hiddenByUser=WeakHashMap<Any,Boolean>()
+        private val merging=WeakHashMap<Any,Boolean>()
+        fun isMerging(view:Any?)=merging[view]==true
         fun keepHidden(view:Any?,kind:String?):Boolean {
             if(view==null) return false
-            if(kind!="Hidden") {hiddenByUser.remove(view);return false}
+            if(kind!="Hidden") {hiddenByUser.remove(view);merging.remove(view);return false}
             return hiddenByUser[view]==true
         }
     }
@@ -93,6 +95,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                 return@intercept null
             }
             if(SecondarySwipePolicy.hide(name,target.small,secondary!=null)) {
+                merging[secondary!!]=true
                 setCurrent.invoke(small,null)
                 replace.invoke(hidden,secondary,list,true)
                 hiddenByUser[secondary!!]=true
@@ -131,14 +134,19 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         val smallWidth=base.getDeclaredMethod("getSmallIslandViewWidth")
         val background=base.getDeclaredMethod("getBackgroundView")
         val hiddenRoots=WeakHashMap<View,Float>()
+        class Merge(val owner:WeakReference<Any>,val left:Float,val right:Float,val clip:android.graphics.Rect?) {
+            var done=false
+        }
+        val merges=WeakHashMap<View,Merge>()
         module.hook(base.getDeclaredMethod("setState",state)).intercept {chain ->
             if(chain.getArg(0)?.javaClass?.simpleName!="Hidden") {
                 val view=chain.thisObject as View
+                merges.remove(view)?.let {view.clipBounds=it.clip}
+                merging.remove(view)
                 (background.invoke(view) as? View)?.let {root -> hiddenRoots.remove(root)?.let {root.alpha=it}}
             }
             chain.proceed()
         }
-        val mergeStates=WeakHashMap<Any,Boolean>()
         val fullSmall=delegate.getDeclaredMethod("getSmallIslandAnimState").apply {isAccessible=true}
         val getFloat=animState.getDeclaredMethod("getFloat",property)
         val circleGeometry=listOf("CONTAINER_CLIP_START_PROGRESS","CONTAINER_CLIP_END_PROGRESS","CONTAINER_CLIP_TOP_PROGRESS",
@@ -147,6 +155,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         module.hook(delegate.getDeclaredMethod("getHiddenAnimState")).intercept {chain ->
             val target=chain.proceed() ?: return@intercept null
             val view=viewField.get(chain.thisObject) as View
+            if(merges[view]?.done==true) return@intercept target
             if(!config().enabled || !config().windowReturn || !keepHidden(view,getState.invoke(view)?.javaClass?.simpleName)) return@intercept target
             val primary=(pkg.invoke(view) as? String)?.let {NativeIslandSlots.otherPrimary(it)} ?: return@intercept target
             val width=(smallWidth.invoke(view) as Number).toFloat()
@@ -157,37 +166,41 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             val x=center-view.resources.displayMetrics.widthPixels/2f
             for((name,value) in listOf("CONTAINER_X" to x,"CONTAINER_ALPHA" to 1f,"SMALL_ISLAND_ALPHA" to 1f,"SMALL_ISLAND_BLUR" to 0f))
                 add.invoke(target,properties.getValue(name),value,LongArray(0))
-            mergeStates[chain.thisObject!!]=true
+            val originalClip=if(merges.containsKey(view)) merges.getValue(view).clip else view.clipBounds?.let {android.graphics.Rect(it)}
+            merges[view]=Merge(WeakReference(chain.thisObject!!),primary.left.toFloat(),primary.right.toFloat(),originalClip)
+            merging[view]=true
             trace("secondarySwipe native merge target center=$center width=$width")
             target
         }
-        val executor=loader.loadClass("miui.systemui.dynamicisland.anim.ui.animator.IslandTransitionExecutor")
-        val ownerField=executor.getDeclaredField("delegate").apply {isAccessible=true}
-        val f0=loader.loadClass("kotlin.jvm.functions.Function0")
-        val f1=loader.loadClass("kotlin.jvm.functions.Function1")
-        val f2=loader.loadClass("kotlin.jvm.functions.Function2")
-        val invoke=f1.getDeclaredMethod("invoke",Any::class.java)
+        val updater=loader.loadClass("miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater")
+        val props=loader.loadClass("miui.systemui.dynamicisland.anim.model.IslandAnimProperties")
+        val holder=updater.getDeclaredField("view").apply {isAccessible=true}
+        val startClip=props.getDeclaredMethod("getContainerClipStart")
+        val endClip=props.getDeclaredMethod("getContainerClipEnd")
         val alpha=delegate.getDeclaredField("containerAlpha").apply {isAccessible=true}
-        module.hook(executor.getDeclaredMethod("execute",animState,loader.loadClass("miuix.animation.base.AnimConfig"),animState,
-            Boolean::class.javaPrimitiveType,f0,f1,f1,f1,f2,Boolean::class.javaPrimitiveType)).intercept {chain ->
-            val owner=ownerField.get(chain.thisObject)
-            if(mergeStates.remove(owner)!=true) return@intercept chain.proceed()
-            val args=chain.args.toTypedArray()
-            for(index in listOf(6,7)) {
-                val original=args[index]
-                args[index]=java.lang.reflect.Proxy.newProxyInstance(loader,arrayOf(f1)) {_,method,values ->
-                    if(method.name=="invoke") {
-                        val view=viewField.get(owner) as View
-                        if(getState.invoke(view)?.javaClass?.simpleName=="Hidden") {
-                            alpha.setFloat(owner,0f)
-                            view.alpha=0f
-                            (background.invoke(view) as? View)?.let {root -> hiddenRoots.putIfAbsent(root,root.alpha);root.alpha=0f}
-                        }
-                        original?.let {invoke.invoke(it,values?.get(0))}
-                    } else null
-                }
+        module.hook(updater.getDeclaredMethod("updateContainer",props)).intercept {chain ->
+            val result=chain.proceed()
+            val view=holder.get(chain.thisObject) as View
+            val merge=merges[view] ?: return@intercept result
+            if(getState.invoke(view)?.javaClass?.simpleName!="Hidden") return@intercept result
+            val location=IntArray(2);view.getLocationOnScreen(location)
+            val current=chain.getArg(0)
+            val left=location[0]+(startClip.invoke(current) as Number).toFloat()
+            val right=location[0]+(endClip.invoke(current) as Number).toFloat()
+            if(!merge.done && SecondarySwipePolicy.absorbed(left,right,merge.left,merge.right)) {
+                merge.done=true;merging.remove(view)
+                trace("secondarySwipe absorbed: bounds=$left..$right primary=${merge.left}..${merge.right}")
             }
-            chain.proceed(args)
+            if(merge.done) {
+                merge.owner.get()?.let {alpha.setFloat(it,0f)}
+                view.alpha=0f
+                (background.invoke(view) as? View)?.let {root -> hiddenRoots.putIfAbsent(root,root.alpha);root.alpha=0f}
+            } else {
+                val original=merge.clip ?: android.graphics.Rect(0,0,view.width,view.height)
+                val cut=SecondarySwipePolicy.clipStart(merge.right-location[0],original.left,original.right)
+                view.clipBounds=android.graphics.Rect(cut,original.top,original.right,original.bottom)
+            }
+            result
         }
         module.deoptimize(delegate.getDeclaredMethod("smallIslandToHiddenAnimation",content,Boolean::class.javaPrimitiveType,Boolean::class.javaPrimitiveType))
     }

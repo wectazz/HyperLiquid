@@ -137,7 +137,7 @@ class LiquidPair {
 
     fun motionTrace()="pressure=${unionSpring.x} pressureVelocity=${unionSpring.velocity} width=${neckSpring?.x} widthVelocity=${neckSpring?.velocity} neckActive=$neckActive broken=$broken handoff=${handoff.x}"
 
-    fun begin(time: Double,separating: Boolean) {
+    fun begin(time: Double,separating: Boolean,connectMerge:Boolean=false) {
         require(time.isFinite())
         if(!lastTime.isNaN()) {
             val dt=(time-lastTime).coerceAtLeast(0.0)
@@ -145,7 +145,7 @@ class LiquidPair {
             radiusA?.step(dt);radiusB?.step(dt);lastTime=time
         }
         neckActive=neckActive && separating && (neckSpring?.x ?: 0.0)>0
-        start=time;this.separating=separating;broken=false;joined=false;started=false
+        start=time;this.separating=separating;broken=false;joined=connectMerge && !separating;started=false
         impulsePending=true;peakGap=0f;handoff.retarget(1.0)
         phase=if(separating) LiquidPhase.STRETCHING else LiquidPhase.ATTRACTING
     }
@@ -162,7 +162,7 @@ class LiquidPair {
         val age=time-start
         val permitted=if(separating) settings.split else settings.merge
         val active=permitted && age.isFinite() && age>=0 && abs(left.y-right.y)<unit*.4f && gap<settings.length*1.8f
-        if(active && !started) {started=true;joined=separating && (neckActive || gap<=settings.splitThreshold)}
+        if(active && !started) {started=true;joined=joined || (separating && (neckActive || gap<=settings.splitThreshold))}
         if(active && impulsePending && abs(speed)>.05f) {
             tip.impulse((abs(speed).coerceAtMost(3f)*settings.momentum*settings.impact).toDouble());impulsePending=false
         }

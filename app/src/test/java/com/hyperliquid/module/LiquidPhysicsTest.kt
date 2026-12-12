@@ -5,6 +5,14 @@ import org.junit.Test
 import kotlin.math.*
 
 class LiquidPhysicsTest {
+    @Test fun releasedManualMergeFormsAConnectionAcrossTheExistingGap() {
+        val pair=LiquidPair().apply {begin(0.0,false,true)}
+        val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+        val circle=LiquidSdf.Shape(877f,62f,106f,106f)
+        var neck=0f
+        for(i in 0..12) neck=maxOf(neck,pair.sample(i/120.0,main,circle,LiquidSettings(),.65f,.35f).thickness)
+        assertTrue("manual merge must connect before the native bodies overlap",neck>1f)
+    }
     private val a=LiquidSdf.Shape(200f,70f,300f,100f)
     private fun b(gap: Float)=LiquidSdf.Shape(400f+gap,70f,100f,100f)
     @Test fun actualNeckThicknessKeepsNarrowingAtDifferentFrameRates() {

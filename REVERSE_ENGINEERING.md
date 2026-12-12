@@ -1,5 +1,13 @@
 # Анализ предоставленных APK
 
+## Геометрическое поглощение 0.6.14
+
+Последнее сообщение пользователя о наложении подтверждает, что исправленный private-вызов 0.6.13 даёт движение, но прежнее завершение по обёртке callbacks не гарантирует скрытие. Причина отсутствия исполнения callback не установлена; не объявляется доказанным ART inlining. Wrapper и его weak-map состояния удалены.
+
+Вместо этого updateContainer после native обновления вычисляет screen X границ из getLocationOnScreen + props.containerClipStart/End. Пока фигура входит, clipBounds содержимого ограничивается областью справа от основного контура. После полного горизонтального containment выставляются alpha=0 у delegate/content/background-root; это удерживается при дальнейших Hidden-обновлениях. Исходный clipBounds и alpha root сохраняются и восстанавливаются в setState при выходе из Hidden. Пакет/таймер не останавливаются, inverse transform содержимого не добавляется.
+
+Для ручного release-hide до native commit ставится marker merging. LiquidPair.begin получает connectMerge=true только у этого merge: joined уже активен при первом sample, поэтому unionSpring формирует шейку в имеющемся небольшом зазоре. Ранее threshold 0,08 разрешал соединение лишь после сближения менее ~8,5 px, оставляя короткое окно видимости. Остальные merge используют прежний threshold, под пальцем сцена не стартует, отдельная длительность не возвращается. Marker снимается после поглощения либо выхода из Hidden.
+
 ## Доступ и отмена fullscreen promotion 0.6.13
 
 getSmallIslandAnimState является private final в фактическом плагине. getDeclaredMethod находит его, но Method.invoke без isAccessible=true выбрасывает IllegalAccessException. Этот дефект 0.6.12 подтверждён журналом, а не предположением по видео. Остальные вызываемые методы в этом адаптере проверены по исходникам; private методы, переданные только module.hook/deoptimize, напрямую invoke не вызываются.

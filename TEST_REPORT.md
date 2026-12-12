@@ -1,5 +1,13 @@
 # Отчёт о проверках
 
+## 0.6.14 — 12 декабря 2026
+
+assembleDebug/testDebugUnitTest/lintDebug: BUILD SUCCESSFUL, 64 теста, 0 failures/errors/skipped. Добавлены проверки полного геометрического входа, границ clipping и формирования шейки для отпущенного ручного merge при исходном зазоре 18 px и mergeThreshold=0,08. Проверяется видимая толщина до наложения тел, а не только флаг начала сцены.
+
+В журнале 0.6.13 PID19233 подтверждены native merge target и liquid scene begin, без прежней IllegalAccessException. Пользователь сообщил, что круг остаётся поверх основной. Гарантию завершения по прежнему executor callback считать неподтверждённой; её wrapper удалён. Настройки на телефоне прочитаны без изменений: liquid_merge/bridge включены, mergeThreshold=0,08, splitThreshold=0,24, length≈0,768. В начале ручного merge лог показывал ATTRACTING и k=0.
+
+0.6.14 code69 установлена через ADB, SystemUI перезапущен; настройки сохранены. dumpsys подтвердил версию, LSPosed PID22546 — secondarySwipe installed без startup-ошибок. Реальная отрисовка нового clipping/момента absorption и видимость перемычки ещё требуют проверки. Эмулятор не запускался.
+
 ## 0.6.13 — 12 декабря 2026
 
 assembleDebug/testDebugUnitTest/lintDebug: BUILD SUCCESSFUL, 62 теста, 0 failures/errors/skipped. DEX/framework-проверка проходит. SideArrivalPolicyTest обновлён под новое правило: AppExpanded, BigIsland, SmallIsland и Hidden не продвигают fullscreen-активность в основную; обычный Expanded — отдельный сценарий.

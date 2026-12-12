@@ -106,7 +106,11 @@ class IslandBridgeHooks(
                 baseline.values.count { it == "SmallIsland" }
             scheduled[window] = now + .02
             if(settings.enabled && !NativeIslandSlots.awaitingLanding()) NativeIslandSlots.impact()
-            phases.getOrPut(window) { LiquidPair() }.begin(now, separating)
+            val manualMerge=!separating && (0 until window.childCount).any {
+                val root=window.getChildAt(it) as? ViewGroup
+                root!=null && root.childCount>0 && SecondarySwipeHooks.isMerging(root.getChildAt(0))
+            }
+            phases.getOrPut(window) { LiquidPair() }.begin(now,separating,manualMerge)
             armedUntil[window] = now + LiquidPair.PAIR_WAIT_SECONDS
             window.invalidate()
             onTrace("liquid scene begin split=$separating response=${LiquidPair.NECK_RESPONSE} roles=$baseline->$current")
