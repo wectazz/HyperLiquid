@@ -1,4 +1,8 @@
-# HyperLiquid
+<h1 align="center">HyperLiquid</h1>
+
+<p align="center">
+  <img src="artwork/banner.png" alt="HyperLiquid Beta by wectazz" width="100%">
+</p>
 
 HyperLiquid is an LSPosed module that customizes how Xiaomi's built-in HyperIsland moves on **HyperOS 4**. It adds spring animations, a liquid connection between capsules, and swipe gestures for hiding and restoring live activities.
 
