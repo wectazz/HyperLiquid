@@ -1,243 +1,70 @@
-# Совместимость
+# Compatibility and known limits
 
-## Подпись и артефакты 0.6.39
+## Supported environment
 
-Локальные APK — Debug, GitHub — signed Release. Первый переход на новый production certificate требует удаления установленного Debug: обновление другим сертификатом Android отклоняет. Это различие подписи, а не проверка/блокировка по хешу внутри модуля. Поведение HyperIsland сохранено как в оставленной пользователем 0.6.38. Наличие build workflow не означает проверенный production CI run до добавления signing Secrets.
+- HyperOS 4 only, with the known SystemUI/plugin classes and exact signatures.
+- Modern LSPosed API 102; tested with build 7954. Legacy API is unsupported and not packaged.
+- Physical testing used a duchamp phone, OS4.0.1.0.XNLCNXM, Android API 37.
+- Compact liquid rendering targets nearby native capsules on a phone in portrait orientation. Landscape/tablets/other templates are not certified.
+- No runtime APK hash allowlist or hash-based blocking. Unsupported paths keep native behavior.
 
-13 декабря: пользователь решил оставить 0.6.38 без дальнейшего изменения разделения («оставляй»). Оставшееся замечание не объявлено исправленным; версия APK не менялась.
+## Current retained behavior
 
-## Темп 0.6.38
+Version 0.6.39 changes the launcher icon and build/release infrastructure. Animations remain at 0.6.38. The user chose to keep that version after reporting a remaining split-animation issue; that issue is not claimed to be fixed.
 
-Порог manual join стал раньше, connected/retraction response перемычки — 0,18/0,14 с. Параметры движения native капсул не менялись. Код собирается и проходит регрессии, но пользователь ещё не принял разделение; требуется уточнение оставшегося участка.
+The extra native gap is +4 dp. A released manual merge joins when age >=12 ms and normalized gap <=min(mergeThreshold+0.08,length). The connected bridge uses fixed response 0.18 s; detached tip retraction uses 0.14 s. These change the bridge rather than the native capsule movement. General/local duration controls do not govern bridge tempo.
 
-## Уточнение 0.6.37
+Connected width narrows at constant speed. After pinch-off, an analytic spring controls actual detached endpoint reach through inverse SDF. No second handoff multiplier is applied to detached smoothing. In the last 20%, the spring targets slightly inside the native fill (-0.08), preserving velocity, to avoid waiting asymptotically on the edge. A saddle cap prevents a new connection during recoil.
 
-Manual merge теперь ждёт реального сближения до mergeThreshold и минимум 25 мс после отпускания. Последние 20% detached reach ускоряются перенацеливанием пружины внутрь native fill с сохранением скорости. Визуальное подтверждение ожидается; приёмка 0.6.33 и прочие ранее подтверждённые сценарии не являются подтверждением новых переходов.
+## Native slots and gestures
 
-## Откат merge и новый detached contour — 0.6.36
-
-Специальное раннее формирование manual merge отменено пользователем. Native зазор +4 dp и compact routing сохранены. Connected split остаётся фиксированным 0,26 с; отделённые кончики управляются аналитической пружиной их реальной длины через инверсию SDF, без двойного pressure/handoff fade. Сигнатуры прошивки не менялись. 0.6.34/35 не следует считать принятыми визуальными вариантами. Проверка нового конца на телефоне ожидается.
-
-## Уточнённые переходы — 0.6.35
-
-Пользователь не принял резкое появление 0.6.34. В 0.6.35 manual formation ограничена физической пружиной фактической толщины; разрыв наступает раньше (production neck response 0,26 с), а signed продолжение кончиков мягче. Native space +4 dp, underlap, card-return и 3-activity targeting сохраняются. Новых сигнатур прошивки нет. Окончательная оценка двух изменённых переходов ожидается.
-
-## Изменения 0.6.34 — 13 декабря 2026
-
-Native дополнительный зазор +4 dp (на 2 dp больше 0.6.33) использует прежние сигнатуры и общий space-field. Manual merge формируется раньше после release; после split signed width продолжается ниже нуля, убирая ожидание у saddle. Новых хуков/классов прошивки и overlay нет. Три визуальных изменения пока не подтверждены на телефоне; принятые проверки 0.6.33 ниже остаются историей предыдущей версии.
-
-## Три и более активности — 0.6.33, 13 декабря 2026
-
-Новая запись показывает музыку, таймер и секундомер с двумя видимыми слотами и native Hidden-очередью. Исправлены выбор merge-цели по content identity вместо пакета, новый compact commit после settling карточки и привязка SDF-сцены к двум конкретным участникам независимо от других roots. Пользователь подтвердил исправление в обоих проблемных случаях: после карточки и между таймером/секундомером.
-
-Далее проверить последовательное скрытие/возврат разных Hidden-активностей, замену вторичной, автоматические и fullscreen-переходы. Полноценная совместимость всех сценариев 3+ пока не заявляется. Принятое пользователем поведение 0.6.32 для основной и одной видимой вторичной остаётся базой.
-
-## Подтверждённое поведение 0.6.32
-
-На текущем телефоне приняты: непрерывный ordinary card-return без bridge/re-entry/reveal (0.6.30), скрытие последней видимой основной при уже скрытой правой (0.6.30), ранний Small без позднего alpha-показа (0.6.31) и выход из-под основной без наложения на цифры (0.6.32).
-
-Underlap действует только на известный исходный DynamicIslandBackgroundView в портретном compact-сценарии, пока Small пересекается с Main. Он использует Z и RuntimeShader RenderEffect существующего render node; нового фона, View или окна нет. В предоставленном native BackgroundView своего RenderEffect нет; при завершении снимается только mask, установленная модулем. Обычная карточка использует принятый native slide без этого эффекта. Другие шаблоны/устройства отдельно не сертифицированы.
-
-## Возврат карточки и скрытие всех — 0.6.30
-
-Обычный Expanded-card return должен непрерывно перемещать прежнюю компактную основную в Small справа. Этот путь использует native motion и alpha без дополнительного reveal/side-entry/перемычки. Блокировка сохраняется до завершения живых Big/Small-анимаций, не зависит от скрытых делегатов. После него Small остаётся в native режиме до следующей смены роли.
-
-Основная влево теперь скрывает последнюю видимую, только если правый слот пуст и есть скрытая активность. При отсутствии основной вправо по штатной области камеры возвращает её; следующий основной свайп вправо возвращает вторую. Реализация сохраняет Hidden-activity и не останавливает приложения. Остальные условия phone/portrait/enabled/windowReturn сохранены. Новые визуальные сценарии ещё требуют подтверждения пользователя.
-
-## Подтверждённое исправление 0.6.27
-
-На текущем телефоне пользователь подтвердил исправление всех трёх проблем: обложка внутри контура, капсулы не соприкасаются при основном свайпе вправо, соединённая шейка уходит без прежней задержки. Это не сертификат для других HyperOS-шаблонов.
-
-Синхронизация layout использует точный DynamicIslandAnimationDelegate.bigIslandChangedAnimation(DynamicIslandContentView). Она ограничена сменой primary identity/наличия Small, портретным телефоном, включённым windowReturn, отсутствием expanded и удержания; fullscreen handoff завершается до вызова. Во время unsupported режимов штатная обработка сохраняется. AGSL на устройстве работает; fallback не наблюдался в проверенном журнале. Его внутренняя обводка проверена по коду и математике, отдельно визуально не тестировалась.
-
-## Направление rubber и равномерная шейка 0.6.26
-
-Восстановление 0.6.25 принято пользователем. 0.6.26 меняет только signed rubber и governor толщины ещё соединённой шейки. Смена направления пальца сохраняет x/v, а завершение возврата не переносит pivot на другой край. Во время движения пальцем перемычка по-прежнему запрещена.
-
-Равномерная скорость относится к толщине SDF-перемычки после её формирования: это локальный constant-speed governor по явному запросу, а не утверждение о физике Apple. Native motion/pressure/tips/radii сохраняют свои аналитические пружины, фиксированный tempo не привязывается к общим/local duration. Проверка на реальном рендерере ещё нужна.
-
-## Восстановление из области камеры 0.6.25
-
-0.6.24 пользователь не принял: вторую не удаётся восстановить. В 0.6.25 default-camera отнесён к основной цели compact-жеста при отсутствии явного Small hit. Это не новая overlay/hit-region и не расширение touchable области: меняется только routing уже принятого Xiaomi касания. Явное попадание в Small важнее default/Big. Диагностический release-лог включён; исправление ещё требует проверки.
-
-## Основная вправо восстанавливает — 0.6.24
-
-Это отменяет скрытие основной вправо из 0.6.23. Теперь жест пытается восстановить настоящую Hidden-activity в свободный Small slot, сохраняя основную. При занятом Small или отсутствии Hidden только rubber-отклик. Основная влево сохраняет ту же логику восстановления; правые жесты и ограничения portrait/phone/enabled/windowReturn не меняются. Вид нового main-right перехода ещё не подтверждён.
-
-## Схема жестов 0.6.23
-
-По подтверждению пользователя перенесены правила со скрина, без утверждения об их точном соответствии iOS 27. Для телефона в портрете при enabled/windowReturn: основная вправо скрывается и продвигает вторичную; правая влево скрывается; основная влево восстанавливает скрытую только в свободный правый слот; правая вправо может заменить себя скрытой, уходя в Hidden. Если восстановление невозможно, затронутый root упруго вытягивается наружу, не меняя слоты.
-
-Это отменяет правила main-left feedback-only/main-right restore из 0.6.16. Раскрытые карточки, остальные направления и неподдержанные режимы сохраняют native обработку. Activity не удаляется/не останавливается; используются исходные handlers/current/Hidden list. При скрытии последней основной область default у камеры остаётся native точкой возврата (свайп влево). Исполнение и вид новых переходов ещё требуют проверки пользователя.
-
-## Расширенный диапазон 0.6.22
-
-Ползунок появления второй имеет диапазон 0–2; старые значения и default сохранены. Выше ≈1,2 вторая может выходить, пока летящее окно ещё непрозрачно, после уменьшения до заданного scale-лимита. Это намеренное перекрытие двух native фаз; его вид на телефоне ещё требует проверки. Первый остров, движение окна и независимый темп перемычки не меняются.
-
-## Регулировка появления 0.6.21
-
-Настройка относится только к второй капсуле при возврате fullscreen-окна в занятую основную через протокол Xiaomi. Это не задержка любых уведомлений и не регулятор длительности перемычки. Диапазон 0–1; default 0,60 соответствует 0.6.20. Меняется со следующего перехода через штатный механизм обновления Config. Первый остров сохраняет прежний порог. Неподдержанные launcher/app протоколы не добавлены.
-
-## Более ранняя вторая капсула 0.6.20
-
-Для занятой основной подготовка второй допускается при alpha окна <0,55 и scale<=2·targetScale. Первый остров сохраняет alpha<0,15, scale<=1,35·targetScale и позиционный gate начала fade. Native протокол и остальные ограничения среды не меняются. Точное визуальное перекрытие с летящим окном ещё требует проверки.
-
-## Раннее появление второй 0.6.19
-
-Общее поведение 0.6.18 пользователь принял. Изменён только порог подготовки второй compact-капсулы при занятой основной: alpha окна 0,30 вместо 0,15, прежний scale-предел сохранён. Для первого острова остаётся 0,15 и gate начала fade. При раннем base-content без animatorDelegate используется view.alpha. Новое время появления ещё требует визуальной проверки.
-
-## Задержка и мигание 0.6.18
-
-Пользователь подтвердил регрессии 0.6.17: долгий подлёт, поздняя вторая капсула и мигание. Принудительное critical damping позиции отменено. При занятой основной позиционное ожидание исключено, для первого острова оно остаётся только при запуске fade. Ранние ограничения native протокола, двух compact-активностей, портрета и API 102 сохранены.
-
-Маска содержимого применена после смещения Small-корня уже в первом кадре; выход больше не уменьшает alpha по exposed fraction. Визуальная проверка 0.6.18 ожидается; прошлые записи не доказывают исправление.
-
-## Первый остров и повторный merge 0.6.17
-
-Fullscreen-return по-прежнему требует native протокола Xiaomi и известных классов. Дополнительно к размеру проверяется реальная позиция окна возле цели. На центре ограничено минимальное затухание, размер продолжает использовать выбранную упругость. При отсутствии другой основной не создаётся фиктивная вторая активность и не добавляется landing-увеличение первого острова.
-
-Явный manual merge не должен исчезать в handoff-tail предыдущего split. Ограничения двух compact-корней, портрета, native содержимого и постоянного темпа сохранены. Визуальная проверка 0.6.17 ожидается.
-
-## Безусловный отклик основной 0.6.16
-
-Правило пользователя изменено: основной свайп влево никогда не скрывает и не переставляет активности, даже если вторичная скрыта. Реализация ограничена прежними проверенными touch/event callbacks телефона в портрете. Основной вправо по-прежнему восстанавливает скрытую вторичную справа, если слот свободен. Остальные native жесты и обычное раскрытие сохраняются.
-
-0.6.15 не считается визуально принятой: запись показывает исчезновение основной и пустые переходные тела. 0.6.16 изменяет конкретный preview/commit путь; повторная проверка нужна.
-
-## Маски содержимого 0.6.15
-
-Изменения ограничены native Small/ручным Hidden на телефоне в портрете: clipBounds и content alpha восстанавливаются после выхода. Новых окон, view и изображений не создаётся. Native body alpha остаётся источником видимости SDF/топологии. При обычном раскрытии содержимое выходит из Small и clip восстанавливается; эта сцена не запускает перемычку.
-
-Используются прежние проверенные getAnimatorDelegate/containerAlpha и native matrix/геометрия. Сборка и unit-тесты не проверяют compositor/визуальный переход. 0.6.15 установлена; визуальная проверка ожидается.
-
-## Ручное поглощение 0.6.14
-
-Завершение ручного hide теперь зависит от фактических границ в известном IslandPropertyUpdater.updateContainer и больше не требует собственного complete/cancel wrapper. Область clipBounds сохраняется/восстанавливается для исходного content view; activity остаётся Hidden. Параметры shader/backend и Native SystemUI window не меняются.
-
-Раннее соединение разрешено только для отпущенного ручного merge двух штатных корней. Внешний blur, fullscreen-возврат всегда вправо при занятой основной и плавный feedback 0.6.12 сохранены. Визуальная проверка 0.6.14 на телефоне ожидается.
-
-## Возврат только вправо 0.6.13
-
-Полноэкранная активность со штатным app-to-island протоколом использует правую вторичную капсулу при наличии другой основной. Это относится также к возвращению приложения, открытого из вторичной. При отсутствии основной пустая активность не создаётся; сохраняется доступный native путь. Произвольные приложения без island-протокола и третья видимая капсула не заявлены.
-
-Для ручного Hidden исправлен реальный IllegalAccessException на getSmallIslandAnimState. 0.6.13 установлена; завершённый merge с этой правкой ещё должен проверить пользователь.
-
-## Плавный отклик 0.6.12
-
-Добавлен канал IslandFeedback для масштаба основной; он не изменяет native жесты, содержимое и общую пользовательскую длительность Folme. Повторные воздействия сохраняют текущую скорость, но не накапливают импульсы. Полёт, задержка promotion и полный native круг Hidden требуют проверки на прежнем duchamp. Сборка и статический DEX-анализ не подтверждают визуальное исправление. 0.6.12 установлена по отдельному запросу пользователя; SystemUI перезапущен и версия подтверждена через ADB. Визуальное подтверждение изменений ещё ожидается.
-
-## Исправление скрытия 0.6.11
-
-По записи 0.6.10 подтверждены native hide/restore и неудачное затухание круга на месте. 0.6.11 меняет только ручной Hidden при включённых module/windowReturn и известном основном контуре: перехватывает private getHiddenAnimState и сохраняет исходные executor callbacks. Эти подписи найдены в DEX предоставленного плагина и проверены скриптом. Новая геометрия, завершение/прерывание и внешний blur 56 px требуют визуального подтверждения на телефоне. Основной свайп влево без Hidden теперь только даёт импульс.
-
-## Жесты и внешний blur 0.6.10
-
-В портретной телефонной сцене используются штатные SwipeLeft/SwipeRight после native порога жеста, с проверкой исходного касания правой/основной капсулы. Поддержанный сценарий: скрыть существующую вторичную и вернуть её, если вторичный слот свободен, активность всё ещё в native hiddenList и имеет Hidden. Deleted/завершённая активность не восстанавливается. Карточка Expanded остаётся на оригинальном пути. Третья активность и RTL не проверены.
-
-Внешний blur состоит из трёх прозрачных effect-child у appSc с расширенным crop на время полёта; видимость и производительность на устройстве ещё требуют подтверждения. Слои удаляются при завершении/прерывании. Исследованные API прошивки остаются прежними; глобальные SurfaceFlinger/blur настройки не меняются.
-
-## Возврат окна 0.6.9
-
-Среда прежняя: duchamp, HyperOS OS4.0.1.0.XNLCNXM, Android API 37, LSPosed 102/7954. Только телефон в портрете, native app-to-island protocol и известные классы/точные сигнатуры. Общий Launcher/Home transition для произвольных приложений не заявлен.
-
-Перехват выполняется в SystemUI. Rust/Flutter-лаунчер не модифицируется, отдельный root-модуль не добавлен. appSc и elementSc получают согласованную геометрию; собственный прозрачный effect-child существует только в пределах переданной поверхности. Размытие содержимого зависит от compositor API этой прошивки; внешний ореол реализован Xiaomi setShadowSettings. Это мягкая тень, а не расширенное изображение карточки.
-
-При занятом основном слоте новая активность использует native SmallIsland. Основная запоминается при открытии приложения, до изменения приоритетов Xiaomi. Последний запрос уточняет исключение: явно открытая вторичная активность и раскрытая карточка при возврате становятся основными. Остальные правила перемычки, постоянного темпа и штатной высоты раскрытой карточки сохранены. 0.6.9 собрана; визуальное подтверждение нового выбора места и ореола ожидается.
-
-## Постоянный темп 0.5.18
-
-По последнему запросу пользователь отменил зависимость перемычки от обеих длительностей. Время сцены больше не масштабируется mainResponse; отдельный bridgeDuration отсутствует в Config и UI, старый ключ в prefs игнорируется. Базовые response шейки/завершения — 0,35/0,30 с; материальные коэффициенты натяжения и вязкости остаются. Начало по-прежнему определяется реальным native переходом, а завершение — схождением контура. Штатные капсулы продолжают следовать своей общей пружине.
-
-0.5.18 установлена на прежний duchamp с сохранением остальных настроек; пользователь ответил «лан ок». Варианты 0.5.12–0.5.17 с длительным сужением не считаются принятыми. Историческая синхронизация 0.5.6 ниже заменена постоянным темпом.
-
-## Длительность переключения 0.5.6
-
-Общие duration/bounce теперь применяются и к компактной смене через точный native executor. Liquid Physics duration/bounce остаются у локальной SDF-деформации и подписаны соответственно. Время сцены перемычки = bridgeDuration × mainResponse / 0,42; при эталонной общей длительности временные параметры принятой 0.5.4 сохраняются. Ожидание отсутствующей native пары использует тот же масштаб. Нормальное завершение всё ещё зависит от схождения контура, не от таймера. Фаза под пальцем остаётся штатной. Пользователь подтвердил 0.5.6: перемычка есть, скорость меняется.
-
-## Базовый жидкий контур 0.5.4 — 11 декабря 2026
-
-Пользователь подтвердил: завершение в 0.5.4 больше не замирает. До этого 0.5.3 была отвергнута за паузу с последующим исчезновением; её искусственно замедленная фаза около нулевой толщины заменена прямой аналитической пружиной SDF-объединения.
-
-Перемычка разрешена только после отпускания и автоматически. Под пальцем, при обычном удержании и в цикле раскрытия/закрытия карточки она не появляется. Предпросмотр повторно удалён. Исторические разделы ниже о работе под пальцем описывают отменённые варианты.
-
-Поддержанная текущая сцена: два доступных native корня компактных капсул, телефон в портрете. Логика активностей, native layout, gesture dispatch и слушатели Folme сохраняются; новые активности не выдумываются. NoAnim, tablet/landscape и неподдержанные формы оставляют штатную отрисовку. Ошибка возвращает исходное поведение. Рендер прекращается после втягивания обоих концов (остаточное отличие <0,03 px), без таймера нормального завершения.
-
-Реальная среда проверки: duchamp, OS4.0.1.0.XNLCNXM, Android API37, LSPosed102/7954. AGSL наблюдался в журнале SystemUI, новое завершение проверил пользователь. Canvas fallback реализован, но отдельное испытание GPU-сбоя на телефоне не проводилось.
-
-Полноэкранный переход приложения в остров, принадлежащий Rust/Flutter com.miui.home, не реализован. Высота раскрытой карточки остаётся штатной. Третья активность, все шаблоны Xiaomi, планшеты, альбомная ориентация и будущие прошивки не сертифицированы. Хешей-ограничителей нет.
-
-## История прежних вариантов
-
-## 0.4.20: зафиксированный жест и завершение
-
-После первого допустимого горизонтального onSwipe дальнейшее соотношение X/Y не меняет выбранную ось до UP/CANCEL. Если раскрывается карточка или источник перестаёт быть компактной капсулой, разрешение отменяется. После UP ни состояние, ни движение native bounds не могут заново запустить фазу; раскрытие шейки ограничено предыдущим значением. Контур самих капсул продолжает штатный отскок. Модель покрыта тестами; подтверждение 0.4.20 на телефоне ожидается.
-
-## 0.4.19: удержание горизонтального жеста
-
-Источник физического контакта — исходный dispatchTouchEvent(MotionEvent), который вызывается полностью. DOWN сбрасывает предыдущую сессию, onSwipe квалифицирует горизонтальный drag, UP разрешает завершение, CANCEL отменяет его. Если палец неподвижен после drag, шейка не исчезает по таймеру или отсутствию движения центров. Нажатие без drag и раскрытая карточка её не запускают. Пара должна оставаться видимой и достаточно близкой — отсутствующая native капсула не дорисовывается. Проверка 0.4.19 ожидается.
-
-## 0.4.18: условие жеста и обводка
-
-Соединение запускается только из IslandGestureAnimator.onSwipe(DynamicIslandContentView,DynamicIslandState,DynamicIslandState,float,float): source BigIsland/SmallIsland, горизонтальное смещение больше вертикального и штатного scaledTouchSlop. StateHandler.addState деоптимизирован для наблюдателя раскрытия; DynamicIslandAnimationDelegate.onSwipe — для хука жеста. Переход состояния сам по себе ничего не запускает. Нажатие и раскрытая карточка отменяют разрешение. Это замена слишком широкого поведения 0.4.14–0.4.17; пользовательская проверка 0.4.18 пока ожидается.
-
-Обводка копирует штатный island_stroke через getStokeWidth и stroke_color/keyline через updateDarkLightMode. BackgroundView.onDraw вызывается с исключённой областью соединения, чтобы прежняя внутренняя дуга не пересекала новую шейку; исходное рисование остальной капсулы выполняется. Дочернее содержимое не клиппируется. Это часть разрешённого соединения, а не полный рендерер острова.
-
-## 0.4.16: перемычка и зазор
-
-Перемычка — отдельно разрешённое исключение к запрету собственной отрисовки: только соединительный Path перед исходным DynamicIslandWindowView.dispatchDraw(Canvas). Весь dispatchDraw Xiaomi выполняется, его onDraw и drawable капсул не подменяются. Читаются getActualLeft/Top/Width/Height и getDrawable известного DynamicIslandBackgroundView; сигнатуры проверены по DEX. Телефоны, портрет, ровно две близкие компактные капсулы; планшеты, landscape, раскрытые карточки, сильно различающиеся/далёкие формы пропускаются. Качество 0.4.16 ещё не подтверждено.
-
-Зазор +2 dp задаётся в поле DynamicIslandBaseContentView.space после конструктора и до calculateBigIslandWidth реального content view. Это общее значение для layout/анимации/касания, а не сдвиг только визуального слоя. Сохраняется оригинал отдельно для каждого View, без накопления поправки. При отключении модуля поле восстанавливается во время следующего расчёта размеров; планшеты пропускаются.
-
-## 0.4.13
-
-Направление press-геометрии изменено по запросу пользователя на рост; новый ключ pressExpansion (0,02–0,08, по умолчанию 0,04). Прежний pressAmount не используется. Промежуточная 0.4.12 слишком сильно подавляла отскок SmallIsland по оценке пользователя; бюджет относительно целевого размера увеличен. Остальные условия совместимости и ограничения сохраняются. Пользователь подтвердил рост при удержании и возврат музыки в 0.4.13.
-
-## 0.4.12: SmallIsland
-
-Для geometry easing конечного перехода в SmallIsland используются текущие native поля containerClipStart/Top/End/BottomProgress и цели того же AnimState. Маленький круг получает большее затухание при большом изменении размеров. Скорость Folme, callbacks, конечные координаты, слой отрисовки и press-сила не заменяются. Пользователь подтвердил нажатие 0.4.11, но возврат музыкальной карточки 0.4.12 ещё требует проверки.
-
-## 0.4.11: нажатие
-
-Известные методы IslandGestureAnimator onPress/resetPress, три private onPress* и scale/showEaseClipConfig; getter-методы SCALE_EASE/SHOW_EASE изменяются только в области соответствующего нажатия. Сигнатуры проверены по DEX предоставленного плагина. На телефоне duchamp с OS4.0.1.0.XNLCNXM выполнение промежуточного хука 0.4.10 подтверждено easeReads=64 при presses=6/releases=6, но пользователь не увидел достаточного эффекта. В 0.4.11 добавлена регулируемая сила геометрического сжатия; пользователь подтвердил заметность и синхронность нажатия; последующие изменения описаны выше. Планшетный listener/target не заменяется; проверка на планшете не выполнялась. Полноэкранный переход лаунчера по-прежнему не реализован.
-
-Цель: только HyperOS 4. Android API 37 выбран по манифесту SystemUI, а не предположению о номере HyperOS.
-
-| APK | SHA-256 |
+| Gesture/state | Result |
 | --- | --- |
-| `MiuiSystemUI.apk` | `3ce5d355370b661da1b040e5316b12ed244d5ea0b71bf6ac5cd343e63d12191c` |
-| `MIUISystemUIPlugin.apk` | `f51c9be69a2d2898d1c42fe1fc2f9374cd20178b1261cb9f7a3faf3dba86955c` |
+| Right capsule left | Hide secondary in native Hidden; keep main/activity running |
+| Main right with a free right slot | Restore a hidden activity to secondary |
+| Main left when Small is empty and Hidden exists | Hide the last visible main too |
+| Right over default-camera area with no main | Restore a main, then primary-right can restore secondary |
+| Right capsule right with another Hidden activity | Restore it; keep the replaced secondary hidden |
+| Unsupported/unavailable compact action | Bounded rubber without stopping activities |
 
-| Компонент | Пакет | versionName | versionCode | min / target SDK |
-| --- | --- | --- | --- | --- |
-| SystemUI | com.android.systemui | 17.03.260226.r | 202602260 | 37 / 37 |
-| Plugin | miui.systemui.plugin | 18.3.2.91.0 | 183029100 | 34 / 36 |
+A returning fullscreen activity uses the existing right slot when the main slot is occupied. No secondary-to-main fullscreen exception remains. Ordinary expanded-card return is different: the previous compact main moves right through native Big-to-Small animation without an extra bridge, side-entry or reveal wait.
 
-Это список статически исследованных файлов, **не список протестированных прошивок**. Разные target SDK сами по себе не доказывают несовместимость или принадлежность одному OTA. 10 декабря 2026 через ADB подтверждена прошивка OS4.0.1.0.XNLCNXM на duchamp, API 37. Хеш установленного SystemUI отличается от присланного, плагин совпадает. Отдельная проверка свойства HyperOS пока отсутствует.
+## Device-confirmed fixes
 
-С 0.2.2 блокировка по хешам обоих APK удалена по явному запросу пользователя. Хеши выше — справочная информация об исследованных файлах. Поиск классов и точных сигнатур сохраняется; отсутствие класса/метода приводит к отказу соответствующего хука. Изменения поведения метода с прежней сигнатурой статически не исключаются. Структурный/DexKit поиск пока не реализован. Ни HyperOS 3, ни другие прошивки, ни обновления 2027 года не заявлены как поддерживаемые.
+| Version | Confirmed scope |
+| --- | --- |
+| 0.6.27 | Primary left background matches content, capsules do not touch under right rubber, no false residual rim bridge |
+| 0.6.30 | Continuous ordinary card return and hiding both visible activities |
+| 0.6.31 | Early secondary visibility from the beginning of movement, but layering still needed correction |
+| 0.6.32 | Secondary emerges beneath rounded Main without covering its text; native alpha preserved |
+| 0.6.33 | Bridge after a previous card and between timer/stopwatch from the same package |
+| 0.6.34-0.6.38 | Iterative bridge timing/shape changes; do not infer acceptance of every visual endpoint. The user stopped tuning at 0.6.38 |
 
-Нужен LSPosed с Modern LibXposed API 102. Пользователь подтвердил LSPosed API 102 (7954). На duchamp подтверждено исполнение хуков 0.2.4 и 0.3.0; это не подтверждает качество всех переходов. В 0.3.0 пользователь сообщил о чрезмерной раскачке на минимуме и слабом отличии большинства пресетов от стока. Собственных JNI-библиотек нет.
+Three activities (music, timer, stopwatch) were observed with two visible slots and native Hidden queue. Scene rendering now pins specific content identities rather than requiring exactly two eligible native roots. This fixes the tested missing connection, but does not certify every 3+ queue order, automatic transition, app handoff or simultaneous visible layout.
 
-В 0.2.0 добавлен профиль `IslandSwipeAnimator.swipeUpExpandedAnimation(float)` из той же проверенной пары APK. Его регистрация отдельно отражается в диагностическом отчёте. Эффект относится к штатной ветке Expanded → BigIsland при свайпе вверх. Блюр зависит от флага поддержки MiBlurCompat на устройстве; принудительного обхода проверки или системного blur нет.
+## Underlap and native card flow
 
-С 0.3.0 добавлены точные хуки IslandAnimProperties.toAnimState и IslandTransitionExecutor.execute для геометрии штатных состояний и переходов. В 0.3.1 исправлено преобразование массы в native пружину; пользователь подтвердил заметную разницу скорости Snappy и Silky после повторного выбора. Все переходы и пресеты пока не проверены.
+The returning Small root uses native alpha immediately, Z below Main, and an owned rounded RuntimeShader effect on its original BackgroundView only while overlapping. The effect maps render-node coordinates to window coordinates and masks Small inside Main's current rounded bounds. No new View/window is added. Only the owned mask/Z is removed on exit, role change, configuration off or error.
 
-## 0.4.0
+Ordinary expanded-card return uses the accepted native slide without this extra mask. Card blocking tracks live Big/Small animators and appearance baselines; stale Hidden delegates cannot hold it forever. A new explicit compact commit can interrupt the previous card's settling tail without enabling a bridge during ordinary card expansion/collapse.
 
-Новые native методы: AnimState.getFloat(FloatProperty), FolmeStyle.getTarget(), IAnimTarget.getVelocity(FloatProperty); сигнатуры проверяются по DEX. UI и конфигурация мигрируют на duration/bounce, прежние численные настройки сохраняются в пределах новых диапазонов. Эффект карточки зависит от попадания в native collapse-ветку и аппаратной поддержки MiBlurCompat. Произвольная локальная деформация и полноэкранная анимация MiuiHome не поддерживаются этой сборкой. Отдельный root-модуль пользователь не выбрал; формат остаётся APK/Modern LibXposed.
+## Fullscreen return and blur
 
-## 0.4.5
+This experimental feature requires Xiaomi's existing app-to-island handoff. Unsupported apps/protocols are not added by inference. The Rust/Flutter launcher itself is not patched and no separate native/kernel module is installed.
 
-Новые точные точки плагина: calculateBigIslandY, getExpandedViewY, DynamicIslandContentView.setAlpha(float), ExpandedStateHandler.setCurrent(DynamicIslandContentView), IslandPropertyUpdater.updateBigIsland/updateSmallIsland/updateExpanded. Контур, native Drawable и outline продолжает рисовать Xiaomi. Компенсация прямых дочерних View и перенос Y требуют проверки каждого шаблона; 0.4.1/0.4.3/0.4.4 были отклонены пользователем из-за регрессий, оценка 0.4.5 ожидается. Формат APK/Modern LibXposed сохраняется; takeover окна из Rust-лаунчера не реализован.
+The actual app surface shrinks uniformly with analytic position/scale springs and preserved incoming velocity. Content blur and three exterior effect children plus a soft shadow are removed at handoff. Current exterior reach/radius is 56 screen pixels. Exterior blur samples backdrop around the card; it does not reconstruct app pixels beyond its bounds. No global SurfaceFlinger/blur setting is changed.
 
-## Откат 0.4.6
+Only first-island landing gates fade on target proximity. An occupied main slot allows earlier secondary preparation and bounded primary growth; the side-arrival timing control applies to this native fullscreen path, not every notification. Repeated impact retargets the same spring; a root promoted to Small stops receiving the previous main pulse.
 
-Точки calculateBigIslandY/getExpandedViewY/setAlpha/ExpandedStateHandler удалены из модуля вместе с экспериментом высоты. Высота, соседи и background вновь управляются Xiaomi. ForegroundHooks использует точные updateBigIsland/updateSmallIsland/updateExpanded; внешний вид содержимого по-прежнему требует проверки шаблонов.
+## UI, signing and operational limits
 
-## 0.4.7
+- Compose Miuix Glass 0.9.5-rc05; no UI preview and no emulator-based approval.
+- Expanded cards retain Xiaomi's native vertical placement. The camera-height experiment was explicitly reverted.
+- Text/content move with the island; no inverse child compensation.
+- Device blur depends on the native rendering path and support.
+- Local APKs are Debug; GitHub artifacts are signed Release. A new signing certificate cannot update an installed Debug certificate; see docs/RELEASING.md.
+- Build/test success does not prove runtime injection or exact video matching.
+- Other HyperOS versions, privacy/call/charging templates, landscape, tablets, crash recovery and future builds need their own evidence.
+- No complete FPS/Perfetto, GPU, thermal or long-duration stability measurements are available. Mathematical 60/90/120/144 Hz tests are not physical refresh-rate certification.
 
-ForegroundHooks и компенсация дочерних View удалены. BackgroundSyncHooks использует точный IslandPropertyUpdater.updateContainer(IslandAnimProperties), getBackgroundView и set/getActualLeft/Top/Width/Height. Native методы и упаковка проверены по DEX. Визуальный результат требует проверки на телефоне; высота карточки остаётся штатной.
-
-## 0.4.9
-
-Добавлена ограниченная upward-свайпом привязка native корней expanded/big/small через существующий updateExpanded. Используются getExpandedView/getBigIslandView/getSmallIslandView и isAnimating. На duchamp пользователь подтвердил исправление свайпа сразу открытого таймера. Масштабированные/вращающиеся промежуточные родители отступают к native; все другие шаблоны и полноэкранный переход лаунчера не считаются проверенными.
+Detailed per-iteration traces remain in Git history. These notes consolidate current behavior and meaningful acceptance boundaries instead of carrying obsolete experiments as current requirements.

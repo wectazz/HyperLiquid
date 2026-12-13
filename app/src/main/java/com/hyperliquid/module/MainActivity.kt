@@ -14,16 +14,22 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassMaterials
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import top.yukonga.miuix.kmp.basic.*
@@ -43,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("settings", 0) }
     private val appearance by lazy { getSharedPreferences("appearance", 0) }
     private val customSettings by lazy { getSharedPreferences("custom_settings", 0) }
+    private val appVersion by lazy { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
 
     private val settingListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         contentResolver.notifyChange(android.net.Uri.parse("content://com.hyperliquid.module.settings"),null)
@@ -78,8 +85,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Screen(theme: Int, onThemeChange: (Int) -> Unit) {
-        var page by rememberSaveable { mutableIntStateOf(0) }
-        if (page !in 0..3) page = 3
+        val pagerState = rememberPagerState(pageCount = { 4 })
+        val page = pagerState.currentPage
         var generation by remember { mutableIntStateOf(0) }
         var preset by remember { mutableStateOf(prefs.getString("preset", "Сток") ?: "Сток") }
         var showDiagnostics by remember { mutableStateOf(false) }
@@ -99,13 +106,13 @@ class MainActivity : ComponentActivity() {
         val backdrop = rememberLayerBackdrop()
         val panelBackdrop = rememberLayerBackdrop()
         val colors = MiuixTheme.colorScheme
+        val dark = colors.surface.luminance() < 0.5f
         val background = Brush.linearGradient(listOf(colors.surface, colors.primary.copy(alpha = 1f).let {
             androidx.compose.ui.graphics.lerp(colors.surface, it, 0.12f)
         }, colors.surface))
         // Each destination retains its own scroll position and collapsing title state.
         val listStates = List(4) { rememberLazyListState() }
         val behaviors = List(4) { MiuixScrollBehavior() }
-        val listState = listStates[page]
         val behavior = behaviors[page]
         val custom = {
             preset = "Кастом"; prefs.edit().putString("preset", preset).apply()
@@ -117,10 +124,27 @@ class MainActivity : ComponentActivity() {
                 title = titles[page],
                 subtitle = if (page == 0) getString(R.string.island_animations) else "",
                 backdrop = backdrop,
-                isContentScrolled = listState.canScrollBackward,
+                style = GlassDefaults.style(dark),
+                // Keep both action surfaces glassy even under the expanded title.
+                // The independent scroll behavior still controls title collapse.
+                isContentScrolled = true,
                 scrollBehavior = behavior,
                 actions = {
-                    GlassIconButton(onClick = { showDiagnostics = true }, stroke = null) {
+                    GlassIconButton(
+                        onClick = { if (!restarting) showRestart = true },
+                        modifier = Modifier.alpha(if (restarting) .45f else 1f)
+                            .semantics { if (restarting) disabled() },
+                        backdrop = backdrop,
+                        // Inherit Miuix material, theme lighting and the native bloom rim.
+                    ) {
+                        Icon(imageVector = MiuixIcons.Symbol.Refresh.toImageVector(), contentDescription = getString(R.string.restart_systemui))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    GlassIconButton(
+                        onClick = { showDiagnostics = true },
+                        backdrop = backdrop,
+                        // Inherit Miuix material, theme lighting and the native bloom rim.
+                    ) {
                         Icon(imageVector = MiuixIcons.Symbol.Info.toImageVector(), contentDescription = getString(R.string.diagnostics))
                     }
                 },
@@ -129,11 +153,16 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize()) {
                 // Panels sample only this opaque background; never their own recorded content.
                 Box(Modifier.matchParentSize().layerBackdrop(panelBackdrop).background(background))
+                // Capture all moving pages once; neighboring pages must not overwrite one shared backdrop.
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier.fillMaxSize().layerBackdrop(backdrop),
+                ) { destination ->
                 LazyColumn(
-                    state = listState,
+                    state = listStates[destination],
                     modifier = Modifier.fillMaxSize()
-                        .nestedScroll(behavior.nestedScrollConnection)
-                        .layerBackdrop(backdrop)
+                        .nestedScroll(behaviors[destination].nestedScrollConnection)
                         .background(background),
                     contentPadding = PaddingValues(
                         start = 12.dp, end = 12.dp,
@@ -142,8 +171,8 @@ class MainActivity : ComponentActivity() {
                     ),
                 ) {
                     item {
-                        key(page, generation) {
-                            when (page) {
+                        key(destination, generation) {
+                            when (destination) {
                                 0 -> {
                                     Section(getString(R.string.module_section), panelBackdrop) {
                                         Toggle("enabled", "HyperLiquid", getString(R.string.enable_summary), false, custom)
@@ -238,7 +267,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = getString(R.string.restore_stock), summary = getString(R.string.restore_summary), onClick = { showReset = true })
                                     }
                                     Section(getString(R.string.about), panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "0.6.32 • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = "$appVersion • Experimental")
                                         BasicComponent(title = getString(R.string.compatibility), summary = getString(R.string.compatibility_summary))
                                         BasicComponent(title = getString(R.string.ui_library_label), summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -248,8 +277,11 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                }
                 GlassNavigationBar(
-                    items = destinations, selectedIndex = page, onSelect = { page = it },
+                    items = destinations,
+                    selectedIndex = if (pagerState.isScrollInProgress) pagerState.targetPage else page,
+                    onSelect = { destination -> scope.launch { pagerState.animateScrollToPage(destination) } },
                     backdrop = backdrop,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 8.dp),
                 )
@@ -416,7 +448,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareDiagnostics() {
-        val text = "HyperLiquid 0.6.32 experimental\n" + diagnosticsText() + "\n" + prefs.all
+        val text = "HyperLiquid $appVersion\n" + diagnosticsText() + "\n" + prefs.all
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), getString(R.string.diagnostics)))
     }
 

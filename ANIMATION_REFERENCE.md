@@ -1,35 +1,38 @@
-# Видео-референс движения острова
+# Island motion reference
 
-Источник: предоставленный пользователем `6YGG88js0lljfR3S.mp4`, 21,38 с, 1080×864, 60 кадров/с. Просмотрены обзорные кадры всего ролика и последовательность верхней области с шагом 0,1 с на участке 2–6 с. Это визуальный ориентир, не доказательство происхождения видео или устройства.
+Source: the user-supplied 6YGG88js0lljfR3S.mp4, 21.38 seconds, 1080 x 864, nominally 60 fps. Whole-video overview frames and top-region samples at 0.1-second intervals over 2-6 seconds were inspected. This is a visual reference, not proof of a particular device or video's provenance.
 
-## Наблюдаемые переходы
+## Observed transitions
 
-| Участок | Что видно |
+| Interval | Visible behavior |
 | --- | --- |
-| 2,0–2,9 с | Центральная капсула и отдельная правая капсула таймера |
-| Около 3,0 с | Органическая узкая перемычка между сходящимися частями |
-| 3,1–3,4 с | Единая капсула меняет ширину; содержимое временно теряет резкость |
-| 3,5–4,9 с | Три части: маленькая слева, большая в центре, маленькая справа |
-| Около 5,1 с | Части стягиваются с перемычками по бокам |
-| 5,2–5,5 с | Единая капсула с непрерывным изменением ширины |
-| 5,6–5,9 с | Повторное разделение на центральную и правую капсулы |
-| Около 14,7 с | Раскрытая карточка таймера с кнопками управления |
-| Около 18,7 с | Раскрытая карточка маршрута |
+| 2.0-2.9 s | Central capsule and a separate timer capsule on the right |
+| Around 3.0 s | Organic thin connection as the parts converge |
+| 3.1-3.4 s | Unified capsule changes width; content temporarily loses sharpness |
+| 3.5-4.9 s | Three parts: small left, large center, small right |
+| Around 5.1 s | Parts converge with connections at both sides |
+| 5.2-5.5 s | Unified capsule changes width continuously |
+| 5.6-5.9 s | Central/right split repeats |
+| Around 14.7 s | Expanded timer controls |
+| Around 18.7 s | Expanded route card |
 
-Таймкоды приблизительные. В видеоряде видны совместные изменения геометрии, интервала между частями и содержимого. Нельзя достоверно восстановить из этих кадров массу, жёсткость, коэффициенты демпфирования или точную модель SDF.
+Times are approximate. Shape, spacing and content change together. These frames do not determine exact mass, stiffness, damping or the private SDF implementation.
 
-## Требования к дальнейшей реализации
+## Dense return sequence
 
-- Учитывать одну, две и три реальные активности, не создавать декоративные активности.
-- Морфить общую геометрию: сужение перемычки, соединение, разделение, упругое установление промежутков.
-- Сохранять текущую форму и скорость при смене состояния.
-- Согласовывать раскрытие карточек с настоящими состояниями Xiaomi.
-- Не размазывать весь слой с текстом и иконками ради изменения фона. Наблюдаемую смену резкости содержимого оценивать отдельно.
+On December 10, 48 source frames, numbers 1128-1175 (18.8-19.583 s), were additionally inspected at 1/60-second spacing. Around 18.85-19.0 s the route card shrinks in both dimensions while its content blurs. It reaches a compact form around 19.0-19.1 s, followed by island resizing and separation. Total group width must not be mistaken for the main capsule's own width.
 
-Касания и палец в ролике не показаны. Следование пальцу, rubber band и момент отпускания из этого видео не подтверждаются. Физические параметры требуют отдельного подбора и проверки на HyperOS 4.
+The initial 0.4.0 reference profile used duration 0.42 s and bounce 0.32. These were calibration choices with a small calculated overshoot, not recovered Apple constants. Later implementation and user decisions are documented in CHANGELOG.md and REVERSE_ENGINEERING.md.
 
-## Текущее состояние проекта
+## Implementation implications and limits
 
-10 декабря дополнительно просмотрены 48 последовательных кадров с шагом 1/60 с, кадры 1128–1175 (18,8–19,583 с). На 18,85–19,0 с карточка маршрута сужается по ширине и высоте с размытием содержимого; около 19,0–19,1 с достигает компактной формы, затем остров ещё меняет размеры и разделяется на штатные части. По кадрам нельзя считать ширину общей группы размером одной центральной капсулы. Профиль 0.4.0 использует duration=0,42 с, bounce=0,32: расчётный небольшой отскок, а не восстановленные из видео физические коэффициенты. Полноценный native split/merge нескольких активностей и локальная вмятина пока не реализованы. Предпросмотр остаётся удалённым; эмулятор не запускался.
+- Use actual activities and native states; do not invent decorative activities.
+- Morph the shared outline, neck, separation and settling gap.
+- Preserve current geometry and velocity when retargeted.
+- Coordinate card transitions with actual Xiaomi states.
+- Keep content movement coherent; do not blur all text merely to change a background.
+- No finger is visible. Finger following, rubber and release timing cannot be established from this reference alone.
+- Current user instructions allow bridges after release/automatic transitions, not under the finger.
+- Exact reference matching and all multi-activity cases remain unverified. No UI preview or emulator is required.
 
-Оригинальный ролик и извлечённые кадры не включаются в Git. Локальные кадры анализа находятся в игнорируемом `tools/video-reference/`.
+Reference videos and extracted frames are not committed. Local analysis is under ignored tools/video-reference/.

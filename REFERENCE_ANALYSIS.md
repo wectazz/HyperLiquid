@@ -1,77 +1,42 @@
-# Анализ трёх видеореференсов
+# Analysis of three motion references
 
-## Исходные данные и воспроизводимость
+## Source data and reproducibility
 
-Использованы только исходные кадры. `scripts/analyze_references.py` сохраняет
-FFprobe PTS, номера кадров и PNG полного разрешения; FFmpeg `select` не создаёт
-промежуточных кадров. Локальные результаты находятся в игнорируемом
-`tools/video-reference/liquid-three/native/`. Видео и PNG не включаются в Git.
+Only source frames were used. scripts/analyze_references.py records FFprobe presentation timestamps, frame numbers and full-resolution PNGs; FFmpeg select does not synthesize intermediate frames. Local results are under ignored tools/video-reference/liquid-three/native/. Videos and generated frames are not committed.
 
-| Референс | Размер | Всего кадров | Разобранные интервалы, секунды | Извлечено |
-|---|---|---:|---|---:|
-| 59ed561… | 720×1280 | 231 | 5.625–7.4375; 7.750–8.750 | 63 |
-| e4c9f4… | 1138×1080 | 547 | 0–1.2; 6.25–7.4333; 12.2167–13.55; 14.2167–15.4833 | 151 |
-| TikTok_7711462746998492434 | 720×1280 | 496 | 0.7–1.7; 8.8667–11.3333 | 106 |
+| Reference | Dimensions | Total frames | Inspected intervals, seconds | Extracted frames |
+| --- | --- | ---: | --- | ---: |
+| 59ed561... | 720 x 1280 | 231 | 5.625-7.4375; 7.750-8.750 | 63 |
+| e4c9f4... | 1138 x 1080 | 547 | 0-1.2; 6.25-7.4333; 12.2167-13.55; 14.2167-15.4833 | 151 |
+| TikTok_7711462746998492434 | 720 x 1280 | 496 | 0.7-1.7; 8.8667-11.3333 | 106 |
 
-Итого 320 кадров. Максимальный интервал между соседними исходными кадрами:
-62.5, 66.7 и 33.3 мс соответственно. Это ограничивает точность времени разрыва.
+A total of 320 frames were extracted. The maximum source-frame intervals were 62.5, 66.7 and 33.3 ms respectively, limiting pinch-off timing precision.
 
-## Наблюдаемые фазы
+## Visible phases
 
-Первый ролик, разделение секундомера: в 8.3125 с виден присоединённый выступ,
-около 8.354 с — шейка, к 8.4167 с контур уже разделён. Остаточное движение
-продолжается примерно до 8.58–8.75 с. Шейка не возникает задним числом между
-уже остановившимися островами.
+In the first clip's stopwatch split, an attached protrusion is visible at 8.3125 s, a neck around 8.354 s and separated contours by 8.4167 s. Residual motion continues approximately to 8.58-8.75 s. A neck does not appear retrospectively between stationary bodies.
 
-Второй ролик: исходная капсула сокращается в 6.433–6.567 с, затем раскрывается
-в общий силуэт в 6.600–6.733 с. Раздельные фигуры видны с 6.767 с. Шейка
-занимает приблизительно 0.13 с; перестройка вместе с отскоком — около 0.8 с.
-Содержимое меняет расположение/видимость внутри оболочки, но не следует
-каждой локальной деформации её края.
+In the second clip, the initial capsule contracts at 6.433-6.567 s, becomes a shared silhouette at 6.600-6.733 s and separates from 6.767 s. The neck lasts approximately 0.13 s; the broader transition and recoil last around 0.8 s. Content changes placement/visibility inside the shell without following every local edge deformation.
 
-После разделения зазор справа возрастает приблизительно от 0.22 до 0.48
-высоты капсулы, затем уменьшается до 0.12–0.16 её высоты. Фигуры при этом
-не соединяются повторно. Следовательно, одной функции от текущего расстояния
-недостаточно: требуется память о совершившемся разрыве.
+The right gap grows from about 0.22 to 0.48 capsule heights, then returns to about 0.12-0.16 heights without reconnecting. Distance alone is insufficient: the model needs memory of pinch-off.
 
-В третьем ролике слияние заметно около 0.833–0.967 с, стабилизация около
-1.17–1.3 с; следующее разделение начинается около 1.4–1.567 с и заканчивается
-примерно в 1.6–1.7 с. Физические отверстия камеры и отражение света не являются
-жидкой геометрией и не должны деформироваться модулем.
+In the third clip, merge is visible around 0.833-0.967 s, settling around 1.17-1.3 s; another split begins around 1.4-1.567 s and completes around 1.6-1.7 s. Physical camera apertures and light reflections are not liquid geometry and must not be deformed.
 
-Второй ролик содержит три активности. Это визуальный ориентир, а не
-подтверждение поддержки третьей активности контроллером Xiaomi.
+The second clip contains three activities. This is a visual reference, not evidence that Xiaomi's controller supports three simultaneous visible slots.
 
-## Камера и погрешность
+## Camera registration and uncertainty
 
-`scripts/measure_reference_geometry.py` оценивает гомографию по ORB-признакам
-экрана вне острова и титров, с RANSAC и отбраковкой слабых соответствий.
-Принято 12/19, 29/36 и 18/31 положений камеры. Остальные кадры пригодны для
-визуального просмотра, но не для точного сравнения размеров. Геометрия после
-регистрации и результаты нескольких порогов яркости сохранены отдельно в CSV.
-Исходные PNG остаются неизменными. Гомография компенсирует плоское движение
-экрана, но не устраняет блики, компрессию, экспозицию и перекрытие пальцем.
+scripts/measure_reference_geometry.py estimates a homography using ORB screen features outside the island/titles, RANSAC and weak-match rejection. It accepted 12/19, 29/36 and 18/31 camera poses. Remaining frames can be viewed but do not support precise size comparisons. Registered geometry and multiple brightness-threshold measurements are stored as CSV; original PNGs remain unchanged.
 
-Объединённая ширина до разрыва включает дополнительные капли: её нельзя
-принимать за ширину основной активности. Значение зазора 0.48 высоты также
-не равно параметру `bounce = 0.48`. Пиксельные производные по соседним кадрам
-слишком чувствительны к сегментации, чтобы выдавать их за точные скорости Apple.
+Homography compensates planar screen motion, not glare, compression, exposure or finger occlusion. Combined width includes secondary droplets; it is not the primary activity width. A gap of 0.48 heights is not bounce=0.48. Adjacent-frame pixel derivatives are too segmentation-sensitive to present as exact Apple velocities.
 
-## Требования к реализации и начальная калибровка
+## Model requirements and initial calibration
 
-- Раздельные пружины геометрии, шейки и остаточной деформации.
-- Шейка зависит от расстояния между краями, а не центрами; толщина переводится
-  в smooth-min `k` решением задачи уровня SDF, а не прямым присваиванием.
-- После pinch-off топология фиксируется до следующего логического перехода.
-- Начальные гипотезы: merge threshold 0.08 высоты, split threshold 0.24 высоты;
-  response геометрии 0.42 с, шейки 0.22 с, остаточной деформации 0.34 с.
-  Это параметры модели HyperLiquid, не измеренные константы Apple.
-- Только после отпускания и автоматически — последнее явное уточнение
-  пользователя важнее интерактивного режима из общего промпта.
-- Не менять отменённую пользователем высоту раскрытой карточки; не имитировать
-  полноэкранное окно отдельным островом поверх системного.
+- Separate geometry, neck and residual-deformation springs.
+- Use edge distance, not just center distance. Solve SDF level geometry for smooth-min pressure k; k is not neck thickness.
+- Latch split topology until a new logical transition.
+- Initial hypotheses: merge threshold 0.08 heights, split threshold 0.24; geometry response 0.42 s, neck 0.22 s, residual deformation 0.34 s. These are HyperLiquid choices, not measured Apple constants. Current user-selected timing differs; see REVERSE_ENGINEERING.md.
+- User instructions restricting bridges to release/automatic transitions override the generic interactive reference prompt.
+- Do not restore the cancelled camera-height card placement or simulate a fullscreen app using a second overlay island.
 
-Публичная модель пружин: [WWDC23 Animate with springs](https://developer.apple.com/videos/play/wwdc2023/10158/),
-[SwiftUI Spring](https://developer.apple.com/documentation/swiftui/spring),
-[CASpringAnimation](https://developer.apple.com/documentation/quartzcore/caspringanimation).
-SDF/smooth union из запроса — предлагаемая реализация, не раскрытый алгоритм Apple.
+Public spring references: [WWDC23 Animate with springs](https://developer.apple.com/videos/play/wwdc2023/10158/), [SwiftUI Spring](https://developer.apple.com/documentation/swiftui/spring), [CASpringAnimation](https://developer.apple.com/documentation/quartzcore/caspringanimation). SDF smooth union is an independent implementation choice, not a disclosed Apple renderer.

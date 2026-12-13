@@ -1,77 +1,52 @@
-# Интерфейс HyperLiquid
+# HyperLiquid interface
 
-## Библиотека
+## Pinned library and actual APIs
 
-Compose Miuix 0.9.5-rc05. Версии miuix-ui, miuix-preference, miuix-glass и miuix-icons-symbol закреплены вместе. Стеклянные материалы приходят через miuix-material — зависимость miuix-glass.
+Compose Miuix 0.9.5-rc05 is pinned consistently across miuix-ui, miuix-preference, miuix-glass and miuix-icons-symbol. Glass materials arrive through miuix-material, a miuix-glass dependency.
 
-## Используемые компоненты
-
-| Элемент приложения | Реальный API Miuix |
+| App element | Actual Miuix API |
 | --- | --- |
-| Верхняя панель со сворачиваемым заголовком | GlassTopAppBar |
-| Кнопка диагностики в верхней панели | GlassIconButton |
-| Плавающая нижняя навигация | GlassNavigationBar / GlassNavigationItem |
-| Панели групп настроек | Modifier.glassPanel, GlassShape, GlassMaterials; stroke = null |
-| Пресеты и выбор темы | GlassDropdownPreference |
-| Диагностика и подтверждение сброса | GlassDialog |
-| Действия диалогов | GlassDialogButton: Primary для экспорта, Normal для закрытия, Destructive для сброса |
-| Переключатели и ползунки | SwitchPreference / SliderPreference |
-| Строки действий и информации | ArrowPreference / BasicComponent |
-| Заголовки групп и текст | SmallTitle / Text |
-| Иконки | MiuixIcons.Symbol, toImageVector |
+| Collapsing top bar | GlassTopAppBar |
+| Top-bar restart and diagnostics buttons | GlassIconButton |
+| Floating bottom navigation | GlassNavigationBar / GlassNavigationItem |
+| Settings groups | Modifier.glassPanel, GlassShape, GlassMaterials; stroke=null |
+| Profiles and theme selector | GlassDropdownPreference |
+| Diagnostics and reset confirmation | GlassDialog |
+| Dialog actions | GlassDialogButton: Primary for export, Normal for close, Destructive for reset |
+| Toggles and sliders | SwitchPreference / SliderPreference |
+| Action/information rows | ArrowPreference / BasicComponent |
+| Group headings and text | SmallTitle / Text |
+| Icons | MiuixIcons.Symbol, toImageVector |
 
-В выбранной версии нет подтверждённых API `MiuixIcons.Glass` и `GlassSegmentedTabRow` из присланной таблицы: документация указывает `MiuixIcons.Symbol` и `GlassTabRow`. Имена `GlassPanel` / `GlassSurface` в этой таблице соответствуют функциям-модификаторам `glassPanel` / `glassSurface`, а не обязательным одноимённым Composable. Не добавляем выдуманные классы. Неиспользуемые тулбары, FAB и вкладки не вставляем в экраны без назначения.
+The pinned version does not confirm the screenshot names MiuixIcons.Glass or GlassSegmentedTabRow; use documented Symbol and GlassTabRow APIs. GlassPanel/GlassSurface labels can refer to glassPanel/glassSurface modifiers rather than identically named composables. Do not add unused toolbars, FABs or tabs just to demonstrate components.
 
-## Отрисовка
+## Rendering and layout
 
-Отдельный backdrop содержит только непрозрачный фон страницы для Glass-панелей. Второй записывает содержимое списка для верхнего бара, навигации и всплывающих окон. Панели не записывают сами себя в источник собственного размытия. Материал панели выбирается по активной теме приложения.
+Use one backdrop containing only the opaque page background for Glass panels. Use another recording page/list content for the top bar, navigation and popups. A panel must not record itself into its own blur input. Select material according to the active theme.
 
-Предпросмотр полностью удалён по просьбе пользователя: нет View, AndroidView, обработчиков касаний и пункта предпросмотра в приложении. В SystemUI работает только native адаптер; самостоятельный Canvas-рендерер также удалён.
+Settings panels and dialogs have no outlines. Top action buttons intentionally retain the standard Miuix bloom rim and use GlassDefaults.style(dark) for theme-aware lighting. Unlike settings panel borders, this lit rim is part of the glass material. Dialog buttons have a 12 dp gap. Diagnostics uses Symbol.Info; restart uses Symbol.Refresh and the existing confirmation dialog. Both inherit the top bar material. SmallTitle horizontal padding is 16 dp, replacing the default 28 dp to align with panel row text.
 
-Начиная с 0.1.3 обводки панелей настроек, диалогов и верхней кнопки диагностики отключены. Между кнопками диалогов — 12 dp. Верхняя кнопка использует Symbol.Info вместо часов Symbol.Activity.
+The UI preview was explicitly removed and must not return. Offline technical sequences are allowed. The old Liquid tab was removed; working liquid controls belong to the remaining settings structure. There is no standalone overlay renderer in the app UI; native SystemUI background morphing is separate.
 
-Заголовки SmallTitle имеют горизонтальный отступ 16 dp вместо стандартных 28 dp, чтобы совпадать с текстом строк внутри панелей.
+Four destinations use HorizontalPager with independent list/scroll states. Horizontal swipes on page content track the finger. Bottom-bar taps and native indicator swipes animate the pager to the selected destination. The moving pager is recorded once for bar sampling; panels sample a separate opaque background.
 
-## Проверки
+## Settings behavior
 
-В разделе «Жесты» доступны выключатели сужения раскрытой карточки и блюра содержимого. Оба относятся к адаптеру Expanded → BigIsland; аппаратную поддержку блюра определяет Xiaomi.
+- Three profiles: Stock, iOS Reference and Custom. Custom values are stored separately and survive switches to fixed profiles.
+- General Duration/Bounce affects native geometry and completing capsule transitions. Liquid-local controls adjust local deformation. Bridge tempo is fixed independently of both; the old bridge-duration slider is removed and its saved value ignored.
+- Press feedback enlarges the island rather than compressing it. No child counter-scaling or content translation compensation.
+- Gesture controls include native card narrowing/blur, press growth, bridges and fullscreen return where implemented. Do not add controls with no behavior.
+- Side-arrival timing is a working setting, not a general notification delay.
+- English/Russian UI and a system-default language option remain available. The repository documentation is English by user preference; app localization is unchanged.
+- Diagnostics report hook installation/counters; it is not a continuous process-liveness guarantee.
+- Settings include theme, diagnostics, report export, reset and a root-based SystemUI restart action. Restart requires explicit confirmation, runs off the UI thread, disables repeated clicks while pending and does not change module preferences. Status/navigation briefly disappear while Android recreates SystemUI.
 
-В «Настройки → Управление» добавлена кнопка перезапуска SystemUI. Подтверждение — GlassDialog с основной синей GlassDialogButton. Команда root выполняется вне UI-потока, на время ожидания повторное нажатие недоступно. Статус-бар и системная навигация временно исчезают. Действие не меняет настройки модуля и не вызывается автоматически.
+## Launcher artwork
 
-Эмулятор не запускать. Собрать APK, проверить Lint, отдать пользователю для оценки на телефоне. Не выдавать сборку за подтверждение визуальной корректности.
+The supplied black/white artwork replaces the earlier blue/purple vector. Legacy drawable densities are 48/72/96/144/192 px. Adaptive foreground layers are 108/162/216/324/432 px, with a centered 64 dp glyph in a 108 dp viewport, black background, roundIcon and monochrome support. Source artwork is committed; regenerate with scripts/generate_icons.py and Pillow.
 
-## Источники
+## Verification
 
-- [Glass Surfaces](https://compose-miuix-ui.github.io/miuix/guide/glass)
-- [GlassDialog](https://compose-miuix-ui.github.io/miuix/components/glass/glassdialog)
-- [GlassDropdownPreference](https://compose-miuix-ui.github.io/miuix/components/glass/glassdropdownpreference)
-- [Icon System](https://compose-miuix-ui.github.io/miuix/guide/icons)
-- [Референсы тёмной темы](https://github.com/compose-miuix-ui/miuix/tree/main/assets/dark)
+Build and Lint locally, provide Debug APK, and let the user judge the physical phone. Do not launch an emulator or treat compilation as visual confirmation. Animation history and known limits are in TEST_REPORT.md and COMPATIBILITY.md.
 
-## Параметры после удаления собственного фона
-
-С 0.2.3 «Физика» управляет пружиной Folme именно native свайпа вверх. В «Жесты» остаются сужение, native blur и чувствительность. «Жидкость» показывает статус ещё не реализованного native split/merge. Переключатели декоративного хвоста, перемычки, блика и отдельной инерции удалены, а не оставлены без действия.
-
-С 0.3.0 параметры пружины также применяются к native состояниям и IslandTransitionExecutor.execute, а не только к активному свайпу. Изменяемые геометрические свойства имеют индивидуальную ease; штатные alpha/blur и callbacks сохраняются.
-
-В 0.3.1 изменены значения пресетов и исправлено native преобразование массы. Уже сохранённые настройки не перезаписываются: для новых коэффициентов нужно заново выбрать пресет. Минимальное демпфирование усиливает отскок.
-
-## 0.4.0
-
-Три профиля в одном меню: «Сток», «Как на видео», «Кастом». Кастом хранит собственные значения, выбор сохраняется и при переключении с фиксированного профиля. Физика — duration/bounce, прежние три ползунка удалены. Имя «Как на видео» обозначает целевой характер движения; в меню явно сказано, что полноэкранное окно приложения остаётся штатным. Предпросмотр и эмулятор не возвращались.
-
-## 0.4.5
-
-Три профиля сохранены. Новых пустых переключателей для текста, фона или окна нет. Поведение содержимого и общей высоты меняется автоматически в активном модуле; исходное поведение сохраняется у «Сток». Native поверхность может пружинить, прямые дети получают обратное масштабирование. Визуальная проверка после исправления прозрачности ожидается.
-
-## Откат 0.4.6
-
-Перенос к камере и все связанные изменения фона удалены по запросу пользователя. Карточка раскрывается на штатной высоте. Три профиля и отдельная компенсация содержимого сохранены.
-
-## 0.4.7
-
-Подпись физики: «Контур и содержимое двигаются вместе, по одной пружине». Обратные трансформации содержимого удалены по уточнённому запросу пользователя. Новых переключателей, предпросмотра, обводок и переносов карточки нет.
-
-## 0.4.9
-
-Синхронизация касается свайпа карточки вверх и его завершения. Пользователь подтвердил устранение рассинхрона таймера; переход по нажатию сам не активирует привязку. Три профиля и штатная высота карточки сохранены.
+Sources: [Glass surfaces](https://compose-miuix-ui.github.io/miuix/guide/glass), [GlassDialog](https://compose-miuix-ui.github.io/miuix/components/glass/glassdialog), [GlassDropdownPreference](https://compose-miuix-ui.github.io/miuix/components/glass/glassdropdownpreference), [icons](https://compose-miuix-ui.github.io/miuix/guide/icons), [dark screenshots](https://github.com/compose-miuix-ui/miuix/tree/main/assets/dark).

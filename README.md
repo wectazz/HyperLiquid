@@ -1,14 +1,14 @@
 # HyperLiquid
 
-English | [Русский](README.ru.md)
+Documentation is maintained in English.
 
 An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIsland animations on **HyperOS 4**. Settings use Compose Miuix Glass (`0.9.5-rc05`).
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, layout and activity logic; supported compact horizontal gestures follow the user-selected rules below.
 
-## Current behavior — 0.6.39
+## Current behavior — 0.6.41
 
-New supplied icon in all drawable densities, adaptive/round and monochrome variants. Island animation behavior stays at 0.6.38. Local builds are **Debug**; GitHub Actions builds **signed Release**. Empty workflow version means artifact only; a supplied version creates a GitHub Release, with a Pre-release checkbox. Configure the four signing secrets first; see [signing and release instructions](docs/RELEASING.md).
+New supplied icon in all drawable densities, adaptive/round and monochrome variants. Island animation behavior stays at 0.6.38. Local builds are **Debug**; GitHub Actions builds **signed Release**. Gradle Build Cache and incremental compilation are enabled. Empty workflow version means artifact only; a supplied version creates a GitHub Release, with a Pre-release checkbox. Configure the four signing secrets first; see [signing and release instructions](docs/RELEASING.md).
 
 Manual merges wait for capsule approach and at least 12 ms after release; the approach threshold is slightly earlier than in 0.6.37. The bridge alone uses 0.18-second connected narrowing and 0.14-second tip retraction, preserving native capsule movement. The extra native gap remains 4 dp. The user chose to keep this version after reporting a remaining split-animation issue; that visual limitation is not claimed to be fixed.
 
@@ -27,7 +27,7 @@ Manual merges wait for capsule approach and at least 12 ms after release; the ap
 - AGSL is the preferred backend; a cached marching-squares/cubic-Path implementation samples the same field as fallback. Native outline color/width are observed. Scoped native-fill suppression is always restored in `finally`.
 - Width/height and content motion use separate native Folme property configurations. The UI preview has been removed again at the user’s request; offline Kotlin-kernel test sequences remain available.
 - Secondary capsules have 4 dp of extra spacing, shared by native layout, animation coordinates, and touch regions.
-- English and Russian UI, with **System default / Русский / English** in Settings. Android stores the per-app language independently of profiles.
+- English and Russian UI, with **System default / Russian / English** in Settings. Android stores the per-app language independently of profiles.
 - Diagnostics, report export, theme selection, and a root-based SystemUI restart action.
 
 **Status:** experimental development for the tested HyperOS 4 phone. Build, 86 unit tests, Lint and native-signature/package checks pass. Native surface handoff and AGSL execution have been observed. The user accepted the primary-layout/rim/clearance fixes in 0.6.27. Version 0.6.30 adds hide-all and preserves continuous native card-return movement without a second entrance or reveal wait; The user confirmed card-return and hide-all. In 0.6.32 the returning secondary uses native alpha from the start and passes behind the rounded primary contour via an owned effect on its existing render node; the user confirmed the result. This does not certify every HyperOS template or exact matching of Apple reference videos.
@@ -55,7 +55,7 @@ Root is needed for the in-app SystemUI restart button. Android briefly recreates
 - No APK hash allowlist or hash-based blocking is used. Known classes and exact signatures are checked instead; original behavior is retained on unsupported paths.
 - No emulator is used. The user checks appearance on a physical phone.
 
-See [compatibility](COMPATIBILITY.md), [test history](TEST_REPORT.md), [reverse-engineering notes](REVERSE_ENGINEERING.md), and [changelog](CHANGELOG.md) (Russian).
+See [compatibility](COMPATIBILITY.md), [test history](TEST_REPORT.md), [reverse-engineering notes](REVERSE_ENGINEERING.md), and [changelog](CHANGELOG.md).
 
 ## Build
 
