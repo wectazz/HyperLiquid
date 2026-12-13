@@ -1,5 +1,11 @@
 # Validation report
 
+## 0.6.50
+
+The user confirmed consistent spacing on repeated Clock returns with music active. Device logs showed a native refresh after five consecutive occupied returns. Three settled samples measured 24 px, including two with the primary ending at 754 px and the timer starting at 778 px.
+
+Debug code 105 built locally. All 92 JVM tests passed. Lint reported 0 errors and 66 warnings. ADB confirmed installation and hook registration after SystemUI restarted. The JVM suite does not exercise Xiaomi view layout.
+
 ## 0.6.49
 
 Debug code 104 passed the JVM suite and Lint. Moving-pair tests cover default and high-viscosity timing at 60–144 Hz. ADB confirmed installation and liquid hook registration.

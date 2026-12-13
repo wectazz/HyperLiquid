@@ -1,5 +1,11 @@
 # Reverse-engineering and native integration notes
 
+## 0.6.50
+
+On 0.6.49, two consecutive Clock returns reused the same music and timer views. The first refresh moved the primary right edge from 777 to 754 px, leaving 24 px before the timer at 778 px. The next return started at 777 px and skipped the refresh. AppExpanded can hide the intermediate solo layout from the compact role cache.
+
+The compact pair now includes an occupied landing counter independent of the impact spring. A new landing checks the native target and content width again. Only a mismatch invokes bigIslandChangedAnimation. A delayed layoutSync sample reports the transformed gap in window coordinates.
+
 ## 0.6.47
 
 During swipeUpExpandedAnimation, the target retains the expanded container translation and center. Each opposing clip edge travels half the requested size reduction. Expanded alpha stays at one. Native gesture recognition and the released transition remain in place.

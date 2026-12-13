@@ -39,7 +39,11 @@ object NativeIslandSlots {
         return r.slot.content.get()
     }
     fun awaitingLanding()=returns.any {(pkg,r)->pkg !in landed && System.nanoTime()-r.time<3_000_000_000L}
-    fun landing(pkg:String) {landed.add(pkg)}
+    @Volatile var occupiedLandingSerial=0L; private set
+    fun landing(pkg:String, occupied:Boolean) {
+        landed.add(pkg)
+        if(occupied) occupiedLandingSerial++
+    }
     fun endReturn(pkg:String) {returns.remove(pkg);landed.remove(pkg)}
     fun impact() {impactSerial++;primary?.root?.get()?.postInvalidateOnAnimation()}
     fun otherPrimary(pkg:String):Rect?=(returns[pkg]?.slot ?: primary?.takeIf {it.pkg!=pkg})?.let {Rect(it.bounds)}

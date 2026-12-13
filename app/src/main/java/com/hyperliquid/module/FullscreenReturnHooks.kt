@@ -249,7 +249,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
                         scene.first=NativeIslandSlots.First(pkg)
                         NativeIslandSlots.first=scene.first
                     } else NativeIslandSlots.first=null
-                    NativeIslandSlots.landing(pkg)
+                    NativeIslandSlots.landing(pkg,p.existingPrimary)
                     status.invoke(null,c,"close_app_end",false,true,null,"HyperLiquid early side arrival",false,42)
                     if(p.existingPrimary) NativeIslandSlots.impact()
                     trace("windowReturn arrival occupied=${p.existingPrimary} alpha=${f.alpha}")

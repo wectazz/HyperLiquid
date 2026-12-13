@@ -78,7 +78,8 @@ class IslandBridgeHooks(
         val arrivals=WeakHashMap<ViewGroup,Arrival>()
         val visibleTopologies=WeakHashMap<ViewGroup,Map<Int,String>>()
         val ordinaryCardCycles=WeakHashMap<ViewGroup,Boolean>()
-        val layoutStates=WeakHashMap<ViewGroup,Pair<Int,Boolean>>()
+        data class CompactLayout(val main:Int, val small:Boolean, val landing:Long)
+        val layoutStates=WeakHashMap<ViewGroup,CompactLayout>()
         val layoutPending=WeakHashMap<ViewGroup,Runnable>()
         val getAnimator=baseType.getDeclaredMethod("getAnimatorDelegate")
         val isNativeAnimating=getAnimator.returnType.getDeclaredMethod("isAnimating")
@@ -87,6 +88,13 @@ class IslandBridgeHooks(
         val layoutAnimation=loader.loadClass("miui.systemui.dynamicisland.anim.DynamicIslandAnimationDelegate")
             .getDeclaredMethod("bigIslandChangedAnimation",contentType)
 
+        fun windowBounds(root:View):RectF {
+            val e=edges.map {(it.invoke(root) as Number).toFloat()}
+            val r=RectF(e[0],e[1],e[2],e[3])
+            root.matrix.mapRect(r)
+            r.offset(root.left.toFloat(),root.top.toFloat())
+            return r
+        }
         fun topology(window: ViewGroup,visibleOnly:Boolean=false): Map<Int, String> = (0 until window.childCount).mapNotNull {
             val root = window.getChildAt(it) as? ViewGroup
             val child = if (root != null && backgroundType.isInstance(root) && root.childCount > 0) root.getChildAt(0) else null
@@ -273,9 +281,8 @@ class IslandBridgeHooks(
                 if(!backgroundType.isInstance(root) || root.visibility!=View.VISIBLE || root.alpha<=.02f || root.childCount==0) continue
                 val child=root.getChildAt(0)
                 if(!contentType.isInstance(child) || getState.invoke(child)?.javaClass?.simpleName!="BigIsland") continue
-                val e=edges.map {(it.invoke(root) as Number).toFloat()}
-                val r=RectF(e[0],e[1],e[2],e[3]);root.matrix.mapRect(r)
-                r.offset(root.left+windowLocation[0].toFloat(),root.top+windowLocation[1].toFloat())
+                val r=windowBounds(root)
+                r.offset(windowLocation[0].toFloat(),windowLocation[1].toFloat())
                 if(r.width()>1 && r.height()>1) {
                     primary=android.graphics.Rect(r.left.toInt(),r.top.toInt(),r.right.toInt(),r.bottom.toInt())
                     primaryPackage=getPackage.invoke(child) as? String
@@ -288,7 +295,8 @@ class IslandBridgeHooks(
                 window.resources.configuration.orientation==Configuration.ORIENTATION_PORTRAIT && window.resources.configuration.smallestScreenWidthDp<600) {
                 val main=primaryContent
                 val hasSmall=topology(window).values.any {it=="SmallIsland"}
-                val key=System.identityHashCode(main) to hasSmall
+                // AppExpanded can reset Big to solo bounds without changing either compact role.
+                val key=CompactLayout(System.identityHashCode(main),hasSmall,if(hasSmall) NativeIslandSlots.occupiedLandingSerial else 0L)
                 val previous=layoutStates.put(window,key)
                 if(previous!=key && (previous!=null || hasSmall)) {
                     layoutPending.remove(window)?.let {window.removeCallbacks(it)}
@@ -299,11 +307,14 @@ class IslandBridgeHooks(
                             if((NativeIslandSlots.awaitingLanding() || touching[window]==true) && attempts++<180) {window.postDelayed(this,16);return}
                             layoutPending.remove(window)
                             if(NativeIslandSlots.awaitingLanding() || touching[window]==true) {layoutStates.remove(window);return}
-                            if(!configuration().enabled || !configuration().windowReturn || !window.isAttachedToWindow ||
-                                window.resources.configuration.orientation!=Configuration.ORIENTATION_PORTRAIT || window.resources.configuration.smallestScreenWidthDp>=600 ||
-                                getState.invoke(main)?.javaClass?.simpleName!="BigIsland" || hasExpanded(window)) return
-                            if(cardBlocks[window]==true) {layoutStates.remove(window);return}
+                            if(layoutStates[window]!=key) return
+                            layoutStates.remove(window)
                             runCatching {
+                                if(!configuration().enabled || !configuration().windowReturn || !window.isAttachedToWindow ||
+                                    window.resources.configuration.orientation!=Configuration.ORIENTATION_PORTRAIT || window.resources.configuration.smallestScreenWidthDp>=600 ||
+                                    getState.invoke(main)?.javaClass?.simpleName!="BigIsland" || hasExpanded(window)) return
+                                if(cardBlocks[window]==true || hasSmall!=topology(window).containsValue("SmallIsland")) return
+                                layoutStates[window]=key
                                 getAnimator.invoke(main)?.let {
                                     val before=(getBackground.invoke(main) as? View)?.let {root -> edges.map {edge -> edge.invoke(root)}}
                                     val target=getNativeRect.invoke(main,null) as android.graphics.Rect
@@ -313,6 +324,21 @@ class IslandBridgeHooks(
                                         layoutAnimation.invoke(it,main)
                                         onTrace("layoutSync native primary refreshed small=$hasSmall before=$before target=$target contentWidth=$width")
                                     }
+                                    if(hasSmall) window.postDelayed({
+                                        runCatching measure@{
+                                            if(layoutStates[window]!=key || !main.isAttachedToWindow || touching[window]==true ||
+                                                cardBlocks[window]==true || NativeIslandSlots.awaitingLanding() || hasExpanded(window)) return@measure
+                                            val roles=topology(window,true)
+                                            if(roles[key.main]!="BigIsland") return@measure
+                                            val big=windowBounds(getBackground.invoke(main) as View)
+                                            for(i in 0 until window.childCount) {
+                                                val side=window.getChildAt(i) as? ViewGroup ?: continue
+                                                if(roles[System.identityHashCode(side.getChildAt(0))]!="SmallIsland") continue
+                                                val small=windowBounds(side)
+                                                onTrace("layoutSync landing=${key.landing} gapPx=${small.left-big.right} big=$big small=$small")
+                                            }
+                                        }.onFailure(onError)
+                                    },1000L)
                                 }
                             }.onFailure {onError(it)}
                         }

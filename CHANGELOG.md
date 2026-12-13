@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.50
+
+Recheck the native primary capsule bounds after each fullscreen return to an occupied island, even when the same two activities remain visible.
+
 ## 0.6.49
 
 Restore the 0.6.45 split timing and viscosity/tension response while retaining the 1.20 thickness maximum.
