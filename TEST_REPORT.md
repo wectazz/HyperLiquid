@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.48
+
+Debug code 103 passed assembly, JVM tests and Lint. ADB confirmed installation and liquid hook registration. The maximum setting has not been visually assessed.
+
 ## 0.6.47
 
 Debug code 102 passed 92 tests and Lint. The new test checks center preservation and bounded shrink past the swipe threshold. ADB confirmed installation and callback registration. Visual behavior on release and cancellation remains pending.

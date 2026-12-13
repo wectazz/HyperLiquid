@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.48
+
+Raise the maximum bridge thickness from 0.80 to 1.20. The default remains 0.48.
+
 ## 0.6.47
 
 Keep the expanded card centered and visible during an upward drag. Limit held shrink and blur to 30% of the former range. Xiaomi handles completion and cancellation.

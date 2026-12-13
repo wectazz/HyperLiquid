@@ -16,7 +16,7 @@ data class LiquidSettings(
     companion object {
         data class Knob(val key: String, val low: Float, val high: Float, val default: Float)
         val knobs = listOf(
-            Knob("thickness", .1f, .8f, .48f), Knob("length", .25f, 1.2f, .65f),
+            Knob("thickness", .1f, 1.2f, .48f), Knob("length", .25f, 1.2f, .65f),
             Knob("curvature", .6f, 3f, 1.4f), Knob("pinch", .4f, 2f, 1f),
             Knob("tension", .3f, 2f, 1f), Knob("viscosity", .1f, 1.5f, .65f),
             Knob("attraction", 0f, 1f, .35f), Knob("recoil", 0f, 1f, .35f),
