@@ -68,6 +68,15 @@ object CollapseGeometry {
         return t * t * (3f - 2f * t)
     }
 
+    // A held swipe previews the size change only. Xiaomi owns the final move on release.
+    fun heldBounds(left:Float,top:Float,right:Float,bottom:Float,
+                   compactWidth:Float,compactHeight:Float,progress:Float):FloatArray {
+        val fraction=.30f*progress.coerceIn(0f,1f)
+        val dx=(right-left-compactWidth)*fraction/2f
+        val dy=(bottom-top-compactHeight)*fraction/2f
+        return floatArrayOf(left+dx,top+dy,right-dx,bottom-dy)
+    }
+
     fun mix(start: Float, end: Float, progress: Float): Float = start + (end - start) * progress
     fun contentAlpha(progress: Float): Float = (1f - progress.coerceIn(0f, 1f).let { it * it })
     fun contentBlur(progress: Float): Float = progress.coerceIn(0f, 1f) * .6f

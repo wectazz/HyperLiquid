@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.47
+
+Debug code 102 passed 92 tests and Lint. The new test checks center preservation and bounded shrink past the swipe threshold. ADB confirmed installation and callback registration. Visual behavior on release and cancellation remains pending.
+
 ## 0.6.46
 
 The previous recording showed a narrow connection around 1.43–1.48 s and detached tips by 1.51 s. All 91 JVM tests and Lint passed. A moving-pair regression covers default and high-viscosity settings at 60, 90, 120 and 144 Hz, including recoil and a continuous detached tail. ADB confirmed installation and hook registration. Visual verification is pending.

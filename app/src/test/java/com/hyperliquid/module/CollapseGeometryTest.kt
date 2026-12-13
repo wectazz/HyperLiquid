@@ -74,4 +74,18 @@ class CollapseGeometryTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsInvalidDimensions() { CollapseGeometry.progress(-10f, 0f) }
+
+    @Test fun heldSwipeKeepsTheCardCenteredEvenBeyondTheCollapseThreshold() {
+        var lastWidth=1120f
+        for(distance in listOf(0f,-30f,-120f,-220f,-1000f)) {
+            val p=CollapseGeometry.progress(distance,240f)
+            val (l,t,r,b)=CollapseGeometry.heldBounds(50f,132f,1170f,372f,392f,106f,p)
+            assertEquals(610f,(l+r)/2,.001f)
+            assertEquals(252f,(t+b)/2,.001f)
+            assertTrue(t>=132f && b<=372f)
+            assertTrue(r-l in 784f..lastWidth && b-t>=168f)
+            lastWidth=r-l
+        }
+        assertTrue(lastWidth<1120f)
+    }
 }

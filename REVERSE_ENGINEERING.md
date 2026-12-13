@@ -1,5 +1,9 @@
 # Reverse-engineering and native integration notes
 
+## 0.6.47
+
+During swipeUpExpandedAnimation, the target retains the expanded container translation and center. Each opposing clip edge travels half the requested size reduction. Expanded alpha stays at one. Native gesture recognition and the released transition remain in place.
+
 ## 0.6.45
 
 First entry derives damping from the requested overshoot and starting width. The damped frequency depends on first capsule speed. Other impact pulses retarget from rest and preserve velocity. The bridge drawing toggle no longer gates compact impact feedback.

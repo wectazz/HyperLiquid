@@ -1,5 +1,9 @@
 # Compatibility and known limits
 
+## 0.6.47
+
+Centered upward drag applies when card narrowing is enabled and valid expanded and compact geometry is available. Unsupported paths keep native handling.
+
 ## 0.6.45
 
 Shared expansion applies to supported native compact transitions. Actual visible growth depends on the native bounds and available space.

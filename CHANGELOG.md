@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.47
+
+Keep the expanded card centered and visible during an upward drag. Limit held shrink and blur to 30% of the former range. Xiaomi handles completion and cancellation.
+
 ## 0.6.46
 
 Shorten the connected narrowing phase from 180 to 100 ms at nominal settings. Bound it to 80–120 ms while preserving linear narrowing, detached tip retraction and native capsule motion.
