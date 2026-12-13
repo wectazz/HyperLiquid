@@ -147,7 +147,7 @@ class LiquidPair {
     var phase=LiquidPhase.SEPARATED;private set
     companion object {
         const val TRANSITION_RESPONSE=.65f
-        const val NECK_RESPONSE=.10f
+        const val NECK_RESPONSE=.18f
         const val PAIR_WAIT_SECONDS=2.6
     }
     private val unionSpring=Spring()
@@ -241,9 +241,7 @@ class LiquidPair {
             unionSpring.x.toFloat().coerceIn(0f,4f)*unit,saddle,maximum)
         if(active && manualMerge && joined) rawK=max(rawK,LiquidSdf.overlapSmoothing(deformedA,deformedB))
         val formationWidth=neckThickness(deformedA,deformedB,rawK)
-        // Keep a low-tension preset from leaving a thread after the native slots settle.
-        val neckFactor=(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
-        val connectedDuration=neckResponse*neckFactor.coerceIn(.8,1.2)
+        val connectedDuration=neckResponse*(.8+.3*settings.viscosity)/sqrt(settings.tension.toDouble())
         if(separating && active && !neckActive && gap>0f && target>0f && formationWidth>=max(1f,target*unit*.6f)) {
             neckOrigin=formationWidth.toDouble()
             // Exact constant-speed width governor; native motion/pressure/tips remain physical springs.

@@ -36,9 +36,9 @@
 - Never claim HyperOS runtime or visual verification when only compilation/static analysis was performed.
 - Glass panels must not record themselves into their own blur backdrop. Record opaque panel background separately from page content used by bars/popups.
 - Do not add empty settings without behavior.
-- The user reopened split timing in 0.6.46. Keep the earlier pinch and continuous detached retraction. Visual acceptance is pending.
+- The user restored 0.6.45 split timing in 0.6.49 while keeping the maximum thickness at 1.20.
 - Current extra native spacing is +4 dp. Manual merge waits at least 12 ms after release and for gap <= min(mergeThreshold + 0.08, length). There is no forced joined state at begin and no special mergeFormation spring.
-- Connected NECK_RESPONSE is 0.10 s with a bounded 0.8 to 1.2 multiplier. Detached endpoint reach uses inverse SDF and analytic tipRetraction, base response 0.14 s. Do not multiply detached smoothing by handoff again. In the last 20%, retarget to -0.08 inside the original fill while preserving velocity; external reach is bounded at zero. Keep the no-rejoin cap and residual-based native handoff.
+- Connected NECK_RESPONSE is 0.18 s with the original viscosity and tension multiplier. Detached endpoint reach uses inverse SDF and analytic tipRetraction, base response 0.14 s. Do not multiply detached smoothing by handoff again. In the last 20%, retarget to -0.08 inside the original fill while preserving velocity; external reach is bounded at zero. Keep the no-rejoin cap and residual-based native handoff.
 
 ## Builds, signing and artifacts
 

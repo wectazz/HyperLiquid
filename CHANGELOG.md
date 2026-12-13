@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.49
+
+Restore the 0.6.45 split timing and viscosity/tension response while retaining the 1.20 thickness maximum.
+
 ## 0.6.48
 
 Raise the maximum bridge thickness from 0.80 to 1.20. The default remains 0.48.

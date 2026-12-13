@@ -95,11 +95,11 @@ LiquidPair owns one committed native pair, not an independent activity hierarchy
 
 The connected neck uses the narrowest SDF cross-section, not a midpoint pressure guess. An inverse solve maps desired width to polynomial smooth-min pressure k. Since 0.6.26, width follows an exact constant-speed governor after formation. Pressure, radii, local tips and capsule motion retain springs. The obsolete bridgeDuration value and both duration controls do not govern the production bridge tempo.
 
-Bridge timing in 0.6.46
+Bridge timing in 0.6.49
 
 - Extra native space: +4 dp, shared by layout/animation targets/hit regions.
 - Manual merge: no forced joined state at begin; age >=12 ms and gap <=min(mergeThreshold+0.08,length), then ordinary formation pressure. The special rapid/mergeFormation experiments were cancelled.
-- Connected NECK_RESPONSE is 0.10 s. Clamp the viscosity and tension multiplier to 0.8 through 1.2 to bound the narrowing interval without altering the detached spring.
+- Connected NECK_RESPONSE is 0.18 s. The interval is 0.18 × (0.8 + 0.3 × viscosity) / sqrt(tension), as in 0.6.45.
 - Detached tipRetraction base response: 0.14 s, adjusted by the fixed local viscosity/tension expression. In the last 20%, target becomes -0.08 inside the original fill, preserving velocity.
 
 Early pressure-only experiments produced plateaus or abrupt visual collapse despite numerical progress. In PID21239, a live scene's pressure fell approximately 67 to 11 in 66 ms after pinch-off. Signed pressure continuation was also multiplied by the handoff spring, accelerating visible collapse. A separate uninterrupted split completed without a new touch, so not every abrupt end was touch cancellation.

@@ -32,7 +32,7 @@ The new transition targets portrait fullscreen returns to an empty island, inclu
 
 Version 0.6.39 changes the launcher icon and build/release infrastructure. Animations remain at 0.6.38. The user chose to keep that version after reporting a remaining split-animation issue; that issue is not claimed to be fixed.
 
-The extra native gap is +4 dp. A released manual merge joins when age >=12 ms and normalized gap <=min(mergeThreshold+0.08,length). The connected bridge uses a 0.10 s base response (80 to 120 ms) in 0.6.46; detached tip retraction uses 0.14 s. These change the bridge rather than the native capsule movement. General/local duration controls do not govern bridge tempo.
+The extra native gap is +4 dp. A released manual merge joins when age >=12 ms and normalized gap <=min(mergeThreshold+0.08,length). The connected bridge uses a 0.18 s base response in 0.6.49; detached tip retraction uses 0.14 s. These change the bridge rather than the native capsule movement. General/local duration controls do not govern bridge tempo.
 
 Connected width narrows at constant speed. After pinch-off, an analytic spring controls actual detached endpoint reach through inverse SDF. No second handoff multiplier is applied to detached smoothing. In the last 20%, the spring targets slightly inside the native fill (-0.08), preserving velocity, to avoid waiting asymptotically on the edge. A saddle cap prevents a new connection during recoil.
 

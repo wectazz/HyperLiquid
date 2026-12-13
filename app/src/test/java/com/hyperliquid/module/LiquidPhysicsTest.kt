@@ -5,7 +5,7 @@ import org.junit.Test
 import kotlin.math.*
 
 class LiquidPhysicsTest {
-    @Test fun productionSplitBreaksEarlierAndStillRetractsContinuously() {
+    @Test fun productionSplitUsesOriginalTimingAndRetractsContinuously() {
         val pair=LiquidPair().apply {begin(0.0,true)}
         val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
         val circle=LiquidSdf.Shape(882f,62f,106f,106f)
@@ -17,11 +17,11 @@ class LiquidPhysicsTest {
             if(f.phase==LiquidPhase.PINCH_OFF) {pinch=t;breakK=f.smoothing}
             if(pinch.isFinite() && t>pinch && nextK==0f) nextK=f.smoothing
         }
-        assertTrue("split is still slow: ${pinch-neckStart}",pinch-neckStart in .09.. .11)
+        assertTrue("unexpected split duration: ${pinch-neckStart}",pinch-neckStart in .17.. .19)
         assertTrue("detached tips must not be cut off after pinch: $breakK->$nextK",nextK>0f)
     }
 
-    @Test fun movingSecondaryBreaksBeforeItSettlesWithoutRejoiningOnRecoil() {
+    @Test fun movingSecondaryUsesOriginalTimingWithoutRejoiningOnRecoil() {
         for(hz in listOf(60,90,120,144)) for(settings in listOf(
             LiquidSettings(),LiquidSettings(tension=.3f,viscosity=1.5f))) {
             val pair=LiquidPair().apply { begin(0.0,true) }
@@ -42,7 +42,8 @@ class LiquidPhysicsTest {
                     assertTrue(LiquidSdf.distance(f.a,f.b,f.smoothing,806f+gap.toFloat()/2,62f)>0f)
                 }
             }
-            assertTrue("connected for ${brokeAt-joinedAt} at $hz Hz",brokeAt-joinedAt in .075..(.12+1.0/hz))
+            val expected=if(settings.tension==1f) .1791 else .4108
+            assertEquals("connected duration at $hz Hz",expected,brokeAt-joinedAt,1.1/hz)
             assertTrue(tail)
         }
     }

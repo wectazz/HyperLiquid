@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.49
+
+Debug code 104 passed the JVM suite and Lint. Moving-pair tests cover default and high-viscosity timing at 60–144 Hz. ADB confirmed installation and liquid hook registration.
+
 ## 0.6.48
 
 Debug code 103 passed assembly, JVM tests and Lint. ADB confirmed installation and liquid hook registration. The maximum setting has not been visually assessed.
