@@ -34,6 +34,10 @@ Hiding a capsule keeps its activity running. You can tuck away a timer without s
 
 Most settings apply without a restart. If the island still looks unchanged, open **Diagnostics** to check whether the hooks loaded. The in-app SystemUI restart button requires root.
 
+## Updates
+
+HyperLiquid checks public GitHub releases when you open the app. You can also use **Settings → Updates → Check for updates**. Enable **Include pre-releases** to see beta builds. The update dialog opens the selected release page on GitHub so you can review the changes and download the APK yourself.
+
 ## Compatibility
 
 HyperLiquid works inside Xiaomi's SystemUI and uses its existing activities. Window return requires an app that already supports minimizing into HyperIsland. The liquid effect supports two nearby capsules in portrait mode. Handling three or more simultaneous activities is experimental.

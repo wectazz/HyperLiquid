@@ -105,4 +105,16 @@
     <string name="first_arrival_speed_summary">Opening speed when a fullscreen app enters an empty island. 1.00 is normal speed.</string>
     <string name="side_arrival_advance">Second capsule appearance</string>
     <string name="side_arrival_advance_summary">Higher means earlier during the window return. Applies on the next return; does not change flight speed. Above 1.2, the capsule can appear before the window fades.</string>
+    <string name="updates">Updates</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="checking_updates">Checking GitHub…</string>
+    <string name="updates_unavailable">Could not check GitHub releases. Tap to retry.</string>
+    <string name="update_versions">Installed %1$s · Available %2$s</string>
+    <string name="no_updates">%1$s · No updates available</string>
+    <string name="include_prereleases">Include pre-releases</string>
+    <string name="prerelease_summary">Show beta versions and other test releases</string>
+    <string name="update_available">HyperLiquid update available</string>
+    <string name="open_release">View on GitHub</string>
+    <string name="later">Later</string>
+    <string name="no_browser">No app can open this link</string>
 </resources>

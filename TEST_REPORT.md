@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.52
+
+Debug code 107 passed all 97 JVM tests. Lint reported 0 errors and 66 warnings. Tests cover patch, minor, major and numeric beta ordering, draft exclusion, GitHub pre-release flags and stable promotion. ADB confirmed installation. The unauthenticated release API returned HTTP 404 while the repository was private. Opening a live update from the dialog remains unverified.
+
 ## 0.6.51
 
 Debug code 106 passed 94 JVM tests. Lint reported 0 errors and 66 warnings. All 17 reference liquid values matched the active device preferences. Tests cover spring reconstruction and liquid preference round trips. ADB confirmed installation and unchanged checksums for both active and saved Custom preferences. Profile switching was not exercised on the phone.

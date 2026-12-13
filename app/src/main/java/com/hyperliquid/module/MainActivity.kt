@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.core.content.edit
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -93,6 +94,25 @@ class MainActivity : ComponentActivity() {
         var showReset by remember { mutableStateOf(false) }
         var showRestart by remember { mutableStateOf(false) }
         var restarting by remember { mutableStateOf(false) }
+        var includePre by remember { mutableStateOf(appearance.getBoolean("includePrereleases", false)) }
+        var retry by remember { mutableIntStateOf(0) }
+        var checking by remember { mutableStateOf(true) }
+        var releases by remember { mutableStateOf<List<GithubRelease>?>(null) }
+        var dismissed by rememberSaveable { mutableStateOf<String?>(null) }
+        LaunchedEffect(retry) {
+            checking = true
+            releases = try {
+                UpdateChecker.fetch()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            checking = false
+        }
+        val update = remember(releases, includePre) {
+            releases?.let { ReleaseVersion.newest(appVersion, it, includePre) }
+        }
         val scope = rememberCoroutineScope()
         val titles = listOf("HyperLiquid", getString(R.string.nav_physics), getString(R.string.nav_gestures), getString(R.string.nav_settings))
         val labels = listOf(getString(R.string.nav_home), getString(R.string.nav_physics), getString(R.string.nav_gestures), getString(R.string.nav_settings))
@@ -257,6 +277,28 @@ class MainActivity : ComponentActivity() {
                                             selectedIndex = theme, onSelectedIndexChange = onThemeChange,
                                         )
                                     }
+                                    Section(getString(R.string.updates), panelBackdrop) {
+                                        ArrowPreference(
+                                            title = getString(R.string.check_updates),
+                                            summary = when {
+                                                checking -> getString(R.string.checking_updates)
+                                                releases == null -> getString(R.string.updates_unavailable)
+                                                update != null -> getString(R.string.update_versions, appVersion, update)
+                                                else -> getString(R.string.no_updates, appVersion)
+                                            },
+                                            enabled = !checking,
+                                            onClick = { checking = true; dismissed = null; retry++ },
+                                        )
+                                        SwitchPreference(
+                                            title = getString(R.string.include_prereleases),
+                                            summary = getString(R.string.prerelease_summary),
+                                            checked = includePre,
+                                            onCheckedChange = {
+                                                includePre = it
+                                                appearance.edit { putBoolean("includePrereleases", it) }
+                                            },
+                                        )
+                                    }
                                     Section(getString(R.string.management), panelBackdrop) {
                                         ArrowPreference(
                                             title = if (restarting) getString(R.string.waiting_root) else getString(R.string.restart_systemui),
@@ -268,7 +310,7 @@ class MainActivity : ComponentActivity() {
                                         ArrowPreference(title = getString(R.string.restore_stock), summary = getString(R.string.restore_summary), onClick = { showReset = true })
                                     }
                                     Section(getString(R.string.about), panelBackdrop) {
-                                        BasicComponent(title = "HyperLiquid", summary = "$appVersion • Experimental")
+                                        BasicComponent(title = "HyperLiquid", summary = appVersion)
                                         BasicComponent(title = getString(R.string.compatibility), summary = getString(R.string.compatibility_summary))
                                         BasicComponent(title = getString(R.string.ui_library_label), summary = "Compose Miuix 0.9.5-rc05")
                                     }
@@ -286,6 +328,32 @@ class MainActivity : ComponentActivity() {
                     backdrop = backdrop,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 8.dp),
                 )
+            }
+            GlassDialog(
+                backdrop = backdrop, stroke = null,
+                show = !checking && update != null && dismissed != update && !showRestart && !showDiagnostics && !showReset,
+                title = getString(R.string.update_available),
+                summary = getString(R.string.update_versions, appVersion, update.orEmpty()),
+                onDismissRequest = { dismissed = update },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GlassDialogButton(
+                        modifier = Modifier.fillMaxWidth(), role = GlassDialogButtonRole.Primary,
+                        onClick = {
+                            update?.let { tag ->
+                                dismissed = tag
+                                try {
+                                    startActivity(Intent(Intent.ACTION_VIEW, UpdateChecker.releasePage(tag)))
+                                } catch (_: android.content.ActivityNotFoundException) {
+                                    Toast.makeText(this@MainActivity, R.string.no_browser, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                    ) { Text(getString(R.string.open_release), style = MiuixTheme.textStyles.button) }
+                    GlassDialogButton(onClick = { dismissed = update }, modifier = Modifier.fillMaxWidth()) {
+                        Text(getString(R.string.later), style = MiuixTheme.textStyles.button)
+                    }
+                }
             }
             GlassDialog(
                 backdrop = backdrop, stroke = null,

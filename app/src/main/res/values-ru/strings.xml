@@ -105,4 +105,16 @@
     <string name="first_arrival_speed_summary">Скорость раскрытия пустого острова при сворачивании приложения. 1,00 — обычная скорость.</string>
     <string name="side_arrival_advance">Появление второй капсулы</string>
     <string name="side_arrival_advance_summary">Больше — раньше при сворачивании окна. Действует со следующего сворачивания, не меняет скорость полёта. Выше 1,2 капсула может появляться до затухания окна.</string>
+    <string name="updates">Обновления</string>
+    <string name="check_updates">Проверить обновления</string>
+    <string name="checking_updates">Проверяем GitHub…</string>
+    <string name="updates_unavailable">Релизы на GitHub недоступны. Нажмите, чтобы повторить.</string>
+    <string name="update_versions">Установлена %1$s · Доступна %2$s</string>
+    <string name="no_updates">%1$s · Обновлений нет</string>
+    <string name="include_prereleases">Учитывать предрелизы</string>
+    <string name="prerelease_summary">Показывать бета-версии и другие тестовые сборки</string>
+    <string name="update_available">Доступно обновление HyperLiquid</string>
+    <string name="open_release">Открыть на GitHub</string>
+    <string name="later">Позже</string>
+    <string name="no_browser">Нет приложения для открытия ссылки</string>
 </resources>

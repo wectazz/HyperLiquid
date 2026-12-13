@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.52
+
+Added automatic and manual GitHub release checks, a persistent pre-release switch and a link to the newest eligible release. Version comparison handles short versions, numeric beta suffixes and stable upgrades.
+
 ## 0.6.51
 
 iOS Reference now uses the captured Custom motion settings, including the spring, shared enlargement, arrival controls and all 17 liquid sliders. Selecting a fixed profile now writes its own liquid values.
