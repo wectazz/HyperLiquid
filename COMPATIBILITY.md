@@ -1,5 +1,9 @@
 # Compatibility and known limits
 
+## 0.6.45
+
+Shared expansion applies to supported native compact transitions. Actual visible growth depends on the native bounds and available space.
+
 ## 0.6.44
 
 The last-capsule fade uses the phone's native cutout coordinates. Missing coordinate access falls back to native visibility. The new swipe actions share the compact gesture path, which requires window return enabled.

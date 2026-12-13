@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.45
+
+Island expansion now ranges from 2% to 12% and controls presses, first appearances, fullscreen landings, merges and splits. Existing preferences are preserved.
+
 ## 0.6.44
 
 - Swipe a lone capsule either way to hide it. A right swipe still restores a hidden secondary when one exists.

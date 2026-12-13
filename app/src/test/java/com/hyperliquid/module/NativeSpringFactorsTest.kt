@@ -62,7 +62,7 @@ class NativeSpringFactorsTest {
     }
 
     @Test fun pressedContourAndContentGrowTogetherAroundTheSameCenter() {
-        for (amount in listOf(.02f, .04f, .08f)) {
+        for (amount in listOf(.02f, .04f, .08f, .12f)) {
             val bounds = CollapseGeometry.pressedBounds(40f, 9f, 440f, 109f, amount)!!
             assertEquals(480f, bounds[0] + bounds[2], .001f)
             assertEquals(118f, bounds[1] + bounds[3], .001f)

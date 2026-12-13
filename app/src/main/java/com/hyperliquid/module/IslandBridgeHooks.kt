@@ -112,7 +112,7 @@ class IslandBridgeHooks(
         }
         fun schedule(window: ViewGroup, baseline: Map<Int, String>, now:Double=System.nanoTime()/1e9) {
             val settings = configuration()
-            if (!settings.enabled || !settings.liquidBridge || touching[window] == true ||
+            if (!settings.enabled || touching[window] == true ||
                 cardBlocks[window] == true || hasExpanded(window)) return
             // Several native states in the same dispatch form one transition.
             if (now < (scheduled[window] ?: Double.NEGATIVE_INFINITY)) return
@@ -130,6 +130,7 @@ class IslandBridgeHooks(
             val separating=splittingTopology && !manualMerge
             scheduled[window] = now + .02
             if(settings.enabled && !NativeIslandSlots.awaitingLanding()) NativeIslandSlots.impact()
+            if(!settings.liquidBridge) return
             members[window]=selected
             phases.getOrPut(window) { LiquidPair() }.begin(now,separating,manualMerge)
             armedUntil[window] = now + LiquidPair.PAIR_WAIT_SECONDS
@@ -320,13 +321,21 @@ class IslandBridgeHooks(
                 }
             }
 
-            if(NativeIslandSlots.impactSerial!=observedImpact && primaryRoot!=null && settings.enabled) {
+            val visible=topology(window,true)
+            val previousVisible=if(ordinaryCardCycles[window]==true) visibleTopologies[window] else visibleTopologies.put(window,visible)
+            val firstLanding=NativeIslandSlots.first
+            val opening=firstLanding!=null && firstLanding.pkg==primaryPackage &&
+                System.nanoTime()-firstLanding.started<1_800_000_000L
+            val appeared=previousVisible?.isEmpty()==true && visible.size==1 && visible.values.single()=="BigIsland" &&
+                !opening && touching[window]!=true && cardBlocks[window]!=true && !hasExpanded(window) &&
+                !NativeIslandSlots.awaitingLanding()
+            if((appeared || NativeIslandSlots.impactSerial!=observedImpact) && primaryRoot!=null && settings.enabled) {
                 observedImpact=NativeIslandSlots.impactSerial
                 val root=primaryRoot
                 val existing=pulses[window]
                 if(existing!=null && existing.root===root) existing.spring.repeat() else {
                     existing?.let {it.root.scaleX=it.sx;it.root.scaleY=it.sy;it.root.pivotX=it.px;it.root.pivotY=it.py}
-                    val spring=IslandFeedback()
+                    val spring=IslandFeedback(settings.pressExpansion.toDouble())
                     val p=Pulse(root,root.scaleX,root.scaleY,root.pivotX,root.pivotY,spring,now)
                     root.pivotX=((edges[0].invoke(root) as Number).toFloat()+(edges[2].invoke(root) as Number).toFloat())/2
                     root.pivotY=((edges[1].invoke(root) as Number).toFloat()+(edges[3].invoke(root) as Number).toFloat())/2
@@ -334,8 +343,6 @@ class IslandBridgeHooks(
                 }
                 onTrace("windowReturn primary impact pulse")
             }
-            val visible=topology(window,true)
-            val previousVisible=if(ordinaryCardCycles[window]==true) visibleTopologies[window] else visibleTopologies.put(window,visible)
             if(visible.size==2 && previousVisible!=null && previousVisible.size<2 &&
                 cardBlocks[window]!=true && touching[window]!=true) {
                 if(settings.enabled && settings.windowReturn && !arrivals.containsKey(window)) {
@@ -484,10 +491,8 @@ class IslandBridgeHooks(
                     firstEntry=first
                     entryRoot=primaryRoot
                     entryTime=now
-                    entrySpring=Spring((primary.height().toDouble()/primary.width()).coerceIn(.18,1.0)).apply {
-                        configure(SpringParameters.durationBounce(.30/settings.firstArrivalSpeed,.39))
-                        retarget(1.0)
-                    }
+                    entrySpring=IslandFeedback.entry((primary.height().toDouble()/primary.width()).coerceIn(.18,1.0),
+                        settings.pressExpansion.toDouble(),settings.firstArrivalSpeed.toDouble())
                     first.drawn=true
                     onTrace("windowReturn first compact draw bounds=$primary")
                 }

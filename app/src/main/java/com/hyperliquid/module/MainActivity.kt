@@ -220,7 +220,7 @@ class MainActivity : ComponentActivity() {
                                 2 -> {
                                     Section(getString(R.string.press), panelBackdrop) {
                                         Toggle("pressSpring", getString(R.string.spring_press), getString(R.string.press_summary), true, custom)
-                                        Range("pressExpansion", getString(R.string.press_growth), getString(R.string.press_growth_summary), .02f, .08f, .04f, custom)
+                                        Range("pressExpansion", getString(R.string.press_growth), getString(R.string.press_growth_summary), .02f, .12f, .04f, custom)
                                     }
                                     Section(getString(R.string.collapse_section), panelBackdrop) {
                                         Toggle("collapse", getString(R.string.collapse_card), getString(R.string.collapse_summary), true, custom)

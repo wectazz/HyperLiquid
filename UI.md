@@ -34,7 +34,7 @@ Four destinations use HorizontalPager with independent list/scroll states. Horiz
 
 - Three profiles: Stock, iOS Reference and Custom. Custom values are stored separately and survive switches to fixed profiles.
 - General Duration/Bounce affects native geometry and completing capsule transitions. Liquid-local controls adjust local deformation. Bridge tempo is fixed independently of both; the old bridge-duration slider is removed and its saved value ignored.
-- Press feedback enlarges the island rather than compressing it. No child counter-scaling or content translation compensation.
+- Island expansion uses the existing pressExpansion key for presses, first appearances, landings and compact merges/splits (2% to 12%, default 4%). The press toggle controls only touch feedback. No child counter-scaling or content translation compensation.
 - Gesture controls include native card narrowing/blur, press growth, bridges and fullscreen return where implemented. Do not add controls with no behavior.
 - First capsule speed ranges from 0.5x to 2x and defaults to 1x. It changes only the opening spring on a fullscreen return to an empty island.
 - Side-arrival timing is a working setting, not a general notification delay.

@@ -27,8 +27,8 @@
     <string name="press" formatted="false">Нажатие</string>
     <string name="spring_press" formatted="false">Упругое нажатие</string>
     <string name="press_summary" formatted="false">Увеличение при удержании и возврат при отпускании; параметры из вкладки «Физика»</string>
-    <string name="press_growth" formatted="false">Увеличение при нажатии</string>
-    <string name="press_growth_summary" formatted="false">Доля увеличения контура и содержимого: 0,04 — 4%</string>
+    <string name="press_growth" formatted="false">Увеличение острова</string>
+    <string name="press_growth_summary" formatted="false">Нажатие, появление, прилёт окна, слияние и разделение. 0,04 — это 4%.</string>
     <string name="collapse_section" formatted="false">Сворачивание в остров</string>
     <string name="collapse_card" formatted="false">Сужение карточки</string>
     <string name="collapse_summary" formatted="false">Ширина и высота уменьшаются при свайпе вверх</string>

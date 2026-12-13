@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.45
+
+Debug code 100 passed 90 JVM tests and Lint. Tests cover synchronized press geometry through 12%, pulse growth and first entry overshoot at three speeds. ADB confirmed installation and SystemUI registered the press, fullscreen and liquid hooks. Visual assessment is pending.
+
 ## 0.6.44
 
 Debug build, JVM tests and Lint passed. Regression cases cover both directions with one activity, restoration priority, different sample counts during collapse, and no reappearance on recoil. Device assessment of the final fade remains pending.

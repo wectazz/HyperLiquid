@@ -6,7 +6,7 @@ Start a timer while music is playing, then swipe Home from Clock. On supported d
 
 ## What you can customize
 
-- **Motion** — Adjust how quickly the island expands, how far it bounces, and how much it grows when you press it.
+- **Motion** — Adjust how quickly the island expands, how far it bounces, and how much it grows on press, appearance, window landing, merge and split. The shared expansion setting ranges from 2% to 12%.
 - **Liquid transitions** — Tune the shape and stretch of the connection between two capsules. It appears when they merge or separate after a swipe or an automatic change.
 - **Window return** — Adjust blur, how fast the first capsule opens, and how early the second capsule appears when you swipe Home from a supported app.
 - **Expanded cards** — Swipe up to shrink a card in both directions as it folds back into the island.

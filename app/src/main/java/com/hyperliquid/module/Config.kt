@@ -10,7 +10,7 @@ data class Config(val enabled:Boolean=false, val stiffness:Double=250.0, val dam
    b.getFloat("damping",.72f).toDouble().coerceIn(.2,2.0),b.getFloat("mass",1f).toDouble().coerceIn(.2,3.0),
    b.getFloat("elasticity",.35f).toDouble().coerceIn(0.0,1.0),
    b.getBoolean("collapse",true), b.getBoolean("collapseBlur",true), b.getBoolean("pressSpring",true),
-   b.getFloat("pressExpansion",.04f).let { if (it.isFinite()) it.coerceIn(.02f,.08f) else .04f }, b.getBoolean("liquidBridge",true),
+   b.getFloat("pressExpansion",.04f).let { if (it.isFinite()) it.coerceIn(.02f,.12f) else .04f }, b.getBoolean("liquidBridge",true),
    LiquidSettings.read({ key, default -> b.getFloat(key,default) }, { key, default -> b.getBoolean(key,default) })).copy(
     windowReturn=b.getBoolean("windowReturn",true),windowBlur=b.getBoolean("windowBlur",true),
     firstArrivalSpeed=b.getFloat("firstArrivalSpeed",1f).let {if(it.isFinite()) it.coerceIn(.5f,2f) else 1f},

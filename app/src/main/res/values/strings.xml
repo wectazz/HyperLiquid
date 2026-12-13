@@ -27,8 +27,8 @@
     <string name="press" formatted="false">Press</string>
     <string name="spring_press" formatted="false">Spring press feedback</string>
     <string name="press_summary" formatted="false">Grow while held and spring back on release; uses Physics settings</string>
-    <string name="press_growth" formatted="false">Press expansion</string>
-    <string name="press_growth_summary" formatted="false">Outline and content expansion: 0.04 means 4%</string>
+    <string name="press_growth" formatted="false">Island expansion</string>
+    <string name="press_growth_summary" formatted="false">Press, first appearance, window landing, merge and split. 0.04 means 4%.</string>
     <string name="collapse_section" formatted="false">Collapse into the island</string>
     <string name="collapse_card" formatted="false">Shrink the card</string>
     <string name="collapse_summary" formatted="false">Reduce both width and height when swiping up</string>
