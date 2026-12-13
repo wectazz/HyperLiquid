@@ -1,5 +1,9 @@
 # Compatibility and known limits
 
+## 0.6.44
+
+The last-capsule fade uses the phone's native cutout coordinates. Missing coordinate access falls back to native visibility. The new swipe actions share the compact gesture path, which requires window return enabled.
+
 ## 0.6.43
 
 The revised spring uses the existing first-capsule path. It requires a matching fullscreen return and a single visible BigIsland. Launcher masks and icon caches can affect the displayed size.

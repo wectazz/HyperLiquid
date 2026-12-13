@@ -1,5 +1,9 @@
 # Reverse-engineering and native integration notes
 
+## 0.6.44 last capsule
+
+On phones, bigIslandToHiddenAnimation uses a cutout target with independent CONTAINER_ALPHA timing. For a manual last-slot hide, sample the native clip plus translation after updateContainer and compare all four edges with the delegate's cutout coordinates. Fade over the last 6 dp and keep opacity monotone through recoil. Leaving Hidden clears tracking. Small-to-Hidden merges retain their original path.
+
 ## First capsule spring in 0.6.43
 
 The draw pass uses a 0.30 s response and 0.39 bounce. Only the single matching primary enters this path. The earlier visibility handshake and the window surface motion are unchanged.

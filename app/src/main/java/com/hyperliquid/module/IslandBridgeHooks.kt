@@ -479,13 +479,13 @@ class IslandBridgeHooks(
             if(first!=null && settings.enabled && settings.windowReturn && primary!=null &&
                 primaryPackage==first.pkg && visible.size==1 && visible.values.single()=="BigIsland" &&
                 touching[window]!=true && !hasExpanded(window) && restore.isEmpty() &&
-                System.nanoTime()-first.started<900_000_000L) {
+                System.nanoTime()-first.started<1_800_000_000L) {
                 if(firstEntry!==first && !first.drawn) {
                     firstEntry=first
                     entryRoot=primaryRoot
                     entryTime=now
                     entrySpring=Spring((primary.height().toDouble()/primary.width()).coerceIn(.18,1.0)).apply {
-                        configure(SpringParameters.durationBounce(.30,.39))
+                        configure(SpringParameters.durationBounce(.30/settings.firstArrivalSpeed,.39))
                         retarget(1.0)
                     }
                     first.drawn=true

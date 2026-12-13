@@ -22,21 +22,35 @@ class SecondarySwipePolicyTest {
         assertTrue(center-106f*.5f>361f)
         assertTrue(center+106f*.5f<806f)
     }
-    @Test fun primaryRightRestoresAndNeverHidesThePrimary() {
+    @Test fun primaryRightRestoresWhenAnotherActivityIsHidden() {
         assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeRight",true,false,true,false,true))
         assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",true,false,true,true,true))
-        for(small in listOf(false,true))
-            assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",true,false,true,small,false))
+        assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",true,false,true,true,false))
         assertEquals(SecondarySwipePolicy.Action.HIDE_SECONDARY,SecondarySwipePolicy.action("SwipeLeft",false,true,true,true,false))
     }
-    @Test fun leftHidesTheRemainingPrimaryOnlyAfterSecondaryIsHidden() {
+    @Test fun leftCanHideTheRemainingPrimaryAfterSecondaryIsHidden() {
         assertEquals(SecondarySwipePolicy.Action.HIDE_PRIMARY,SecondarySwipePolicy.action("SwipeLeft",true,false,true,false,true))
         assertEquals(SecondarySwipePolicy.Action.RESTORE,SecondarySwipePolicy.action("SwipeRight",false,true,true,true,true))
         assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeLeft",true,false,true,true,true))
     }
-    @Test fun nothingHiddenMeansStretchWithoutSlotChanges() {
-        for(small in listOf(false,true))
-            assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeLeft",true,false,true,small,false))
+    @Test fun singleActivityHidesInEitherDirection() {
+        for(event in listOf("SwipeLeft","SwipeRight"))
+            assertEquals(SecondarySwipePolicy.Action.HIDE_PRIMARY,SecondarySwipePolicy.action(event,true,false,true,false,false))
+    }
+    @Test fun cutoutVisibilityFollowsRemainingGeometryAndDoesNotRebound() {
+        for(samples in listOf(8,120)) {
+            val fade=SecondarySwipePolicy.CutoutFade(580f,32f,640f,92f,18f)
+            repeat(samples) { i ->
+                val outside=200f-180f*i/samples
+                assertEquals(1f,fade.sample(580f-outside,9f,640f+outside,115f),0f)
+            }
+            assertEquals(.5f,fade.sample(580f,32f,649.5f,92f),.001f)
+            assertEquals(0f,fade.sample(580f,32f,640f,92f),0f)
+            assertEquals(0f,fade.sample(570f,32f,650f,92f),0f)
+        }
+    }
+    @Test fun unavailableGesturesStretchWithoutSlotChanges() {
+        assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeLeft",true,false,true,true,false))
         assertEquals(SecondarySwipePolicy.Action.STRETCH,SecondarySwipePolicy.action("SwipeRight",false,true,true,true,false))
         assertEquals(SecondarySwipePolicy.Action.NATIVE,SecondarySwipePolicy.action("Other",true,false,true,true,false))
         assertEquals(SecondarySwipePolicy.Action.NATIVE,SecondarySwipePolicy.action("SwipeLeft",false,false,true,true,true))

@@ -101,6 +101,8 @@
     <string name="window_return" formatted="false">Window into island</string>
     <string name="window_return_summary" formatted="false">Uniform shrinking with a spring after the Home gesture; requires an active island for the app</string>
     <string name="window_blur_summary" formatted="false">Blur the real app surface while entering the island</string>
+    <string name="first_arrival_speed">First capsule speed</string>
+    <string name="first_arrival_speed_summary">Opening speed when a fullscreen app enters an empty island. 1.00 is normal speed.</string>
     <string name="side_arrival_advance">Second capsule appearance</string>
     <string name="side_arrival_advance_summary">Higher means earlier during the window return. Applies on the next return; does not change flight speed. Above 1.2, the capsule can appear before the window fades.</string>
 </resources>

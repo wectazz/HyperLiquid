@@ -25,6 +25,8 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             return hiddenByUser[view]==true
         }
     }
+    private val lastHides=WeakHashMap<View,SecondarySwipePolicy.CutoutFade>()
+    private var prepareLastHide:((View)->Unit)?=null
     private data class Touch(val small:Boolean,val big:Boolean,val window:View,val cancelled:Boolean,val default:Boolean) {
         val primary get()=SecondarySwipePolicy.primaryTarget(big,small,default)
     }
@@ -160,12 +162,14 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
                 SecondarySwipePolicy.Action.HIDE_PRIMARY -> {
                     onCompactCommit?.invoke(target.window)
                     stretches.remove(target.window)?.close()
+                    primary as View
+                    runCatching { prepareLastHide?.invoke(primary) }.onFailure { trace("cutout fallback: ${it.javaClass.simpleName}") }
+                    hiddenByUser[primary]=true
                     setCurrent.invoke(big,null)
                     replace.invoke(hidden,primary,list,true)
-                    hiddenByUser[primary]=true
-                    remembered[owner]=WeakReference(primary as View)
+                    remembered[owner]=WeakReference(primary)
                     stop.invoke(handlers.getValue("").invoke(owner))
-                    trace("secondarySwipe primary left: all activities hidden and still running")
+                    trace("secondarySwipe primary $name: all activities hidden and still running")
                     null
                 }
                 SecondarySwipePolicy.Action.HIDE_SECONDARY -> {
@@ -204,7 +208,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
             }
         }
         installHideMotion(baseContent,content,state,getState)
-        trace("secondarySwipe installed: right restores; left hides all after secondary; native content alpha")
+        trace("secondarySwipe installed: single activity hides either way; right restores Hidden; native content alpha")
     }
 
     private fun installHideMotion(base:Class<*>,content:Class<*>,state:Class<*>,getState:java.lang.reflect.Method) {
@@ -229,6 +233,7 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         module.hook(base.getDeclaredMethod("setState",state)).intercept {chain ->
             if(chain.getArg(0)?.javaClass?.simpleName!="Hidden") {
                 val view=chain.thisObject as View
+                lastHides.remove(view)
                 merges.remove(view)?.let {view.clipBounds=it.clip}
                 merging.remove(view)
                 (background.invoke(view) as? View)?.let {root -> hiddenRoots.remove(root)?.let {root.alpha=it}}
@@ -265,9 +270,33 @@ class SecondarySwipeHooks(private val module:XposedModule,private val loader:Cla
         val holder=updater.getDeclaredField("view").apply {isAccessible=true}
         val startClip=props.getDeclaredMethod("getContainerClipStart")
         val endClip=props.getDeclaredMethod("getContainerClipEnd")
+        val topClip=props.getDeclaredMethod("getContainerClipTop")
+        val bottomClip=props.getDeclaredMethod("getContainerClipBottom")
+        // Read Xiaomi's own portrait target once per manual last-slot hide.
+        runCatching {
+            val coords=delegate.getDeclaredMethod("getCoords").apply {isAccessible=true}
+            val edges=listOf("Start","Top","End","Bottom").map {coords.returnType.getDeclaredMethod("getCutout$it")}
+            prepareLastHide={view ->
+                val calculator=coords.invoke(getOwner.invoke(view))
+                val (l,t,r,b)=edges.map {(it.invoke(calculator) as Number).toFloat()}
+                if(r>l && b>t) lastHides[view]=SecondarySwipePolicy.CutoutFade(l,t,r,b,6f*view.resources.displayMetrics.density)
+            }
+        }.onFailure {trace("cutout target unavailable: ${it.javaClass.simpleName}")}
         module.hook(updater.getDeclaredMethod("updateContainer",props)).intercept {chain ->
             val result=chain.proceed()
             val view=holder.get(chain.thisObject) as View
+            lastHides[view]?.let {fade ->
+                val settings=config()
+                if(!settings.enabled || !settings.windowReturn || getState.invoke(view)?.javaClass?.simpleName!="Hidden") {
+                    lastHides.remove(view)
+                } else {
+                    val frame=chain.getArg(0)
+                    fun edge(method:java.lang.reflect.Method)=(method.invoke(frame) as Number).toFloat()
+                    val x=view.translationX
+                    val y=view.translationY
+                    view.alpha=fade.sample(x+edge(startClip),y+edge(topClip),x+edge(endClip),y+edge(bottomClip))
+                }
+            }
             val merge=merges[view] ?: return@intercept result
             if(getState.invoke(view)?.javaClass?.simpleName!="Hidden") return@intercept result
             val location=IntArray(2);view.getLocationOnScreen(location)

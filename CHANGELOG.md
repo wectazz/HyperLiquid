@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.44
+
+- Swipe a lone capsule either way to hide it. A right swipe still restores a hidden secondary when one exists.
+- Fade the last manually hidden capsule over the final 6 dp of travel toward the camera.
+- Add a first capsule speed control under Gestures. The default retains the 0.6.43 response.
+
 ## 0.6.43 - 13 December 2026
 
 - Reduce adaptive and monochrome glyph width from 64 to 48 dp in all five densities. Legacy artwork retains its original margins.

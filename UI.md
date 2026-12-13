@@ -36,6 +36,7 @@ Four destinations use HorizontalPager with independent list/scroll states. Horiz
 - General Duration/Bounce affects native geometry and completing capsule transitions. Liquid-local controls adjust local deformation. Bridge tempo is fixed independently of both; the old bridge-duration slider is removed and its saved value ignored.
 - Press feedback enlarges the island rather than compressing it. No child counter-scaling or content translation compensation.
 - Gesture controls include native card narrowing/blur, press growth, bridges and fullscreen return where implemented. Do not add controls with no behavior.
+- First capsule speed ranges from 0.5x to 2x and defaults to 1x. It changes only the opening spring on a fullscreen return to an empty island.
 - Side-arrival timing is a working setting, not a general notification delay.
 - English/Russian UI and a system-default language option remain available. The repository documentation is English by user preference; app localization is unchanged.
 - Diagnostics report hook installation/counters; it is not a continuous process-liveness guarantee.

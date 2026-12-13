@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.44
+
+Debug build, JVM tests and Lint passed. Regression cases cover both directions with one activity, restoration priority, different sample counts during collapse, and no reappearance on recoil. Device assessment of the final fade remains pending.
+
 ## 0.6.43 first capsule and launcher icon
 
 Debug code 98 passed assembleDebug, testDebugUnitTest and lintDebug. ADB confirmed version 0.6.43-experimental and both windowReturn and liquid hooks loaded after SystemUI restart. All five adaptive foreground sizes were checked. At the previous 323 by 103 px starting bounds, the analytic first peak moves from 173 to 189 ms and horizontal overshoot from 4.31% to 6.07%. These are model predictions. Visual verification on the launcher and during fullscreen return is pending.

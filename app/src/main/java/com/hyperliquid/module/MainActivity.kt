@@ -228,6 +228,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     Section(getString(R.string.window_return), panelBackdrop) {
                                         Toggle("windowReturn",getString(R.string.window_return),getString(R.string.window_return_summary),true,custom)
+                                        Range("firstArrivalSpeed",getString(R.string.first_arrival_speed),getString(R.string.first_arrival_speed_summary),.5f,2f,1f,custom)
                                         Range("sideArrivalAdvance",getString(R.string.side_arrival_advance),getString(R.string.side_arrival_advance_summary),0f,2f,.6f,custom)
                                         Toggle("windowBlur",getString(R.string.content_blur),getString(R.string.window_blur_summary),true,custom)
                                     }
@@ -431,6 +432,7 @@ class MainActivity : ComponentActivity() {
             .putFloat("mass", c.mass.toFloat()).putFloat("elasticity", c.elasticity.toFloat())
             .putBoolean("collapse", c.collapse).putBoolean("collapseBlur", c.collapseBlur)
             .putBoolean("windowReturn",c.windowReturn).putBoolean("windowBlur",c.windowBlur)
+            .putFloat("firstArrivalSpeed",c.firstArrivalSpeed)
             .putFloat("sideArrivalAdvance",c.sideArrivalAdvance)
             .putBoolean("pressSpring", c.pressSpring).putFloat("pressExpansion", c.pressExpansion)
             .putBoolean("liquidBridge", c.liquidBridge)
