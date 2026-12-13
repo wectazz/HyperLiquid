@@ -22,7 +22,7 @@ The implementation modifies Xiaomi's native HyperIsland in SystemUI using Modern
 
 No APK is modified on disk and no runtime hash allowlist is used. Identity checksums in offline reports describe inputs/artifacts only. Hook installation uses known classes and exact signatures, with original behavior on unsupported paths. Build/static checks are separate from physical-device observations.
 
-Current animation behavior is the user-retained 0.6.38 implementation. Version 0.6.39 adds artwork, Gradle signing/version properties and GitHub automation, without changing native hooks. Detailed experimental traces remain in Git history; current notes consolidate the contracts needed to maintain the implementation.
+Recent changes build on the 0.6.38 implementation. Version 0.6.39 adds artwork, Gradle signing/version properties and GitHub automation, without changing native hooks. Detailed experimental traces remain in Git history; current notes consolidate the contracts needed to maintain the implementation.
 
 ## Component boundary and loader
 
@@ -91,11 +91,11 @@ LiquidPair owns one committed native pair, not an independent activity hierarchy
 
 The connected neck uses the narrowest SDF cross-section, not a midpoint pressure guess. An inverse solve maps desired width to polynomial smooth-min pressure k. Since 0.6.26, width follows an exact constant-speed governor after formation. Pressure, radii, local tips and capsule motion retain springs. The obsolete bridgeDuration value and both duration controls do not govern the production bridge tempo.
 
-Current values retained from 0.6.38:
+Bridge timing in 0.6.46
 
 - Extra native space: +4 dp, shared by layout/animation targets/hit regions.
 - Manual merge: no forced joined state at begin; age >=12 ms and gap <=min(mergeThreshold+0.08,length), then ordinary formation pressure. The special rapid/mergeFormation experiments were cancelled.
-- Connected NECK_RESPONSE: 0.18 s.
+- Connected NECK_RESPONSE is 0.10 s. Clamp the viscosity and tension multiplier to 0.8 through 1.2 to bound the narrowing interval without altering the detached spring.
 - Detached tipRetraction base response: 0.14 s, adjusted by the fixed local viscosity/tension expression. In the last 20%, target becomes -0.08 inside the original fill, preserving velocity.
 
 Early pressure-only experiments produced plateaus or abrupt visual collapse despite numerical progress. In PID21239, a live scene's pressure fell approximately 67 to 11 in 66 ms after pinch-off. Signed pressure continuation was also multiplied by the handoff spring, accelerating visible collapse. A separate uninterrupted split completed without a new touch, so not every abrupt end was touch cancellation.

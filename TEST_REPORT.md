@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.46
+
+The previous recording showed a narrow connection around 1.43–1.48 s and detached tips by 1.51 s. All 91 JVM tests and Lint passed. A moving-pair regression covers default and high-viscosity settings at 60, 90, 120 and 144 Hz, including recoil and a continuous detached tail. ADB confirmed installation and hook registration. Visual verification is pending.
+
 ## 0.6.45
 
 Debug code 100 passed 90 JVM tests and Lint. Tests cover synchronized press geometry through 12%, pulse growth and first entry overshoot at three speeds. ADB confirmed installation and SystemUI registered the press, fullscreen and liquid hooks. Visual assessment is pending.

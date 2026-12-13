@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.46
+
+Shorten the connected narrowing phase from 180 to 100 ms at nominal settings. Bound it to 80–120 ms while preserving linear narrowing, detached tip retraction and native capsule motion.
+
 ## 0.6.45
 
 Island expansion now ranges from 2% to 12% and controls presses, first appearances, fullscreen landings, merges and splits. Existing preferences are preserved.

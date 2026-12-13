@@ -17,8 +17,34 @@ class LiquidPhysicsTest {
             if(f.phase==LiquidPhase.PINCH_OFF) {pinch=t;breakK=f.smoothing}
             if(pinch.isFinite() && t>pinch && nextK==0f) nextK=f.smoothing
         }
-        assertTrue("split is still slow: ${pinch-neckStart}",pinch-neckStart in .13.. .21)
+        assertTrue("split is still slow: ${pinch-neckStart}",pinch-neckStart in .09.. .11)
         assertTrue("detached tips must not be cut off after pinch: $breakK->$nextK",nextK>0f)
+    }
+
+    @Test fun movingSecondaryBreaksBeforeItSettlesWithoutRejoiningOnRecoil() {
+        for(hz in listOf(60,90,120,144)) for(settings in listOf(
+            LiquidSettings(),LiquidSettings(tension=.3f,viscosity=1.5f))) {
+            val pair=LiquidPair().apply { begin(0.0,true) }
+            val main=LiquidSdf.Shape(583.5f,62f,445f,106f)
+            var joinedAt=Double.NaN
+            var brokeAt=Double.NaN
+            var tail=false
+            for(i in 0..hz) {
+                val t=i.toDouble()/hz
+                // The right circle exits overlap, overshoots, then settles at a 23 px gap.
+                val gap=if(t<.24) min(35.0,-32+310*t) else max(23.0,35-95*(t-.24))
+                val circle=LiquidSdf.Shape(859f+gap.toFloat(),62f,106f,106f)
+                val f=pair.sample(t,main,circle,settings,LiquidPair.TRANSITION_RESPONSE,LiquidPair.NECK_RESPONSE)
+                if(f.phase==LiquidPhase.NECKING && joinedAt.isNaN()) joinedAt=t
+                if(f.phase==LiquidPhase.PINCH_OFF) brokeAt=t
+                if(t>brokeAt) {
+                    if(f.smoothing>0f) tail=true
+                    assertTrue(LiquidSdf.distance(f.a,f.b,f.smoothing,806f+gap.toFloat()/2,62f)>0f)
+                }
+            }
+            assertTrue("connected for ${brokeAt-joinedAt} at $hz Hz",brokeAt-joinedAt in .075..(.12+1.0/hz))
+            assertTrue(tail)
+        }
     }
 
     @Test fun detachedVisibleEndpointRetractsWithoutAFirstFrameCollapse() {
