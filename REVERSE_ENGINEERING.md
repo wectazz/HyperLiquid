@@ -1,5 +1,9 @@
 # Reverse-engineering and native integration notes
 
+## First capsule spring in 0.6.43
+
+The draw pass uses a 0.30 s response and 0.39 bounce. Only the single matching primary enters this path. The earlier visibility handshake and the window surface motion are unchanged.
+
 ## First capsule handoff in 0.6.42
 
 The recording showed an empty camera area around 3.60 s and a full timer by 3.64 s. The previous first-slot path requested close_app_end below 15% window opacity. It now requests the compact view when the shrinking surface reaches the target. A matching single visible BigIsland acknowledges dispatchDraw. The native draw pass expands around its center with a 0.26 s response and 0.34 bounce. The canvas transform is restored in finally. Fade waits at most 100 ms for drawing. Hidden, Deleted and Empty state changes invalidate cached return owners by view identity.

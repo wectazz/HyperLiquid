@@ -43,7 +43,7 @@ Four destinations use HorizontalPager with independent list/scroll states. Horiz
 
 ## Launcher artwork
 
-The supplied black/white artwork replaces the earlier blue/purple vector. Legacy drawable densities are 48/72/96/144/192 px. Adaptive foreground layers are 108/162/216/324/432 px, with a centered 64 dp glyph in a 108 dp viewport, black background, roundIcon and monochrome support. Source artwork is committed; regenerate with scripts/generate_icons.py and Pillow.
+The supplied black/white artwork replaces the earlier blue/purple vector. Legacy drawable densities are 48/72/96/144/192 px. Adaptive foreground layers are 108/162/216/324/432 px, with a centered 48 dp glyph in a 108 dp viewport, black background, roundIcon and monochrome support. Source artwork is committed; regenerate with scripts/generate_icons.py and Pillow.
 
 ## Verification
 

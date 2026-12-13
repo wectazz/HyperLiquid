@@ -485,7 +485,7 @@ class IslandBridgeHooks(
                     entryRoot=primaryRoot
                     entryTime=now
                     entrySpring=Spring((primary.height().toDouble()/primary.width()).coerceIn(.18,1.0)).apply {
-                        configure(SpringParameters.durationBounce(.26,.34))
+                        configure(SpringParameters.durationBounce(.30,.39))
                         retarget(1.0)
                     }
                     first.drawn=true

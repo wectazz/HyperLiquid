@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.43 - 13 December 2026
+
+- Reduce adaptive and monochrome glyph width from 64 to 48 dp in all five densities. Legacy artwork retains its original margins.
+- Adjust only the first fullscreen arrival into an empty island. The native capsule opens a little more slowly and rebounds further. Window flight, side arrival, bridge and card timing stay unchanged.
+
 ## 0.6.42 - 13 December 2026
 
 - Begin the first native capsule at window arrival and expand its contents and background together with a spring. Hold the window fade until compact drawing starts, with a 100 ms fallback.

@@ -14,10 +14,10 @@ for density, scale in [("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), 
     folder.mkdir(parents=True, exist_ok=True)
     size = round(48 * scale)
     source.resize((size, size), Image.Resampling.LANCZOS).save(folder / "ic_hyperliquid.png", optimize=True)
-    # 64 dp glyph inside a 108 dp adaptive layer; keep it within the safe zone.
+    # Match the artwork's two-thirds width in the visible 72 dp launcher mask.
     size = round(108 * scale)
     alpha = Image.new("L", (size, size))
-    width = round(64 * scale)
+    width = round(48 * scale)
     height = round(width * glyph.height / glyph.width)
     alpha.paste(glyph.resize((width, height), Image.Resampling.LANCZOS), ((size-width)//2, (size-height)//2))
     foreground = Image.new("RGBA", (size, size), "white")

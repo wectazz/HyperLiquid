@@ -1,5 +1,9 @@
 # Compatibility and known limits
 
+## 0.6.43
+
+The revised spring uses the existing first-capsule path. It requires a matching fullscreen return and a single visible BigIsland. Launcher masks and icon caches can affect the displayed size.
+
 ## 0.6.42 first capsule
 
 The new transition targets portrait fullscreen returns to an empty island, including a timer after media inactivity. Device confirmation of that sequence is pending. The 0.6.38 bridge timing is unchanged.
