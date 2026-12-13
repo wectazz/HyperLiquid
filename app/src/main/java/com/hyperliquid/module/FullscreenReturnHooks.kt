@@ -70,6 +70,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
         var frames=0
         var finishing=false
         var arrivalSent=false
+        var first:NativeIslandSlots.First?=null
         var blurSurface:SurfaceControl?=null
         val blurHalo=ArrayList<SurfaceControl>(3)
     }
@@ -207,7 +208,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
             runCatching {
                 val dt=((time-scene.previous)/1e9).coerceAtLeast(0.0);scene.previous=time
                 if(!config().enabled || !config().windowReturn || !app.isValid || !element.isValid) {cleanup(c,true);return@runCatching}
-                val f=motion.step(dt)
+                val f=motion.step(dt,p.existingPrimary || scene.first?.drawn==true)
                 val w=motion.sourceWidth*f.scale;val h=motion.sourceHeight*f.scale
                 val x=(f.x-w/2).toFloat();val y=(f.y-h/2).toFloat()
                 SurfaceControl.Transaction().use {t ->
@@ -243,10 +244,15 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
                 syncAnimator(c,info)
                 if(!scene.arrivalSent && motion.readyForArrival(f)) {
                     scene.arrivalSent=true
-                    NativeIslandSlots.landing(read(c,"packageName") as String)
+                    val pkg=read(c,"packageName") as String
+                    if(!p.existingPrimary) {
+                        scene.first=NativeIslandSlots.First(pkg)
+                        NativeIslandSlots.first=scene.first
+                    } else NativeIslandSlots.first=null
+                    NativeIslandSlots.landing(pkg)
                     status.invoke(null,c,"close_app_end",false,true,null,"HyperLiquid early side arrival",false,42)
                     if(p.existingPrimary) NativeIslandSlots.impact()
-                    trace("windowReturn early side arrival; native compact buffer can settle before release")
+                    trace("windowReturn arrival occupied=${p.existingPrimary} alpha=${f.alpha}")
                 }
                 scene.frames++
                 if(motion.complete() || (time-scene.started)/1e9>max(3.0,CollapseGeometry.springResponse(settings.stiffness,settings.mass)*8.0)) {
@@ -262,6 +268,7 @@ class FullscreenReturnHooks(private val module:XposedModule,private val loader:C
         val p=pending[c] ?: return
         val scene=p.scene
         if(scene?.finishing==true) {if(!finishNative) pending.remove(c);return}
+        if(!finishNative && NativeIslandSlots.first===scene?.first) NativeIslandSlots.first=null
         scene?.finishing=true
         scene?.callback?.let {Choreographer.getInstance().removeFrameCallback(it)}
         if(scene!=null && scene.app.isValid) runCatching {SurfaceControl.Transaction().use {t ->

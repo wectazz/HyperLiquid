@@ -13,7 +13,18 @@ object NativeIslandSlots {
     private val returns=java.util.concurrent.ConcurrentHashMap<String,Return>()
     private val foregroundPrimaries=java.util.concurrent.ConcurrentHashMap<String,Slot>()
     private val landed=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    // A cached foreground owner may outlive Xiaomi's media inactivity timeout.
+    fun forgetInactive(view:View) {
+        if(primary?.content?.get()===view) primary=null
+        foregroundPrimaries.entries.removeIf {it.value.content.get()===view}
+        returns.entries.removeIf {it.value.slot.content.get()===view}
+    }
+    class First(val pkg:String,val started:Long=System.nanoTime()) {
+        @Volatile var drawn=false
+    }
+    @Volatile var first:First?=null
     fun opening(pkg:String) {
+        first=null
         foregroundPrimaries.entries.removeIf {it.value.content.get()==null}
         primary?.takeIf {it.pkg!=pkg}?.let {foregroundPrimaries.putIfAbsent(pkg,it)}
     }

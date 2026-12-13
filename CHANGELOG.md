@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.42 - 13 December 2026
+
+- Begin the first native capsule at window arrival and expand its contents and background together with a spring. Hold the window fade until compact drawing starts, with a 100 ms fallback.
+- Invalidate remembered primary owners on Hidden, Deleted and Empty transitions. Preserve the existing occupied-slot timing and bridge behavior.
+
 Historical iterations are consolidated below. Detailed prior investigation notes remain in Git history; superseded experiments are not current behavior.
 
 ## 0.6.41 - 13 December 2026

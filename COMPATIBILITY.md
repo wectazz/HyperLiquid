@@ -1,5 +1,9 @@
 # Compatibility and known limits
 
+## 0.6.42 first capsule
+
+The new transition targets portrait fullscreen returns to an empty island, including a timer after media inactivity. Device confirmation of that sequence is pending. The 0.6.38 bridge timing is unchanged.
+
 ## Supported environment
 
 - HyperOS 4 only, with the known SystemUI/plugin classes and exact signatures.

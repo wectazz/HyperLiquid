@@ -32,16 +32,25 @@ class WindowReturnMotion(
         cx.retarget(targetX);cy.retarget(targetY);size.retarget(ln(targetScale))
         opacity.configure(SpringParameters.durationBounce(.16,0.0))
     }
-    fun step(dt:Double): Frame {
+    private var firstReady=false
+    private var waiting=0.0
+    fun step(dt:Double,compactDrawn:Boolean=true): Frame {
         cx.step(dt);cy.step(dt);size.step(dt)
         val scale=exp(size.x).coerceIn(.0001,startScale*1.15)
         val progress=((startScale-scale)/(startScale-targetScale)).coerceIn(0.0,1.0)
-        if(progress>.88 && (!waitForPosition || nearLanding(cx.x,cy.x))) opacity.retarget(0.0)
+        if(waitForPosition) {
+            if(progress>.88 && nearLanding(cx.x,cy.x)) firstReady=true
+            if(firstReady) {
+                waiting+=dt
+                // Allow the native view to enter dispatchDraw, with a bounded fallback.
+                if(compactDrawn || waiting>=.10) opacity.retarget(0.0)
+            }
+        } else if(progress>.88) opacity.retarget(0.0)
         opacity.step(dt)
         return Frame(cx.x,cy.x,scale,opacity.x.coerceIn(0.0,1.0),(32*progress).roundToInt(),cx.velocity,cy.velocity,scale*size.velocity)
     }
     // No invisible spring tail may hold the launcher's workspace in interruption mode.
     // Above 1.2 the scale gate permits emergence before the window starts fading.
-    fun readyForArrival(frame:Frame)=frame.alpha<(if(waitForPosition) .15 else .1+.75*advance) && frame.scale<=targetScale*(if(waitForPosition) 1.35 else 1.1+1.5*advance)
+    fun readyForArrival(frame:Frame)=if(waitForPosition) firstReady else frame.alpha<.1+.75*advance && frame.scale<=targetScale*(1.1+1.5*advance)
     fun complete()=opacity.x<.002
 }

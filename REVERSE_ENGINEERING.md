@@ -1,5 +1,9 @@
 # Reverse-engineering and native integration notes
 
+## First capsule handoff in 0.6.42
+
+The recording showed an empty camera area around 3.60 s and a full timer by 3.64 s. The previous first-slot path requested close_app_end below 15% window opacity. It now requests the compact view when the shrinking surface reaches the target. A matching single visible BigIsland acknowledges dispatchDraw. The native draw pass expands around its center with a 0.26 s response and 0.34 bounce. The canvas transform is restored in finally. Fade waits at most 100 ms for drawing. Hidden, Deleted and Empty state changes invalidate cached return owners by view identity.
+
 ## Scope and evidence
 
 The implementation modifies Xiaomi's native HyperIsland in SystemUI using Modern LibXposed API 102. Vendor APKs/decompiled sources remain under ignored analysis/ and are never committed. JADX 1.5.7, DEX-table inspection, aapt2 36.0.0 and local frame analysis were used. Some unrelated plugin methods failed decompilation; that is not successful analysis of the entire APK.

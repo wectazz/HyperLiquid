@@ -6,7 +6,9 @@ An experimental **Modern LibXposed API 102** module for native Xiaomi HyperIslan
 
 The module changes the real SystemUI island. It does not create an overlay window. During supported compact transitions it temporarily replaces the native background fills with one liquid silhouette; Xiaomi retains content, layout and activity logic; supported compact horizontal gestures follow the user-selected rules below.
 
-## Current behavior — 0.6.41
+## Current behavior — 0.6.42
+
+The first capsule expands as the fullscreen window reaches the camera. Inactive media slots are discarded from the return cache. Visual confirmation is pending.
 
 New supplied icon in all drawable densities, adaptive/round and monochrome variants. Island animation behavior stays at 0.6.38. Local builds are **Debug**; GitHub Actions builds **signed Release**. Gradle Build Cache and incremental compilation are enabled. Empty workflow version means artifact only; a supplied version creates a GitHub Release, with a Pre-release checkbox. Configure the four signing secrets first; see [signing and release instructions](docs/RELEASING.md).
 

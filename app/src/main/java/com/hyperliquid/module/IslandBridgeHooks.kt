@@ -70,6 +70,10 @@ class IslandBridgeHooks(
         var detailedAt=0.0
         val getExpanded = baseType.getDeclaredMethod("getExpandedView")
         val pulses=WeakHashMap<ViewGroup,Pulse>()
+        var firstEntry:NativeIslandSlots.First?=null
+        var entryRoot:View?=null
+        var entrySpring:Spring?=null
+        var entryTime=0.0
         var observedImpact=NativeIslandSlots.impactSerial
         val arrivals=WeakHashMap<ViewGroup,Arrival>()
         val visibleTopologies=WeakHashMap<ViewGroup,Map<Int,String>>()
@@ -165,6 +169,7 @@ class IslandBridgeHooks(
             val windowBefore = windowOf(view)
             val baseline = windowBefore?.let { topology(it) } ?: emptyMap()
             val result = chain.proceed()
+            if(to=="Hidden" || to=="Deleted" || to=="Empty") NativeIslandSlots.forgetInactive(view)
             windowOf(view)?.let { window ->
                 if (from in listOf("Expanded", "AppExpanded", "MiniWindowExpanded") ||
                     to in listOf("Expanded", "AppExpanded", "MiniWindowExpanded")) {
@@ -467,7 +472,46 @@ class IslandBridgeHooks(
                     else { phases.remove(window);members.remove(window);armedUntil.remove(window) }
                 }
             }.onFailure { failures++;phases.remove(window);onError(it) }
+            // Only the single native compact island is present. Transform its whole draw
+            // pass together, without writing scale/pivot into Xiaomi's animated views.
+            val first=NativeIslandSlots.first
+            var saved:Int?=null
+            if(first!=null && settings.enabled && settings.windowReturn && primary!=null &&
+                primaryPackage==first.pkg && visible.size==1 && visible.values.single()=="BigIsland" &&
+                touching[window]!=true && !hasExpanded(window) && restore.isEmpty() &&
+                System.nanoTime()-first.started<900_000_000L) {
+                if(firstEntry!==first && !first.drawn) {
+                    firstEntry=first
+                    entryRoot=primaryRoot
+                    entryTime=now
+                    entrySpring=Spring((primary.height().toDouble()/primary.width()).coerceIn(.18,1.0)).apply {
+                        configure(SpringParameters.durationBounce(.26,.34))
+                        retarget(1.0)
+                    }
+                    first.drawn=true
+                    onTrace("windowReturn first compact draw bounds=$primary")
+                }
+                if(firstEntry===first && entryRoot===primaryRoot) entrySpring?.let {spring ->
+                    spring.step((now-entryTime).coerceAtLeast(0.0))
+                    entryTime=now
+                    if(kotlin.math.abs(spring.x-1)<.001 && kotlin.math.abs(spring.velocity)<.03) {
+                        NativeIslandSlots.first=null
+                        entrySpring=null
+                        entryRoot=null
+                    } else {
+                        saved=canvas.save()
+                        canvas.scale(spring.x.toFloat(),(.78+.22*spring.x).toFloat(),
+                            primary.exactCenterX()-windowLocation[0],primary.exactCenterY()-windowLocation[1])
+                        window.postInvalidateOnAnimation()
+                    }
+                }
+            } else if(firstEntry!=null) {
+                entryRoot=null
+                entrySpring=null
+                firstEntry=null
+            }
             try { chain.proceed() } finally {
+                saved?.let {canvas.restoreToCount(it)}
                 suppressed.clear()
                 for ((background,alpha) in restore) background.alpha=alpha
             }

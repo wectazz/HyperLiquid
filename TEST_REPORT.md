@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.42 first capsule
+
+The new regression test covers delayed and missing compact draws at 60, 90, 120 and 144 Hz. It checks visibility at arrival and eventual handoff. Actual visual continuity and OS-hidden music behavior require phone confirmation.
+
 ## Current UI build: 0.6.41, code 96 - 13 December 2026
 
 - Local assembleDebug and lintDebug: PASS. No emulator used.
@@ -54,3 +58,5 @@ scripts/verify_apks.py inspects exact DEX signatures and Modern LibXposed packag
 Earlier 0.1.x AOSP UI checks predate the current interface and the user's no-emulator rule; they are not validation of the current Glass UI. No emulator is used for current work.
 
 No controlled FPS, Perfetto, thermal, power or GPU measurements have been taken. Mathematical refresh-rate coverage is not measured display performance. Calls, privacy indicators, rotation, lockscreen, power-saving and every multi-activity ordering have not been comprehensively certified. Build success and user acceptance of individual scenarios do not establish bootloop safety or complete HyperOS compatibility. See COMPATIBILITY.md and REVERSE_ENGINEERING.md for actual boundaries.
+
+Debug 0.6.42 code 97 passed 87 JVM tests and Lint. Installation and SystemUI reload succeeded. Two DeskClock returns logged occupied=false and alpha=1.0 at arrival. Compact drawing began within 1 ms in both logs and handoff ended after 52 callbacks. These timestamps measure dispatch, not screen presentation.

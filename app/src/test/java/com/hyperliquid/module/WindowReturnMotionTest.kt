@@ -4,6 +4,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WindowReturnMotionTest {
+    @Test fun firstCapsuleOverlapsTheVisibleWindowEvenWithDelayedNativeDraw() {
+        for(hz in listOf(60,90,120,144)) for(delay in listOf(.05,Double.POSITIVE_INFINITY)) {
+            val m=WindowReturnMotion(1220.0,2712.0,610.0,1100.0,.8,
+                40.0,-1500.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.42,.32),true)
+            var elapsed=-1.0
+            repeat(hz*2) {
+                val f=m.step(1.0/hz,elapsed>=delay)
+                if(elapsed<0 && m.readyForArrival(f)) {
+                    assertEquals(1.0,f.alpha,1e-8)
+                    elapsed=0.0
+                }
+                if(elapsed>=0) {
+                    if(elapsed<minOf(delay,.07)) assertEquals(1.0,f.alpha,1e-8)
+                    elapsed+=1.0/hz
+                }
+            }
+            assertTrue(elapsed>0 && m.complete())
+        }
+    }
     @Test fun shrinkingAloneCannotFadeAWindowThatHasNotReachedTheIsland() {
         val m=WindowReturnMotion(1220.0,2712.0,610.0,2000.0,.8,
             0.0,20000.0,-.7,610.0,62.0,445.0,106.0,SpringParameters.durationBounce(.42,.32),waitForPosition=true)
