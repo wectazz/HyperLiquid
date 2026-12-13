@@ -17,6 +17,9 @@ Start a timer while music is playing, then swipe Home from Clock. On supported d
 
 Choose **Stock** for Xiaomi's default behavior, **iOS Reference** for a preset inspired by iOS animations, or **Custom** to tune the effects yourself. HyperLiquid saves your custom settings separately.
 
+> [!WARNING]
+> This is an experimental release. Some visual glitches may occur, especially with three or more simultaneous activities.
+
 ## Gestures
 
 Hiding a capsule keeps its activity running. You can tuck away a timer without stopping the countdown.
