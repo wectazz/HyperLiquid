@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.51
+
+iOS Reference now uses the captured Custom motion settings, including the spring, shared enlargement, arrival controls and all 17 liquid sliders. Selecting a fixed profile now writes its own liquid values.
+
 ## 0.6.50
 
 Recheck the native primary capsule bounds after each fullscreen return to an occupied island, even when the same two activities remain visible.

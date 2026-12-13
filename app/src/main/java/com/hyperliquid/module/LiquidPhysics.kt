@@ -13,6 +13,26 @@ data class LiquidSettings(
     val squash: Float = .3f, val maxStretch: Float = .12f,
     val mergeThreshold: Float = .08f, val splitThreshold: Float = .24f,
 ) {
+    fun preferenceValues() = mapOf(
+        "liquid_thickness" to thickness,
+        "liquid_length" to length,
+        "liquid_curvature" to curvature,
+        "liquid_pinch" to pinch,
+        "liquid_tension" to tension,
+        "liquid_viscosity" to viscosity,
+        "liquid_attraction" to attraction,
+        "liquid_recoil" to recoil,
+        "liquid_duration" to duration,
+        "liquid_bounce" to bounce,
+        "liquid_impact" to impact,
+        "liquid_momentum" to momentum,
+        "liquid_contentInertia" to contentInertia,
+        "liquid_squash" to squash,
+        "liquid_maxStretch" to maxStretch,
+        "liquid_mergeThreshold" to mergeThreshold,
+        "liquid_splitThreshold" to splitThreshold,
+    )
+
     companion object {
         data class Knob(val key: String, val low: Float, val high: Float, val default: Float)
         val knobs = listOf(

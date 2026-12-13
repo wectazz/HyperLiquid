@@ -1,5 +1,9 @@
 # Validation report
 
+## 0.6.51
+
+Debug code 106 passed 94 JVM tests. Lint reported 0 errors and 66 warnings. All 17 reference liquid values matched the active device preferences. Tests cover spring reconstruction and liquid preference round trips. ADB confirmed installation and unchanged checksums for both active and saved Custom preferences. Profile switching was not exercised on the phone.
+
 ## 0.6.50
 
 The user confirmed consistent spacing on repeated Clock returns with music active. Device logs showed a native refresh after five consecutive occupied returns. Three settled samples measured 24 px, including two with the primary ending at 754 px and the timer starting at 778 px.

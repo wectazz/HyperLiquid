@@ -436,8 +436,8 @@ class MainActivity : ComponentActivity() {
             .putFloat("sideArrivalAdvance",c.sideArrivalAdvance)
             .putBoolean("pressSpring", c.pressSpring).putFloat("pressExpansion", c.pressExpansion)
             .putBoolean("liquidBridge", c.liquidBridge)
-            .putBoolean("liquid_split",true).putBoolean("liquid_merge",true).also { editor ->
-                for (knob in LiquidSettings.knobs) editor.putFloat("liquid_"+knob.key,knob.default)
+            .putBoolean("liquid_split",c.liquid.split).putBoolean("liquid_merge",c.liquid.merge).also { editor ->
+                for ((key,value) in c.liquid.preferenceValues()) editor.putFloat(key,value)
             }.apply()
     }
 
