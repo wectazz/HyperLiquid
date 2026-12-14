@@ -1,5 +1,9 @@
 # Validation report
 
+## 1.0.1-beta1 (release numbering)
+
+Debug code 114 passed 103 JVM tests and Lint. Numeric beta comparison treats 1 and 01 as equal and accepts both 1 to 02 and 01 to 2 with pre-releases enabled. The earlier beta labels below refer to internal device builds.
+
 ## 1.0.1-beta6
 
 Debug code 113 passed 102 JVM tests and Lint (0 errors, 71 warnings). ADB confirmed installation. The updated button appearance needs visual verification.

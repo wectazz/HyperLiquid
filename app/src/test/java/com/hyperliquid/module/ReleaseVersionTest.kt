@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReleaseVersionTest {
+    @Test fun leadingZerosDoNotChangeBetaOrder() {
+        fun upgrade(from: String, to: String) =
+            newest("1.0.1-beta$from", "v1.0.1-beta$to", pre = true)
+        assertNull(upgrade("1", "01"))
+        assertNull(upgrade("01", "1"))
+        assertEquals("v1.0.1-beta02", upgrade("1", "02"))
+        assertEquals("v1.0.1-beta2", upgrade("01", "2"))
+        assertNull(upgrade("02", "1"))
+        assertNull(newest("1.0.1-beta1", "v1.0.1-beta02"))
+    }
+
     private fun newest(current: String, vararg tags: String, pre: Boolean = false) =
         ReleaseVersion.newest(current, tags.map { GithubRelease(it, false) }, pre)
 

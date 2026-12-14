@@ -49,7 +49,7 @@ Open [Actions > Build & Release](https://github.com/wectazz/HyperLiquid/actions/
 
 Supported examples: `1`, `1.0`, `1.0.0`, `1.0.1`, `1-beta.1`, `1.0.1-beta`, `1.0.1-beta1`, `1.0.1-beta12`, `1.0.1-beta.2`, `1.0.1-beta-3`. Optional leading `v` is removed from versionName and restored for the Git tag. Values are preserved without adding zeros. A beta suffix does not automatically select Pre-release; the checkbox controls it. Wildcards are examples of a naming pattern, not literal tag characters.
 
-Inputs are validated and passed through environment variables/quoted arguments, not interpolated into shell code. A push to main builds signed Release using project defaults without publishing. Existing tags are not overwritten. If tag creation succeeded but publication was interrupted, inspect the tag/Release before retrying.
+Only manual dispatch starts the build. Pushing to main does not run Actions. Inputs are validated and passed through environment variables and quoted arguments. Existing tags are never overwritten. If publication stops after tag creation, inspect the tag and release before retrying.
 
 CI tasks are `:app:assembleRelease :app:testDebugUnitTest :app:lintRelease`, followed by `apksigner verify`. This pinned AGP configuration exposes JVM unit tests only for debug. That task builds test classes, not a Debug APK; artifacts and Releases contain only the signed Release APK.
 
