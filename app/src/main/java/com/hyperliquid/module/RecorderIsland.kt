@@ -147,7 +147,7 @@ internal class RecorderIsland(
         val type = if (paused) 2 else 1
         val image = Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255,60,67) }
-        Canvas(image).drawCircle(48f,48f,43f,paint)
+        Canvas(image).drawCircle(48f,48f,39f,paint)
         val icon = Icon.createWithBitmap(image)
         val pic = """{"type":1,"pic":"miui.focus.pic_recorder"}"""
         val ticker = """{"islandProperty":2,"expandedTime":8,"highlightColor":"#FF333B","clickDirectIntent":false,
@@ -188,7 +188,7 @@ internal class RecorderIsland(
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(accent)
             }
-        },LinearLayout.LayoutParams(dp(14),dp(14)).apply { marginEnd = dp(12) })
+        },LinearLayout.LayoutParams(dp(18),dp(18)).apply { marginEnd = dp(12) })
         val details = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         root.addView(details,LinearLayout.LayoutParams(0,-2,1f))
         details.addView(TextView(context).apply {
@@ -212,31 +212,45 @@ internal class RecorderIsland(
             holder.getDeclaredField("ACTIONS_RESOURCE_MAP").apply { isAccessible = true }.get(null) as Map<*,*>
         }.getOrNull()
         fun action(command: Int, name: String, description: String, symbol: String) {
-            val drawable = runCatching { plugin.getDrawable(icons?.get(name) as Int) }.getOrNull()
-            val button = if (drawable != null) ImageButton(context).apply {
-                background = android.graphics.drawable.StateListDrawable().apply {
-                    fun circle(color: Int) = android.graphics.drawable.GradientDrawable().apply {
-                        shape = android.graphics.drawable.GradientDrawable.OVAL
-                        setColor(color)
-                    }
-                    addState(intArrayOf(android.R.attr.state_pressed),circle(0xff57575a.toInt()))
-                    addState(intArrayOf(),circle(if (command == Rec.STOP) 0xff404044.toInt() else 0xff1974ef.toInt()))
+            // The native close selector includes a solid disc in dark mode.
+            val drawable = if (command == Rec.STOP) object : android.graphics.drawable.Drawable() {
+                private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    strokeCap = Paint.Cap.ROUND
                 }
+                override fun draw(canvas: Canvas) {
+                    val x = bounds.exactCenterX()
+                    val y = bounds.exactCenterY()
+                    val size = minOf(bounds.width(), bounds.height())
+                    val r = size * .127f
+                    stroke.strokeWidth = size * .0625f
+                    canvas.drawLine(x-r,y-r,x+r,y+r,stroke)
+                    canvas.drawLine(x-r,y+r,x+r,y-r,stroke)
+                }
+                override fun setAlpha(alpha: Int) { stroke.alpha = alpha; invalidateSelf() }
+                override fun setColorFilter(filter: ColorFilter?) { stroke.colorFilter = filter; invalidateSelf() }
+                @Deprecated("Deprecated in Android")
+                override fun getOpacity() = PixelFormat.TRANSLUCENT
+            } else runCatching { plugin.getDrawable(icons?.get(name) as Int)?.mutate() }.getOrNull()
+            val button = if (drawable != null) ImageButton(context).apply {
                 setPadding(0,0,0,0)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                setImageDrawable(drawable.mutate())
+                setImageDrawable(drawable)
                 if (command != Rec.STOP) setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN)
-                else drawable.setColorFilter(android.graphics.ColorMatrixColorFilter(floatArrayOf(
-                    1f,0f,0f,0f,30f, 0f,1f,0f,0f,30f, 0f,0f,1f,0f,30f, 0f,0f,0f,1f,0f)))
             } else TextView(context).apply {
                 text = symbol
                 gravity = Gravity.CENTER
                 textSize = 24f
                 setTextColor(Color.WHITE)
-                background = android.graphics.drawable.GradientDrawable().apply {
+            }
+            // Let the expanded card's live Xiaomi blur show through both controls.
+            button.background = android.graphics.drawable.StateListDrawable().apply {
+                fun circle(color: Int) = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(if (command == Rec.STOP) Color.DKGRAY else Color.rgb(52,130,255))
+                    setColor(color)
                 }
+                addState(intArrayOf(android.R.attr.state_pressed),circle(0x38ffffff))
+                addState(intArrayOf(),circle(0x1cffffff))
             }
             button.contentDescription = description
             if (interactive) button.setOnClickListener {
@@ -247,7 +261,7 @@ internal class RecorderIsland(
             }
             root.addView(button,LinearLayout.LayoutParams(dp(52),dp(52)).apply { marginStart = dp(10) })
             if (interactive) button.addOnLayoutChangeListener { _,l,t,r,b,_,_,_,_ ->
-                android.util.Log.i("HyperLiquid","Recorder $name native=${drawable!=null} bounds=$l,$t,$r,$b")
+                android.util.Log.i("HyperLiquid","Recorder $name icon=${drawable!=null} bounds=$l,$t,$r,$b")
             }
         }
         if (canPause) {

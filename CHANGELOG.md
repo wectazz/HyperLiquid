@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1-beta6
+
+The recorder controls now share translucent circular backgrounds over the native card blur. Enlarged the expanded recording indicator and reduced its compact size.
+
 ## 1.0.1-beta5
 
 Use the native stopwatch for compact recording time. Leave the expanded card background to Xiaomi, brighten the controls and show a red recording or amber pause indicator.

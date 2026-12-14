@@ -1,5 +1,9 @@
 # Validation report
 
+## 1.0.1-beta6
+
+Debug code 113 passed 102 JVM tests and Lint (0 errors, 71 warnings). ADB confirmed installation. The updated button appearance needs visual verification.
+
 ## 1.0.1-beta5
 
 Debug code 112 passed assembly, JVM tests and Lint (0 errors, 71 warnings). ADB confirmed installation. In beta4 the recorder reported pause and resume transitions. These events alone do not verify audio and video playback.
