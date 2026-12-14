@@ -351,7 +351,6 @@ class MainActivity : ComponentActivity() {
                                         BasicComponent(title = getString(R.string.compatibility), summary = getString(R.string.compatibility_summary))
                                         BasicComponent(title = getString(R.string.ui_library_label), summary = "Compose Miuix 0.9.5-rc05")
                                     }
-                                    Footnote(getString(R.string.experimental_note))
                                 }
                             }
                         }

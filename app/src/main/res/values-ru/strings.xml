@@ -53,7 +53,7 @@
     <string name="restore_summary" formatted="false">Отключить эффекты и сбросить параметры</string>
     <string name="about" formatted="false">О модуле</string>
     <string name="compatibility" formatted="false">Совместимость</string>
-    <string name="compatibility_summary" formatted="false">HyperOS 4 • известные сигнатуры</string>
+    <string name="compatibility_summary" formatted="false">HyperOS 4</string>
     <string name="ui_library_label" formatted="false">Интерфейс</string>
     <string name="experimental_note" formatted="false">На устройстве HyperOS 4 не проверено. Для полного отключения выключите HyperLiquid в LSPosed и перезагрузитесь.</string>
     <string name="restart_question" formatted="false">Перезапустить SystemUI?</string>
