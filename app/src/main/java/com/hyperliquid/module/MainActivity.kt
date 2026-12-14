@@ -300,6 +300,8 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
                                     Section(getString(R.string.management), panelBackdrop) {
+                                        Toggle("recorderIsland", getString(R.string.recorder_island),
+                                            getString(R.string.recorder_island_hint), true) {}
                                         ArrowPreference(
                                             title = if (restarting) getString(R.string.waiting_root) else getString(R.string.restart_systemui),
                                             summary = getString(R.string.restart_summary),

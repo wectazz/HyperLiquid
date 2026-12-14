@@ -41,6 +41,12 @@ Hiding a capsule keeps its activity running. You can tuck away a timer without s
 
 Most settings apply without a restart. If the island still looks unchanged, open **Diagnostics** to check whether the hooks loaded. The in-app SystemUI restart button requires root.
 
+## Screen Recorder (experimental)
+
+For Xiaomi Screen Recorder, also select **Screen Recorder** (`com.miui.screenrecorder`) in the HyperLiquid LSPosed scope and restart both processes. Turn on **Settings → Screen recording in HyperIsland** with the module enabled. Start recording with the usual Xiaomi controls. The capsule appears only during recording. Expand it to pause or resume file output. The cross stops and saves the recording.
+
+**Pause keeps screen and audio capture running.** The module skips samples in the output file and waits for a new video keyframe on resume. Stop recording before displaying sensitive content. The original floating controls return if the island is unavailable.
+
 ## Updates
 
 HyperLiquid checks public GitHub releases when you open the app. You can also use **Settings → Updates → Check for updates**. Enable **Include pre-releases** to see beta builds. The update dialog opens the selected release page on GitHub so you can review the changes and download the APK yourself.

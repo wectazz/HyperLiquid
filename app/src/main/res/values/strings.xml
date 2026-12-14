@@ -117,4 +117,6 @@
     <string name="open_release">View on GitHub</string>
     <string name="later">Later</string>
     <string name="no_browser">No app can open this link</string>
+    <string name="recorder_island">Screen recording in HyperIsland</string>
+    <string name="recorder_island_hint">Enable Screen Recorder in the LSPosed scope and restart it. The floating panel returns if the island is unavailable.</string>
 </resources>

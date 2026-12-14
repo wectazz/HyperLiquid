@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1-beta5
+
+Use the native stopwatch for compact recording time. Leave the expanded card background to Xiaomi, brighten the controls and show a red recording or amber pause indicator.
+
+## 1.0.1-beta4
+
+Use the native fixed-width digit area for recorder time with a camera-side inset. Give pause and resume the same circular background size as the close action.
+
+## 1.0.1-beta3
+
+Added experimental Xiaomi Screen Recorder controls in the native island and a settings switch. The integration requires the recorder in the LSPosed scope. The native panel handles startup. During recording, the island uses timer action icons, a red indicator and the native highlight color. Pause skips output until the next sync frame after resume.
+
 ## 0.6.52
 
 Added automatic and manual GitHub release checks, a persistent pre-release switch and a link to the newest eligible release. Version comparison handles short versions, numeric beta suffixes and stable upgrades.

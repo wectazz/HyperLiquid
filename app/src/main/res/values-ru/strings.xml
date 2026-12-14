@@ -117,4 +117,6 @@
     <string name="open_release">Открыть на GitHub</string>
     <string name="later">Позже</string>
     <string name="no_browser">Нет приложения для открытия ссылки</string>
+    <string name="recorder_island">Запись экрана в HyperIsland</string>
+    <string name="recorder_island_hint">Добавьте «Запись экрана» в область действия LSPosed и перезапустите рекордер. Если остров недоступен, вернётся плавающая панель.</string>
 </resources>

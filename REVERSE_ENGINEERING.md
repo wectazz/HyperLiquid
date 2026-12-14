@@ -1,5 +1,17 @@
 # Reverse-engineering and native integration notes
 
+DeskClock supplies `sameWidthDigitInfo.timerInfo` with timer type 1 for a running stopwatch and 2 for pause. The recorder converts elapsed time into the corresponding wall-clock base at each state change. The plugin measures and ticks the compact chronometer. Its expanded container applies the system background material or an opaque fallback.
+
+## Screen Recorder
+
+RecorderService notification 110 opens settings. The native switch window in the inspected build is `j0.i`. Its status 2 starts the elapsed-realtime chronometer and hides the idle actions. The same switch controls start and stop. The recorder handles file browsing, settings and close through separate controls.
+
+The recorder sends a package-targeted session handle to SystemUI. SystemUI checks the sender and supplies compact templates and expanded views to DynamicIslandContent. The recorder validates the sender UID on replies. A local timeout restores the floating controls if acknowledgments stop. Audio and video buffers remain inside the recorder process.
+
+The adapter publishes the active window only in state 2. DeskClock uses action_pause_timer, action_restart_timer and action_close. The plugin maps these names to selectors in ModuleButtonViewHolder. The stock button container was blank on the test device, so the recorder card binds the same resources to individual 52 dp targets.
+
+The recorder has no native pause action in the inspected build. A recorder-local MediaMuxer hook skips samples during pause and offsets timestamps on resume. Audio and video share a cut boundary at the next video keyframe. Capture and encoding continue while paused.
+
 ## 0.6.50
 
 On 0.6.49, two consecutive Clock returns reused the same music and timer views. The first refresh moved the primary right edge from 777 to 754 px, leaving 24 px before the timer at 778 px. The next return started at 777 px and skipped the refresh. AppExpanded can hide the intermediate solo layout from the compact role cache.

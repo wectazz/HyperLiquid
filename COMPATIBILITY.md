@@ -1,5 +1,9 @@
 # Compatibility and known limits
 
+## Xiaomi Screen Recorder
+
+The experimental adapter targets LION-4.16.2.3.1 (41602031). It relies on Xiaomi's switch window and the HyperOS 4 island plugin. Other recorder versions, landscape and multiple simultaneous activities need separate validation.
+
 ## 0.6.47
 
 Centered upward drag applies when card narrowing is enabled and valid expanded and compact geometry is available. Unsupported paths keep native handling.

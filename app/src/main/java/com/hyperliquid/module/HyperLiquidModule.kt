@@ -13,7 +13,12 @@ class HyperLiquidModule:XposedModule() {
  private val installed=java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ClassLoader,Boolean>())
  @Volatile private var config=Config()
  private val uri=Uri.parse("content://com.hyperliquid.module.settings")
+ private var recorder: RecorderIsland? = null
  override fun onPackageReady(param:PackageReadyParam) {
+  if(param.packageName==RecorderProtocol.PACKAGE) {
+   runCatching { installRecorderPanel(this,param.classLoader) }.onFailure { error(it) }
+   return
+  }
   if(param.packageName!="com.android.systemui")return
   runCatching { FullscreenReturnHooks(this,param.classLoader,{config},
    {log(4,"HyperLiquid",it)},{error(it)}).install() }.onFailure {error(it)}
@@ -24,13 +29,21 @@ class HyperLiquidModule:XposedModule() {
     val method=c.getDeclaredMethod("onPluginLoaded",plugin,Context::class.java,lifecycle)
     val hostContextField=c.getDeclaredField("context").apply { isAccessible=true }
     hook(method).intercept { chain ->
+     val instance=chain.getArg(0)!!
      val pluginContext=chain.getArg(1) as Context
      val context=hostContextField.get(chain.thisObject) as Context
      worker.execute { runCatching { install(pluginContext.classLoader,context) }.onFailure {
       error(it)
       report(context,"Модуль загружен, установка хуков не удалась: ${it.javaClass.simpleName}: ${it.message}")
      } }
-     chain.proceed()
+     chain.proceed().also {
+      android.os.Handler(android.os.Looper.getMainLooper()).post {
+       runCatching {
+        recorder?.close()
+        recorder=RecorderIsland(context,instance,pluginContext.classLoader,{config},{error(it)}).also { it.register() }
+       }.onFailure { error(it) }
+      }
+     }
     }
     log(4,"HyperLiquid","Island loader observer installed; waiting for plugin")
    }.onFailure { error(it) }

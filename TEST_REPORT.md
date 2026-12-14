@@ -1,5 +1,17 @@
 # Validation report
 
+## 1.0.1-beta5
+
+Debug code 112 passed assembly, JVM tests and Lint (0 errors, 71 warnings). ADB confirmed installation. In beta4 the recorder reported pause and resume transitions. These events alone do not verify audio and video playback.
+
+## 1.0.1-beta4
+
+Debug code 111 passed 102 JVM tests. Lint reported 0 errors and 71 warnings. ADB confirmed installation and both recorder controls measured 156 by 156 px on the test phone. The timer text view reported different positions during transitions. A view location alone does not establish glyph clearance in every frame.
+
+## 1.0.1-beta3
+
+Debug code 110 passed 102 JVM tests. Lint reported 0 errors and 71 warnings. Tests include stale stop rejection, elapsed time, dropped audio and video during pause, keyframe gating and repeated cuts. ADB confirmed loading in SystemUI and Screen Recorder, active-only insertion and two 156 px square targets with native timer resources. Layout bounds alone do not verify visibility or playback.
+
 ## 0.6.52
 
 Debug code 107 passed all 97 JVM tests. Lint reported 0 errors and 66 warnings. Tests cover patch, minor, major and numeric beta ordering, draft exclusion, GitHub pre-release flags and stable promotion. ADB confirmed installation. The unauthenticated release API returned HTTP 404 while the repository was private. Opening a live update from the dialog remains unverified.
