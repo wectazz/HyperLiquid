@@ -25,6 +25,8 @@ class ReleaseVersionTest {
     }
 
     @Test fun comparesBetaNumbersAndPromotesStable() {
+        assertEquals("v1.0.1-beta11", newest("1.0.1-beta9", "1.0.1-beta10", "v1.0.1-beta11", pre = true))
+        assertNull(newest("1.0.1-beta11", "1.0.1-beta2", "1.0.1-beta10", pre = true))
         assertEquals("v1.1.0-beta10", newest("1.1.0-beta2", "v1.1.0-beta10", "1.1.0-beta.9", pre = true))
         assertNull(newest("1.1.0-beta10", "1.1.0-beta.10", "1.1.0-beta9", pre = true))
         assertEquals("1.0", newest("1.0.0-beta12", "1.0"))
