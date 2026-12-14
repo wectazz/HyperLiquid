@@ -26,6 +26,11 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassMaterials
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.disabled
@@ -45,6 +50,35 @@ import top.yukonga.miuix.kmp.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private class DropdownSession(
+    val bounds: Rect, val items: List<String>, val selected: Int, val applyChoice: (Int) -> Unit,
+) {
+    var open by mutableStateOf(true)
+    var choice: Int? = null
+}
+
+@Composable
+private fun DropdownRow(
+    title: String, items: List<String>, selectedIndex: Int, show: (DropdownSession) -> Unit,
+    summary: String? = null, onSelectedIndexChange: (Int) -> Unit,
+) {
+    var anchor by remember { mutableStateOf(Rect.Zero) }
+    val haptic = LocalHapticFeedback.current
+    BasicComponent(title = title, summary = summary, endActions = {
+        Row(Modifier.onGloballyPositioned { anchor = it.boundsInWindow() }, verticalAlignment = Alignment.CenterVertically) {
+            val color = MiuixTheme.colorScheme.onSurfaceVariantActions
+            Text(items[selectedIndex], modifier = Modifier.padding(end = 8.dp).weight(1f, fill = false),
+                fontSize = MiuixTheme.textStyles.body2.fontSize, color = color)
+            DropdownArrowEndAction(actionColor = color)
+        }
+    }, role = androidx.compose.ui.semantics.Role.DropdownList, onClick = {
+        if (!anchor.isEmpty) {
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            show(DropdownSession(anchor, items, selectedIndex, onSelectedIndexChange))
+        }
+    })
+}
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("settings", 0) }
@@ -124,6 +158,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val backdrop = rememberLayerBackdrop()
+        var dropdown by remember { mutableStateOf<DropdownSession?>(null) }
         val panelBackdrop = rememberLayerBackdrop()
         val colors = MiuixTheme.colorScheme
         val dark = colors.surface.luminance() < 0.5f
@@ -196,8 +231,8 @@ class MainActivity : ComponentActivity() {
                                 0 -> {
                                     Section(getString(R.string.module_section), panelBackdrop) {
                                         Toggle("enabled", "HyperLiquid", getString(R.string.enable_summary), false, custom)
-                                        GlassDropdownPreference(
-                                            backdrop = backdrop,
+                                        DropdownRow(
+                                            show = { dropdown = it },
                                             title = getString(R.string.profile), summary = getString(R.string.profile_summary),
                                             items = listOf(getString(R.string.profile_stock), getString(R.string.profile_video), getString(R.string.profile_custom)),
                                             selectedIndex = Presets.names.indexOf(preset).coerceAtLeast(0),
@@ -262,8 +297,8 @@ class MainActivity : ComponentActivity() {
                                         val localeManager = getSystemService(LocaleManager::class.java)
                                         val locales = localeManager.applicationLocales
                                         val language = if (locales.isEmpty) 0 else when (locales[0]?.language) { "ru" -> 1; "en" -> 2; else -> 0 }
-                                        GlassDropdownPreference(
-                                            backdrop = backdrop,
+                                        DropdownRow(
+                                            show = { dropdown = it },
                                             title = getString(R.string.language),
                                             items = listOf(getString(R.string.language_system), "Русский", "English"),
                                             selectedIndex = language,
@@ -271,8 +306,8 @@ class MainActivity : ComponentActivity() {
                                                 localeManager.applicationLocales = LocaleList.forLanguageTags(listOf("", "ru", "en")[index])
                                             },
                                         )
-                                        GlassDropdownPreference(
-                                            backdrop = backdrop,
+                                        DropdownRow(
+                                            show = { dropdown = it },
                                             title = getString(R.string.theme), items = listOf(getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark)),
                                             selectedIndex = theme, onSelectedIndexChange = onThemeChange,
                                         )
@@ -330,9 +365,37 @@ class MainActivity : ComponentActivity() {
                     backdrop = backdrop,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 8.dp),
                 )
+                // Keep the original bounds through exit, even if the row is recycled.
+                dropdown?.let { menu ->
+                    val haptic = LocalHapticFeedback.current
+                    key(menu) {
+                        GlassDropdownPopup(show = menu.open, onDismissRequest = { menu.open = false },
+                            anchorBounds = menu.bounds, backdrop = backdrop) {
+                            DisposableEffect(menu) {
+                                onDispose {
+                                    scope.launch {
+                                        if (dropdown === menu && !menu.open) {
+                                            dropdown = null
+                                            menu.choice?.let(menu.applyChoice)
+                                        }
+                                    }
+                                }
+                            }
+                            menu.items.forEachIndexed { index, label ->
+                                GlassPopupItem(text = label, selected = index == menu.selected, onClick = {
+                                    if (menu.open) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        menu.choice = index
+                                        menu.open = false
+                                    }
+                                })
+                            }
+                        }
+                    }
+                }
             }
             GlassDialog(
-                backdrop = backdrop, stroke = null,
+                backdrop = backdrop,
                 show = !checking && update != null && dismissed != update && !showRestart && !showDiagnostics && !showReset,
                 title = getString(R.string.update_available),
                 summary = getString(R.string.update_versions, appVersion, update.orEmpty()),
@@ -358,7 +421,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             GlassDialog(
-                backdrop = backdrop, stroke = null,
+                backdrop = backdrop,
                 show = showRestart, title = getString(R.string.restart_question),
                 summary = getString(R.string.restart_warning),
                 onDismissRequest = { showRestart = false },
@@ -392,7 +455,6 @@ class MainActivity : ComponentActivity() {
             }
             GlassDialog(
                 backdrop = backdrop,
-                stroke = null,
                 show = showDiagnostics, title = getString(R.string.diagnostics),
                 summary = diagnosticsText(), onDismissRequest = { showDiagnostics = false },
             ) {
@@ -407,7 +469,6 @@ class MainActivity : ComponentActivity() {
             }
             GlassDialog(
                 backdrop = backdrop,
-                stroke = null,
                 show = showReset, title = getString(R.string.restore_question),
                 summary = getString(R.string.restore_warning),
                 onDismissRequest = { showReset = false },
